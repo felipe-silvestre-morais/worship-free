@@ -4,6 +4,7 @@ import { isTauri } from "../lib/bridge";
 import { runAction, type ActionHandlers } from "../lib/keys";
 import { presenter } from "../lib/presenter";
 import { remoteSlide, type RemoteCommand, type RemoteState } from "../lib/remote";
+import { phonePage } from "../remote/phonePage";
 import { activePlaylist, useAppStore } from "./appStore";
 import { describe } from "./PlaylistPanel";
 
@@ -34,14 +35,71 @@ export function remoteState(): RemoteState {
   };
 }
 
+/** Run a phone button press in this window. */
+function runCommand(command: RemoteCommand, handlers: ActionHandlers) {
+  if (command.action === "goto") presenter.getState().goTo(command.index);
+  else runAction(command.action, presenter, handlers);
+}
+
+async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<T>(cmd, args);
+}
+
 /**
- * Connect this window to the phone remote server: phone button presses drive the presenter,
- * and every change on screen goes back to the phones. Does nothing in the desktop app for now
- * (the remote server runs with the browser version).
+ * Connect this window to the phone remote: phone button presses drive the presenter, and every
+ * change on screen goes back to the phones. In the desktop app the server is built in
+ * (src-tauri/src/remote.rs); in a browser it is part of the dev server (src/remote/plugin.ts).
  */
 export function useRemoteLink(handlers: ActionHandlers) {
-  useEffect(() => {
-    if (isTauri()) return;
+  useEffect(() => (isTauri() ? linkDesktop(handlers) : linkDevServer(handlers)), [handlers]);
+}
+
+function linkDesktop(handlers: ActionHandlers): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let last = "";
+  let closed = false;
+  const unlisten: (() => void)[] = [];
+
+  const push = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const state = JSON.stringify(remoteState());
+      if (state === last) return;
+      last = state;
+      void invoke("remote_state", { state }).catch(() => {});
+    }, 60);
+  };
+
+  remoteStatus.setState({ available: true });
+  void invoke("remote_pages", { ok: phonePage(true), gone: phonePage(false) }).catch(() => {});
+  void import("@tauri-apps/api/event").then(async ({ listen }) => {
+    const offs = await Promise.all([
+      listen<RemoteCommand>("remote://command", (e) => runCommand(e.payload, handlers)),
+      listen<number>("remote://phones", (e) => {
+        remoteStatus.setState({ phones: e.payload });
+        last = "";
+        push();
+      }),
+    ]);
+    if (closed) offs.forEach((off) => off());
+    else unlisten.push(...offs);
+  });
+
+  push();
+  const offPresenter = presenter.subscribe(push);
+  const offApp = useAppStore.subscribe(push);
+  return () => {
+    closed = true;
+    clearTimeout(timer);
+    unlisten.forEach((off) => off());
+    offPresenter();
+    offApp();
+  };
+}
+
+function linkDevServer(handlers: ActionHandlers): () => void {
+  {
     // Each window has its own id. With more than one WorshipFree window open, phones control
     // the one used last (clicked, typed in or switched to).
     const id = crypto.randomUUID();
@@ -90,11 +148,7 @@ export function useRemoteLink(handlers: ActionHandlers) {
       last = "";
       push();
     });
-    events.addEventListener("command", (e) => {
-      const command = JSON.parse((e as MessageEvent).data) as RemoteCommand;
-      if (command.action === "goto") presenter.getState().goTo(command.index);
-      else runAction(command.action, presenter, handlers);
-    });
+    events.addEventListener("command", (e) => runCommand(JSON.parse((e as MessageEvent).data) as RemoteCommand, handlers));
 
     const offPresenter = presenter.subscribe(push);
     const offApp = useAppStore.subscribe(push);
@@ -108,7 +162,7 @@ export function useRemoteLink(handlers: ActionHandlers) {
       offPresenter();
       offApp();
     };
-  }, [handlers]);
+  }
 }
 
 export interface RemoteInfo {
@@ -120,6 +174,12 @@ export interface RemoteInfo {
 
 export async function fetchRemoteInfo(): Promise<RemoteInfo | null> {
   try {
+    if (isTauri()) {
+      const info = await invoke<Omit<RemoteInfo, "qr">>("remote_info");
+      const QRCode = (await import("qrcode")).default;
+      const qr = await Promise.all(info.urls.map((u) => QRCode.toString(u, { type: "svg", margin: 1, errorCorrectionLevel: "M" })));
+      return { ...info, qr };
+    }
     const r = await fetch("/__remote/info");
     return r.ok ? ((await r.json()) as RemoteInfo) : null;
   } catch {
@@ -127,6 +187,11 @@ export async function fetchRemoteInfo(): Promise<RemoteInfo | null> {
   }
 }
 
+/** Turn the remote on or off, or make a new link. Throws if it can't start. */
 export async function changeRemote(settings: { enabled?: boolean; newLink?: boolean }): Promise<void> {
+  if (isTauri()) {
+    await invoke("remote_settings", settings);
+    return;
+  }
   await fetch("/__remote/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings) });
 }

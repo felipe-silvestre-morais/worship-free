@@ -13,14 +13,16 @@ export function RemoteDialog({ onClose }: { onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => setInfo(isTauri() ? null : await fetchRemoteInfo()), []);
+  const [error, setError] = useState("");
+  const load = useCallback(async () => setInfo(await fetchRemoteInfo()), []);
   useEffect(() => {
     void load();
   }, [load]);
 
   const update = async (settings: { enabled?: boolean; newLink?: boolean }) => {
     setBusy(true);
-    await changeRemote(settings).catch(() => {});
+    setError("");
+    await changeRemote(settings).catch((e: unknown) => setError(String(e)));
     await load();
     setBusy(false);
   };
@@ -49,8 +51,8 @@ export function RemoteDialog({ onClose }: { onClose: () => void }) {
         <p className="py-8 text-center text-sm text-ink-3">Checking…</p>
       ) : info === null ? (
         <EmptyState icon={<WifiOff size={20} />} title="The remote isn't available here">
-          The phone remote works when WorshipFree runs in a web browser on this computer (started with{" "}
-          <code className="kbd">npm run dev</code>). It is not in the desktop app yet.
+          In a web browser, the phone remote works when WorshipFree is started with <code className="kbd">npm run dev</code>, or use the
+          desktop app.
         </EmptyState>
       ) : (
         <div className="space-y-5">
@@ -79,6 +81,8 @@ export function RemoteDialog({ onClose }: { onClose: () => void }) {
             />
           </label>
 
+          {error && <p className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>}
+
           {info.enabled && info.urls.length === 0 && (
             <EmptyState icon={<WifiOff size={20} />} title="This computer isn't on a network">
               Connect it to the church Wi-Fi (or a network cable), then open this again.
@@ -96,7 +100,10 @@ export function RemoteDialog({ onClose }: { onClose: () => void }) {
                 <ol className="list-decimal space-y-1.5 pl-5">
                   <li>Connect the phone to the same Wi-Fi as this computer.</li>
                   <li>Point the phone camera at the code and open the link.</li>
-                  <li>If the page doesn't load, Windows may be blocking it: allow Node.js on private networks.</li>
+                  <li>
+                    If the page doesn't load, the computer's firewall may be blocking it: allow {isTauri() ? "WorshipFree" : "Node.js"} on
+                    private networks.
+                  </li>
                 </ol>
                 <div className="flex items-center gap-1.5">
                   <code className="min-w-0 flex-1 truncate rounded-md bg-surface-2 px-2 py-1.5 text-xs text-ink" title={url}>
