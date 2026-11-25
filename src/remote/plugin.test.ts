@@ -57,6 +57,18 @@ describe("phone remote server", () => {
     expect((await post("/__remote/phone/command?k=nope", { action: "next" })).status).toBe(403);
   });
 
+  it("refuses requests addressed to another host name (DNS rebinding)", async () => {
+    const { request } = await import("node:http");
+    const status = await new Promise<number>((resolve) => {
+      const port = new URL(base).port;
+      request({ host: "127.0.0.1", port, path: "/__remote/info", headers: { Host: `evil.example:${port}` } }, (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      }).end();
+    });
+    expect(status).toBe(403);
+  });
+
   it("refuses requests from other websites", async () => {
     const res = await post("/__remote/settings", { enabled: true }, { Origin: "https://example.com" });
     expect(res.status).toBe(403);

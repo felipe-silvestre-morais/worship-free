@@ -40,6 +40,20 @@ function isLocal(req: IncomingMessage): boolean {
   return ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
 }
 
+const LOOPBACK = ["localhost", "127.0.0.1", "[::1]"];
+
+/** Host header is localhost (with this server's port). */
+function loopbackHost(req: IncomingMessage): boolean {
+  const port = req.socket.localPort;
+  return LOOPBACK.some((h) => req.headers.host === `${h}:${port}`);
+}
+
+/** Host header is one of this computer's own names or network addresses (with this server's port). */
+export function knownHost(req: IncomingMessage): boolean {
+  const port = req.socket.localPort;
+  return [...LOOPBACK, ...lanAddresses()].some((h) => req.headers.host === `${h}:${port}`);
+}
+
 /** True when the request has no Origin (not from a web page) or comes from a page on this server. */
 export function sameOrigin(req: IncomingMessage): boolean {
   const origin = req.headers.origin;
@@ -137,8 +151,9 @@ export function remoteHub() {
     const path = url.pathname;
     if (path !== "/remote" && !path.startsWith("/__remote/")) return next();
 
-    // A request sent by another website (e.g. a page open in the operator's browser) must not
-    // turn the remote on or press buttons: only accept POSTs from this server's own pages.
+    // Only answer to this computer's own names and addresses (stops DNS-rebinding tricks), and
+    // only accept POSTs from this server's own pages (stops other websites pressing buttons).
+    if (!knownHost(req)) return json(res, 403, { error: "unknown host" });
     if (req.method === "POST" && !sameOrigin(req)) return json(res, 403, { error: "wrong origin" });
 
     try {
@@ -171,8 +186,8 @@ export function remoteHub() {
         return json(res, 200, { ok: true });
       }
 
-      // ---- Operator (this computer only) ----
-      if (!isLocal(req)) return json(res, 403, { error: "only from this computer" });
+      // ---- Operator (this computer only, addressed as localhost) ----
+      if (!isLocal(req) || !loopbackHost(req)) return json(res, 403, { error: "only from this computer" });
 
       if (path === "/__remote/info" && req.method === "GET") {
         const port = req.socket.localPort;
@@ -249,7 +264,14 @@ export function remoteHub() {
 /** Vite plugin: adds the phone remote to the dev and preview servers. */
 export function remotePlugin(): Plugin {
   const hub = remoteHub();
-  const use = (req: IncomingMessage, res: ServerResponse, next: Next) => void hub.handle(req, res, next);
+  // An unexpected error in the remote must never take the whole app server down.
+  const use = (req: IncomingMessage, res: ServerResponse, next: Next) => {
+    hub.handle(req, res, next).catch((err: unknown) => {
+      console.error("[phone remote]", err);
+      if (!res.headersSent) json(res, 500, { error: "remote error" });
+      else res.end();
+    });
+  };
   return {
     name: "worshipfree-remote",
     configureServer(server) {
