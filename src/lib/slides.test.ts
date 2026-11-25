@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import { buildPlaylistSlides, buildSongSlides, splitLyrics, splitScripture } from "./slides";
+import type { Playlist, Song } from "./types";
+
+const song: Song = {
+  id: "s1",
+  title: "Test Song",
+  licenseStatus: "public-domain",
+  language: "en",
+  tags: [],
+  sections: [
+    { id: "v1", type: "verse", label: "Verse 1", lyrics: "line a\nline b" },
+    { id: "v2", type: "verse", label: "Verse 2", lyrics: "line c\nline d" },
+    { id: "c", type: "chorus", lyrics: "chorus 1\nchorus 2" },
+  ],
+  arrangement: ["v1", "c", "v2", "c"],
+};
+
+describe("splitLyrics", () => {
+  it("splits on blank lines", () => {
+    expect(splitLyrics("a\nb\n\nc\nd")).toEqual([["a", "b"], ["c", "d"]]);
+  });
+
+  it("ignores extra blank lines and trims whitespace", () => {
+    expect(splitLyrics("\n\n a \n b \n\n\n\n c \n")).toEqual([["a", "b"], ["c"]]);
+  });
+
+  it("splits a long block when maxLines is set", () => {
+    expect(splitLyrics("1\n2\n3\n4\n5", { maxLines: 2 })).toEqual([["1", "2"], ["3", "4"], ["5"]]);
+  });
+
+  it("returns no slides for empty lyrics", () => {
+    expect(splitLyrics("  \n \n")).toEqual([]);
+  });
+});
+
+describe("buildSongSlides", () => {
+  it("follows the arrangement and repeats the chorus", () => {
+    const slides = buildSongSlides(song, { keyPrefix: "p" });
+    expect(slides.map((s) => s.label)).toEqual(["Verse 1", "Chorus", "Verse 2", "Chorus"]);
+    expect(slides[1].lines).toEqual(["chorus 1", "chorus 2"]);
+    expect(slides[3].lines).toEqual(["chorus 1", "chorus 2"]);
+  });
+
+  it("gives every slide a unique key", () => {
+    const keys = buildSongSlides(song, { keyPrefix: "p" }).map((s) => s.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("uses an arrangement override when given", () => {
+    const slides = buildSongSlides(song, { keyPrefix: "p", arrangement: ["v2"] });
+    expect(slides.map((s) => s.label)).toEqual(["Verse 2"]);
+  });
+
+  it("skips arrangement ids that do not exist", () => {
+    const slides = buildSongSlides(song, { keyPrefix: "p", arrangement: ["v1", "nope"] });
+    expect(slides).toHaveLength(1);
+  });
+
+  it("puts the credits on the first slide only", () => {
+    const credited: Song = { ...song, author: "A. Writer", copyright: "2001 Publisher", ccliNumber: "1234" };
+    const slides = buildSongSlides(credited, { keyPrefix: "p" });
+    expect(slides[0].footer).toBe("Test Song — A. Writer · © 2001 Publisher · CCLI Song #1234");
+    expect(slides.slice(1).every((s) => s.footer === undefined)).toBe(true);
+  });
+
+  it("uses the default sequence when the song has none", () => {
+    const slides = buildSongSlides({ ...song, arrangement: [] }, { keyPrefix: "p" });
+    expect(slides.map((s) => s.label)).toEqual(["Verse 1", "Chorus", "Verse 2", "Chorus"]);
+  });
+
+  it("numbers multi-slide sections (e.g. 'Verse 1 (2/2)')", () => {
+    const long: Song = {
+      ...song,
+      sections: [{ id: "v1", type: "verse", label: "Verse 1", lyrics: "a\nb\n\nc\nd" }],
+      arrangement: ["v1"],
+    };
+    const labels = buildSongSlides(long, { keyPrefix: "p" }).map((s) => s.label);
+    expect(labels).toEqual(["Verse 1 (1/2)", "Verse 1 (2/2)"]);
+  });
+});
+
+describe("buildPlaylistSlides", () => {
+  it("flattens songs and other slides in order and tracks item boundaries", () => {
+    const playlist: Playlist = {
+      id: "p1",
+      name: "Sunday",
+      items: [
+        { kind: "text", id: "t1", title: "Welcome", body: "Good morning" },
+        { kind: "song", id: "i2", songId: "s1" },
+        { kind: "blank", id: "b1" },
+      ],
+    };
+    const { slides, itemStarts } = buildPlaylistSlides(playlist, [song]);
+    expect(slides.map((s) => s.kind)).toEqual(["text", "song", "song", "song", "song", "blank"]);
+    expect(itemStarts).toEqual([0, 1, 5]);
+  });
+
+  it("builds every other slide type", () => {
+    const countdown = { mode: "duration" as const, seconds: 300, until: "" };
+    const playlist: Playlist = {
+      id: "p1",
+      name: "Sunday",
+      items: [
+        { kind: "text", id: "t", title: "Welcome", body: "Line 1\nLine 2" },
+        { kind: "scripture", id: "sc", reference: "John 3:16", version: "KJV", text: "a\nb\n\nc" },
+        { kind: "image", id: "im", mediaId: "m1", fit: "cover", caption: "Notices" },
+        { kind: "video", id: "vi", mediaId: "m2", fit: "contain", loop: true, muted: false },
+        { kind: "countdown", id: "cd", title: "Starting soon", countdown },
+      ],
+    };
+    const { slides, itemStarts } = buildPlaylistSlides(playlist, []);
+    expect(slides.map((s) => s.kind)).toEqual(["text", "scripture", "scripture", "image", "video", "countdown"]);
+    expect(itemStarts).toEqual([0, 1, 3, 4, 5]);
+    expect(slides[0]).toMatchObject({ title: "Welcome", lines: ["Line 1", "Line 2"] });
+    expect(slides[1]).toMatchObject({ label: "John 3:16 (1/2)", lines: ["a", "b"], footer: "John 3:16 (KJV)" });
+    expect(slides[3]).toMatchObject({ mediaRef: "m1", fit: "cover", footer: "Notices" });
+    expect(slides[4]).toMatchObject({ mediaRef: "m2", loop: true, muted: false });
+    expect(slides[5]).toMatchObject({ title: "Starting soon", countdown });
+  });
+
+  it("tags every slide with the theme chosen for its item", () => {
+    const playlist: Playlist = {
+      id: "p1",
+      name: "Sunday",
+      items: [
+        { kind: "song", id: "i1", songId: "s1" },
+        { kind: "blank", id: "b1" },
+      ],
+    };
+    const { slides } = buildPlaylistSlides(playlist, [song], {
+      themeIdFor: (item) => (item.kind === "song" ? "song-theme" : "other"),
+    });
+    expect(slides.map((s) => s.themeId)).toEqual(["song-theme", "song-theme", "song-theme", "song-theme", "other"]);
+  });
+
+  it("adds the church CCLI licence to credits of CCLI songs only", () => {
+    const playlist: Playlist = { id: "p", name: "P", items: [{ kind: "song", id: "i1", songId: "s1" }] };
+    const withCcli = { ...song, ccliNumber: "99" };
+    expect(buildPlaylistSlides(playlist, [withCcli], { ccliLicence: "555" }).slides[0].footer).toBe(
+      "Test Song · CCLI Song #99 · CCLI Licence #555",
+    );
+    expect(buildPlaylistSlides(playlist, [song], { ccliLicence: "555" }).slides[0].footer).toBe("Test Song");
+  });
+
+  it("skips songs that are no longer in the library", () => {
+    const playlist: Playlist = {
+      id: "p1",
+      name: "Sunday",
+      items: [{ kind: "song", id: "i1", songId: "missing" }],
+    };
+    expect(buildPlaylistSlides(playlist, [song]).slides).toEqual([]);
+  });
+});
+
+describe("splitScripture", () => {
+  it("keeps short passages on one slide with their line breaks", () => {
+    expect(splitScripture("1 The Lord is my shepherd;\n2 He maketh me")).toEqual(["1 The Lord is my shepherd;\n2 He maketh me"]);
+  });
+
+  it("splits long passages between sentences, never mid-sentence", () => {
+    const sentence = "For God so loved the world that he gave his only Son.";
+    const pages = splitScripture(Array(20).fill(sentence).join(" "), 200);
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages) {
+      expect(page.length).toBeLessThanOrEqual(200);
+      expect(page.endsWith(".")).toBe(true);
+    }
+  });
+});
+
+describe("text, scripture and announcement slides", () => {
+  it("splits text slides at --- and keeps the layout", () => {
+    const playlist: Playlist = {
+      id: "p",
+      name: "",
+      items: [{ kind: "text", id: "t", title: "Notices", body: "One\n---\nTwo" }],
+    };
+    const { slides } = buildPlaylistSlides(playlist, []);
+    expect(slides.map((s) => s.rich?.body)).toEqual(["One", "Two"]);
+    expect(slides[0].title).toBe("Notices");
+    expect(slides[1].title).toBeUndefined();
+    expect(slides[0].rich?.layout.valign).toBe("middle");
+  });
+
+  it("groups announcements four to a slide, or one each", () => {
+    const entries = Array.from({ length: 5 }, (_, i) => ({ id: `e${i}`, icon: "bell" as const, title: `Event ${i}` }));
+    const item = { kind: "announcements" as const, id: "a", heading: "This week", entries, accent: "#f00" };
+    const together = buildPlaylistSlides({ id: "p", name: "", items: [{ ...item, layout: "together" }] }, []).slides;
+    expect(together.map((s) => s.announcements?.entries.length)).toEqual([4, 1]);
+    const single = buildPlaylistSlides({ id: "p", name: "", items: [{ ...item, layout: "single" }] }, []).slides;
+    expect(single).toHaveLength(5);
+    expect(single[2].label).toBe("Event 2");
+  });
+});

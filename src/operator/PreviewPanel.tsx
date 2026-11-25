@@ -1,0 +1,209 @@
+import { ChevronLeft, ChevronRight, Church, Snowflake, Square, SunMedium } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useStore } from "zustand";
+import { SlideView } from "../components/SlideView";
+import { presenter, type ScreenMode } from "../lib/presenter";
+import type { ResolvedSlide } from "../lib/types";
+import { activePlaylist, useAppStore } from "./appStore";
+import { describe } from "./PlaylistPanel";
+import { useSlideLook } from "./useSlideLook";
+
+const SCREEN_NOTE: Record<Exclude<ScreenMode, "normal">, string> = {
+  black: "Screen is black",
+  white: "Screen is white",
+  logo: "Showing the logo",
+};
+
+/**
+ * The stage: what is on the screen now, what comes next, the screen controls, and every slide
+ * as a thumbnail. Always dark, like the projector it previews.
+ */
+export function PreviewPanel() {
+  const { slides, itemStarts, index, screen, shownAt, frozen } = useStore(presenter);
+  const look = useSlideLook();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const current = slides[index];
+  const next = slides[index + 1];
+
+  // Keep the current slide visible in the thumbnails.
+  useEffect(() => {
+    gridRef.current?.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [index]);
+
+  const p = () => presenter.getState();
+  const playlist = useAppStore(activePlaylist);
+  const songs = useAppStore((s) => s.songs);
+  const itemTitle = (slide: ResolvedSlide) => {
+    const item = playlist.items.find((i) => i.id === slide.key.split(":")[0]);
+    if (!item) return slide.title ?? slide.label;
+    return describe(item, item.kind === "song" ? songs.find((s) => s.id === item.songId) : undefined);
+  };
+  const groups = groupByItem(slides, itemStarts, itemTitle);
+
+  return (
+    <section className="flex min-h-0 flex-col bg-stage text-stage-ink">
+      <div className="px-4 pt-4">
+        <div className="mb-2 flex h-6 items-center gap-2">
+          <h2 className="font-serif text-[17px] font-semibold">On screen</h2>
+          {slides.length > 0 && (
+            <span className="text-sm text-stage-ink-2 tabular-nums">
+              {index + 1} of {slides.length}
+            </span>
+          )}
+          <div className="ml-auto flex gap-1.5">
+            {screen !== "normal" && <Badge tone="live">{SCREEN_NOTE[screen]}</Badge>}
+            {frozen && (
+              <Badge tone="frozen">
+                <Snowflake size={12} /> Frozen
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        <div
+          className={`aspect-video w-full overflow-hidden rounded-lg ring-1 transition-shadow ${
+            frozen ? "ring-2 ring-sky-400/70" : screen !== "normal" ? "ring-2 ring-live/70" : "ring-stage-line"
+          }`}
+        >
+          <SlideView slide={current} screen={screen} shownAt={shownAt} {...look(current)} />
+        </div>
+        {current && (
+          <div className="mt-1.5 truncate text-[13px] text-stage-ink-2">
+            {current.title && !current.label.includes(current.title) ? `${current.title}, ${current.label}` : current.label}
+          </div>
+        )}
+
+        <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
+          <div>
+            <div className="mb-1 text-[13px] text-stage-ink-2">Next</div>
+            <div className="aspect-video overflow-hidden rounded-md opacity-90 ring-1 ring-stage-line">
+              {next ? (
+                <SlideView slide={next} {...look(next)} />
+              ) : (
+                <div className="flex h-full items-center justify-center bg-black text-xs text-stage-ink-2">End of the service</div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 pt-[22px]">
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn-stage" onClick={() => p().prevSlide()} disabled={index === 0} title="Previous slide (←)">
+                <ChevronLeft size={17} /> Back
+              </button>
+              <button
+                className="btn-stage !border-accent !bg-accent font-bold !text-accent-ink hover:!bg-accent-hover"
+                onClick={() => p().nextSlide()}
+                disabled={index >= slides.length - 1}
+                title="Next slide (→ or Space)"
+              >
+                Next <ChevronRight size={17} />
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Screen">
+              <ScreenButton label="Black" hotkey="B" active={screen === "black"} onClick={() => p().toggleScreen("black")}>
+                <Square size={14} fill="currentColor" />
+              </ScreenButton>
+              <ScreenButton label="White" hotkey="W" active={screen === "white"} onClick={() => p().toggleScreen("white")}>
+                <SunMedium size={15} />
+              </ScreenButton>
+              <ScreenButton label="Logo" hotkey="L" active={screen === "logo"} onClick={() => p().toggleScreen("logo")}>
+                <Church size={15} />
+              </ScreenButton>
+              <ScreenButton label="Freeze" hotkey="F" active={frozen} onClick={() => p().toggleFreeze()} tone="frozen">
+                <Snowflake size={15} />
+              </ScreenButton>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div ref={gridRef} className="stage-scroll mt-4 min-h-0 flex-1 overflow-auto border-t border-stage-line px-4 pt-3 pb-4">
+        {slides.length === 0 && (
+          <div className="py-10 text-center text-sm text-stage-ink-2">The slides for this service will appear here.</div>
+        )}
+        {groups.map((group) => (
+          <div key={group.start} className="mb-4">
+            <div className="mb-1.5 truncate text-[13px] font-bold text-stage-ink-2">{group.title}</div>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-2">
+              {group.slides.map(({ slide, i }) => (
+                <button
+                  key={slide.key}
+                  data-index={i}
+                  onClick={() => p().goTo(i)}
+                  className={`group text-left`}
+                  aria-current={i === index ? "true" : undefined}
+                  title={slide.label}
+                >
+                  <div
+                    className={`pointer-events-none aspect-video overflow-hidden rounded-md transition ${
+                      i === index ? "ring-2 ring-accent ring-offset-2 ring-offset-stage" : "ring-1 ring-stage-line group-hover:ring-stage-ink-2/60"
+                    }`}
+                  >
+                    <SlideView slide={slide} {...look(slide)} />
+                  </div>
+                  <div className={`mt-1 truncate text-[11.5px] ${i === index ? "font-bold text-stage-ink" : "text-stage-ink-2"}`}>
+                    {slide.label}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function groupByItem(slides: ResolvedSlide[], itemStarts: number[], titleOf: (slide: ResolvedSlide) => string) {
+  const starts = itemStarts.length ? itemStarts : [0];
+  return starts
+    .map((start, n) => {
+      const end = starts[n + 1] ?? slides.length;
+      const items = slides.slice(start, end).map((slide, k) => ({ slide, i: start + k }));
+      return { start, title: items[0] ? titleOf(items[0].slide) : "", slides: items };
+    })
+    .filter((g) => g.slides.length > 0);
+}
+
+function Badge({ tone, children }: { tone: "live" | "frozen"; children: ReactNode }) {
+  return (
+    <span
+      className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-bold ${
+        tone === "live" ? "bg-live text-white" : "bg-sky-400 text-sky-950"
+      }`}
+    >
+      {children}
+    </span>
+  );
+}
+
+function ScreenButton({
+  label,
+  hotkey,
+  active,
+  onClick,
+  children,
+  tone = "live",
+}: {
+  label: string;
+  hotkey: string;
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  tone?: "live" | "frozen";
+}) {
+  const on = tone === "live" ? "!border-live !bg-live !text-white" : "!border-sky-400 !bg-sky-400 !text-sky-950";
+  return (
+    <button
+      className={`btn-stage h-auto flex-col gap-0.5 px-1 py-1.5 ${active ? on : ""}`}
+      onClick={onClick}
+      aria-pressed={active}
+      title={`${label} (${hotkey})`}
+    >
+      {children}
+      <span className="flex items-center gap-1 text-[11.5px]">
+        {label} <span className="kbd !h-4 !min-w-4 !text-[10px]">{hotkey}</span>
+      </span>
+    </button>
+  );
+}

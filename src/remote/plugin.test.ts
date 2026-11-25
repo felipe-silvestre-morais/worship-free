@@ -1,0 +1,101 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { remoteHub } from "./plugin";
+
+let server: Server;
+let base: string;
+let hub: ReturnType<typeof remoteHub>;
+
+beforeEach(async () => {
+  hub = remoteHub();
+  server = createServer((req, res) => void hub.handle(req, res, () => res.writeHead(404).end()));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  hub.dispose();
+  await wait();
+  server.closeAllConnections();
+  await new Promise((resolve) => server.close(resolve));
+});
+
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+
+/** Open an operator stream and collect its events. */
+async function operator(id: string) {
+  const controller = new AbortController();
+  const res = await fetch(`${base}/__remote/commands?id=${id}`, { signal: controller.signal });
+  const reader = res.body!.getReader();
+  let text = "";
+  const pump = (async () => {
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        text += new TextDecoder().decode(value);
+      }
+    } catch {
+      /* aborted */
+    }
+  })();
+  return { events: () => text, close: () => (controller.abort(), pump) };
+}
+
+const keyOf = async () => {
+  const info = (await (await fetch(`${base}/__remote/info`)).json()) as { urls: string[] };
+  return info.urls.length ? new URL(info.urls[0]).searchParams.get("k")! : undefined;
+};
+const wait = (ms = 50) => new Promise((r) => setTimeout(r, ms));
+
+describe("phone remote server", () => {
+  it("refuses phones while the remote is off, and with a wrong key", async () => {
+    expect((await fetch(`${base}/remote?k=nope`)).status).toBe(403);
+    await post("/__remote/settings", { enabled: true });
+    expect((await post("/__remote/phone/command?k=nope", { action: "next" })).status).toBe(403);
+  });
+
+  it("refuses requests from other websites", async () => {
+    const res = await post("/__remote/settings", { enabled: true }, { Origin: "https://example.com" });
+    expect(res.status).toBe(403);
+    const info = await (await fetch(`${base}/__remote/info`)).json();
+    expect(info.enabled).toBe(false);
+  });
+
+  it("sends button presses to the window in use only", async () => {
+    await post("/__remote/settings", { enabled: true });
+    const key = await keyOf();
+    if (!key) return; // no network address on this machine
+    const a = await operator("a");
+    const b = await operator("b");
+    await wait();
+
+    // The first window to connect leads.
+    expect((await post(`/__remote/phone/command?k=${key}`, { action: "next" })).status).toBe(200);
+    await wait();
+    expect(a.events()).toContain('"action":"next"');
+    expect(b.events()).not.toContain('"action":"next"');
+
+    // Using window b makes it the one phones control.
+    await post("/__remote/claim?id=b", {});
+    await post(`/__remote/phone/command?k=${key}`, { action: "black" });
+    await wait();
+    expect(b.events()).toContain('"action":"black"');
+    expect(a.events()).not.toContain('"action":"black"');
+
+    // Unknown buttons are refused.
+    expect((await post(`/__remote/phone/command?k=${key}`, { action: "stop" })).status).toBe(400);
+    await a.close();
+    await b.close();
+  });
+
+  it("disconnects phones when a new link is made", async () => {
+    await post("/__remote/settings", { enabled: true });
+    const key = await keyOf();
+    if (!key) return;
+    await post("/__remote/settings", { newLink: true });
+    expect((await fetch(`${base}/remote?k=${key}`)).status).toBe(403);
+  });
+});

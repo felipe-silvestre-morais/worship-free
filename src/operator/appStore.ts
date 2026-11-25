@@ -1,0 +1,365 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { addUse, localDate } from "../lib/history";
+import { defaultTemplate, firstSlot, fromTemplate, templateFromPlaylist } from "../lib/templates";
+import { DEFAULT_THEME_ID } from "../lib/themes";
+import type {
+  ChurchProfile,
+  ItemData,
+  LibrarySlide,
+  Playlist,
+  PlaylistItem,
+  ServiceTemplate,
+  Song,
+  SongList,
+  SongUse,
+  Theme,
+} from "../lib/types";
+
+/** A playlist item before it has an id (the store assigns one). */
+export type NewItem = ItemData;
+
+export const DEFAULT_CHURCH: ChurchProfile = {
+  name: "",
+  logoPosition: "bottom-right",
+  logoSize: 10,
+  logoOpacity: 0.85,
+  defaultThemeId: DEFAULT_THEME_ID,
+};
+
+export interface AppState {
+  songs: Song[];
+  playlists: Playlist[];
+  activePlaylistId: string;
+  /** User-made themes (built-in themes live in themes.ts). */
+  themes: Theme[];
+  church: ChurchProfile;
+  /** Slides saved for reuse in any playlist. */
+  slideLibrary: LibrarySlide[];
+  /** Service orders to start new playlists from. */
+  templates: ServiceTemplate[];
+  /** When each song was sung (recorded while presenting). */
+  songUsage: SongUse[];
+  /** Named lists of songs. */
+  songLists: SongList[];
+
+  // Church and themes
+  updateChurch: (changes: Partial<ChurchProfile>) => void;
+  saveTheme: (theme: Theme) => void;
+  /** Deletes a theme; everything that used it falls back to the next theme in line. */
+  deleteTheme: (themeId: string) => void;
+  setPlaylistTheme: (playlistId: string, themeId: string | undefined) => void;
+
+  // Songs
+  saveSong: (song: Song) => void;
+  deleteSong: (songId: string) => void;
+
+  // Playlists
+  createPlaylist: (name?: string) => string;
+  renamePlaylist: (playlistId: string, name: string) => void;
+  duplicatePlaylist: (playlistId: string) => string;
+  deletePlaylist: (playlistId: string) => void;
+  setActivePlaylist: (playlistId: string) => void;
+
+  // Items in the active playlist
+  addSong: (songId: string) => void;
+  addText: (title: string, body: string) => void;
+  addBlank: () => void;
+  /** Add any kind of item; returns its new id. */
+  addItem: (item: NewItem) => string;
+  /** Replace an item (matched by id) in the active playlist. */
+  updateItem: (item: PlaylistItem) => void;
+  removeItem: (itemId: string) => void;
+  moveItem: (fromIndex: number, toIndex: number) => void;
+  /** Per-playlist sequence override for a song item; undefined = use the song's own sequence. */
+  setItemSequence: (itemId: string, sequence: string[] | undefined) => void;
+  /** Put an item in place of an empty slot (keeps the slot's position). */
+  fillSlot: (slotId: string, item: NewItem) => void;
+
+  // Song history and lists
+  recordSongUse: (songId: string, playlist?: string) => void;
+  createSongList: (name: string) => string;
+  renameSongList: (listId: string, name: string) => void;
+  deleteSongList: (listId: string) => void;
+  /** Add the song to the list, or take it out if it is there. */
+  toggleSongInList: (listId: string, songId: string) => void;
+
+  // Slides library
+  /** Save a new library slide (no id) or replace one; returns its id. */
+  saveLibrarySlide: (slide: { id?: string; name: string; item: NewItem }) => string;
+  deleteLibrarySlide: (slideId: string) => void;
+  /** Copy a library slide into the active playlist (into `slotId` if given). */
+  useLibrarySlide: (slideId: string, slotId?: string) => void;
+
+  // Service templates
+  saveTemplate: (template: ServiceTemplate) => void;
+  deleteTemplate: (templateId: string) => void;
+  /** New playlist with the template's order; returns its id and makes it active. */
+  createPlaylistFromTemplate: (templateId: string, name: string) => string;
+  /** Save a playlist's order as a template; returns the template id. */
+  saveAsTemplate: (playlistId: string, name: string, asSlots: boolean) => string;
+}
+
+const newId = () => crypto.randomUUID();
+const emptyPlaylist = (name = "New playlist"): Playlist => ({ id: newId(), name, items: [] });
+
+export function activePlaylist(state: Pick<AppState, "playlists" | "activePlaylistId">): Playlist {
+  return state.playlists.find((p) => p.id === state.activePlaylistId) ?? state.playlists[0];
+}
+
+export function moveInArray<T>(items: T[], from: number, to: number): T[] {
+  if (from === to || from < 0 || to < 0 || from >= items.length || to >= items.length) return items;
+  const copy = [...items];
+  const [moved] = copy.splice(from, 1);
+  copy.splice(to, 0, moved);
+  return copy;
+}
+
+const first = emptyPlaylist("Sunday service");
+
+// Saved in localStorage for now; this moves to SQLite later (PRODUCT_PLAN.md §11.3).
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => {
+      /** Apply `change` to the items of the active playlist. */
+      const updateItems = (change: (items: PlaylistItem[]) => PlaylistItem[]) =>
+        set((s) => {
+          const active = activePlaylist(s);
+          return {
+            playlists: s.playlists.map((p) => (p.id === active.id ? { ...p, items: change(p.items) } : p)),
+          };
+        });
+
+      return {
+        songs: [],
+        playlists: [first],
+        activePlaylistId: first.id,
+        themes: [],
+        church: DEFAULT_CHURCH,
+        slideLibrary: [],
+        templates: [defaultTemplate()],
+        songUsage: [],
+        songLists: [],
+
+        updateChurch: (changes) => set((s) => ({ church: { ...s.church, ...changes } })),
+
+        saveTheme: (theme) =>
+          set((s) => ({
+            themes: s.themes.some((t) => t.id === theme.id)
+              ? s.themes.map((t) => (t.id === theme.id ? theme : t))
+              : [...s.themes, theme],
+          })),
+
+        deleteTheme: (themeId) =>
+          set((s) => {
+            const clear = <T extends { themeId?: string }>(x: T): T => (x.themeId === themeId ? { ...x, themeId: undefined } : x);
+            return {
+              themes: s.themes.filter((t) => t.id !== themeId),
+              songs: s.songs.map(clear),
+              playlists: s.playlists.map((p) => clear({ ...p, items: p.items.map(clear) })),
+              church: s.church.defaultThemeId === themeId ? { ...s.church, defaultThemeId: DEFAULT_THEME_ID } : s.church,
+            };
+          }),
+
+        setPlaylistTheme: (playlistId, themeId) =>
+          set((s) => ({ playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, themeId } : p)) })),
+
+        saveSong: (song) =>
+          set((s) => {
+            const saved = { ...song, updatedAt: new Date().toISOString() };
+            const exists = s.songs.some((x) => x.id === song.id);
+            return { songs: exists ? s.songs.map((x) => (x.id === song.id ? saved : x)) : [...s.songs, saved] };
+          }),
+
+        deleteSong: (songId) =>
+          set((s) => ({
+            songs: s.songs.filter((x) => x.id !== songId),
+            // Also take the song out of every playlist.
+            playlists: s.playlists.map((p) => ({
+              ...p,
+              items: p.items.filter((i) => !(i.kind === "song" && i.songId === songId)),
+            })),
+            songLists: s.songLists.map((l) => ({ ...l, songIds: l.songIds.filter((id) => id !== songId) })),
+          })),
+
+        createPlaylist: (name) => {
+          const playlist = emptyPlaylist(name);
+          set((s) => ({ playlists: [...s.playlists, playlist], activePlaylistId: playlist.id }));
+          return playlist.id;
+        },
+
+        renamePlaylist: (playlistId, name) =>
+          set((s) => ({ playlists: s.playlists.map((p) => (p.id === playlistId ? { ...p, name } : p)) })),
+
+        duplicatePlaylist: (playlistId) => {
+          const source = get().playlists.find((p) => p.id === playlistId);
+          if (!source) return get().activePlaylistId;
+          const copy: Playlist = {
+            id: newId(),
+            name: `${source.name} (copy)`,
+            items: source.items.map((item) => ({ ...item, id: newId() })),
+          };
+          set((s) => {
+            const index = s.playlists.findIndex((p) => p.id === playlistId);
+            const playlists = [...s.playlists];
+            playlists.splice(index + 1, 0, copy);
+            return { playlists, activePlaylistId: copy.id };
+          });
+          return copy.id;
+        },
+
+        deletePlaylist: (playlistId) =>
+          set((s) => {
+            const index = s.playlists.findIndex((p) => p.id === playlistId);
+            if (index < 0) return s;
+            const remaining = s.playlists.filter((p) => p.id !== playlistId);
+            // There is always at least one playlist.
+            if (remaining.length === 0) {
+              const fresh = emptyPlaylist();
+              return { playlists: [fresh], activePlaylistId: fresh.id };
+            }
+            const activePlaylistId =
+              s.activePlaylistId === playlistId
+                ? remaining[Math.min(index, remaining.length - 1)].id
+                : s.activePlaylistId;
+            return { playlists: remaining, activePlaylistId };
+          }),
+
+        setActivePlaylist: (playlistId) => set({ activePlaylistId: playlistId }),
+
+        // Fills the first empty song slot from a template, if there is one.
+        addSong: (songId) =>
+          updateItems((items) => {
+            const slot = firstSlot(items, "song");
+            const song: PlaylistItem = { kind: "song", id: newId(), songId };
+            return slot ? items.map((i) => (i.id === slot.id ? song : i)) : [...items, song];
+          }),
+        addText: (title, body) => updateItems((items) => [...items, { kind: "text", id: newId(), title, body }]),
+        addBlank: () => updateItems((items) => [...items, { kind: "blank", id: newId() }]),
+        addItem: (item) => {
+          const id = newId();
+          updateItems((items) => [...items, { ...item, id } as PlaylistItem]);
+          return id;
+        },
+        updateItem: (item) => updateItems((items) => items.map((i) => (i.id === item.id ? item : i))),
+        removeItem: (itemId) => updateItems((items) => items.filter((i) => i.id !== itemId)),
+        moveItem: (from, to) => updateItems((items) => moveInArray(items, from, to)),
+
+        setItemSequence: (itemId, sequence) =>
+          updateItems((items) =>
+            items.map((i) =>
+              i.id === itemId && i.kind === "song"
+                ? { ...i, arrangement: sequence && sequence.length > 0 ? sequence : undefined }
+                : i,
+            ),
+          ),
+
+        fillSlot: (slotId, item) =>
+          updateItems((items) => items.map((i) => (i.id === slotId ? ({ ...item, id: newId() } as PlaylistItem) : i))),
+
+        recordSongUse: (songId, playlist) =>
+          set((s) => {
+            const songUsage = addUse(s.songUsage, { songId, date: localDate(), playlist });
+            return songUsage === s.songUsage ? s : { songUsage };
+          }),
+
+        createSongList: (name) => {
+          const list: SongList = { id: newId(), name, songIds: [] };
+          set((s) => ({ songLists: [...s.songLists, list] }));
+          return list.id;
+        },
+        renameSongList: (listId, name) =>
+          set((s) => ({ songLists: s.songLists.map((l) => (l.id === listId ? { ...l, name } : l)) })),
+        deleteSongList: (listId) => set((s) => ({ songLists: s.songLists.filter((l) => l.id !== listId) })),
+        toggleSongInList: (listId, songId) =>
+          set((s) => ({
+            songLists: s.songLists.map((l) =>
+              l.id !== listId
+                ? l
+                : {
+                    ...l,
+                    songIds: l.songIds.includes(songId) ? l.songIds.filter((id) => id !== songId) : [...l.songIds, songId],
+                  },
+            ),
+          })),
+
+        saveLibrarySlide: ({ id, name, item }) => {
+          const slide: LibrarySlide = { id: id ?? newId(), name, item, updatedAt: new Date().toISOString() };
+          set((s) => ({
+            slideLibrary: s.slideLibrary.some((x) => x.id === slide.id)
+              ? s.slideLibrary.map((x) => (x.id === slide.id ? slide : x))
+              : [...s.slideLibrary, slide],
+          }));
+          return slide.id;
+        },
+        deleteLibrarySlide: (slideId) => set((s) => ({ slideLibrary: s.slideLibrary.filter((x) => x.id !== slideId) })),
+        useLibrarySlide: (slideId, slotId) => {
+          const slide = get().slideLibrary.find((x) => x.id === slideId);
+          if (!slide) return;
+          const item = { ...structuredClone(slide.item), id: newId() } as PlaylistItem;
+          updateItems((items) =>
+            slotId && items.some((i) => i.id === slotId)
+              ? items.map((i) => (i.id === slotId ? item : i))
+              : [...items, item],
+          );
+        },
+
+        saveTemplate: (template) =>
+          set((s) => ({
+            templates: s.templates.some((t) => t.id === template.id)
+              ? s.templates.map((t) => (t.id === template.id ? template : t))
+              : [...s.templates, template],
+          })),
+        deleteTemplate: (templateId) => set((s) => ({ templates: s.templates.filter((t) => t.id !== templateId) })),
+        createPlaylistFromTemplate: (templateId, name) => {
+          const template = get().templates.find((t) => t.id === templateId);
+          const playlist = template ? fromTemplate(template, name) : emptyPlaylist(name);
+          set((s) => ({ playlists: [...s.playlists, playlist], activePlaylistId: playlist.id }));
+          return playlist.id;
+        },
+        saveAsTemplate: (playlistId, name, asSlots) => {
+          const playlist = get().playlists.find((p) => p.id === playlistId) ?? activePlaylist(get());
+          const template = templateFromPlaylist(playlist, name, asSlots);
+          set((s) => ({ templates: [...s.templates, template] }));
+          return template.id;
+        },
+      };
+    },
+    {
+      name: "worshipfree.app",
+      version: 1,
+      partialize: (s) => ({
+        songs: s.songs,
+        playlists: s.playlists,
+        activePlaylistId: s.activePlaylistId,
+        themes: s.themes,
+        church: s.church,
+        slideLibrary: s.slideLibrary,
+        templates: s.templates,
+        songUsage: s.songUsage,
+        songLists: s.songLists,
+      }),
+      // Fill in fields added after data was first saved (e.g. church settings). Missing lists
+      // (library, templates, history) keep their defaults from `current`.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<AppState>;
+        return { ...current, ...saved, church: { ...DEFAULT_CHURCH, ...saved.church } };
+      },
+      // v0 stored a single `playlist` and no songs.
+      migrate: (persisted, version) => {
+        type Saved = Pick<AppState, "songs" | "playlists" | "activePlaylistId" | "themes" | "church">;
+        const old = persisted as { playlist?: Playlist } & Partial<Saved>;
+        if (version === 0 && old.playlist) {
+          return { songs: [], playlists: [old.playlist], activePlaylistId: old.playlist.id, themes: [], church: DEFAULT_CHURCH };
+        }
+        return {
+          songs: old.songs ?? [],
+          playlists: old.playlists ?? [first],
+          activePlaylistId: old.activePlaylistId ?? first.id,
+          themes: old.themes ?? [],
+          church: { ...DEFAULT_CHURCH, ...old.church },
+        };
+      },
+    },
+  ),
+);

@@ -1,0 +1,162 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { BUILTIN_THEMES, DEFAULT_THEME_ID } from "../lib/themes";
+import type { Song } from "../lib/types";
+import { activePlaylist, moveInArray, useAppStore } from "./appStore";
+
+const initial = useAppStore.getState();
+const store = () => useAppStore.getState();
+const active = () => activePlaylist(store());
+
+const song = (id: string): Song => ({
+  id,
+  title: id,
+  licenseStatus: "licensed",
+  language: "en",
+  tags: [],
+  sections: [{ id: "V1", type: "verse", lyrics: "a" }],
+  arrangement: [],
+});
+
+beforeEach(() => {
+  useAppStore.setState(initial, true);
+});
+
+describe("playlists", () => {
+  it("creates a playlist and makes it active", () => {
+    const id = store().createPlaylist("Evening");
+    expect(store().activePlaylistId).toBe(id);
+    expect(active().name).toBe("Evening");
+    expect(store().playlists).toHaveLength(2);
+  });
+
+  it("renames a playlist", () => {
+    store().renamePlaylist(active().id, "Easter");
+    expect(active().name).toBe("Easter");
+  });
+
+  it("duplicates a playlist with new item ids, right after the original", () => {
+    store().addBlank();
+    const originalId = active().id;
+    const originalItemId = active().items[0].id;
+    store().createPlaylist("Other");
+    store().duplicatePlaylist(originalId);
+
+    expect(store().playlists.map((p) => p.name)).toEqual(["Sunday service", "Sunday service (copy)", "Other"]);
+    expect(active().name).toBe("Sunday service (copy)");
+    expect(active().items).toHaveLength(1);
+    expect(active().items[0].id).not.toBe(originalItemId);
+  });
+
+  it("deleting the active playlist selects its neighbour", () => {
+    const a = active().id;
+    const b = store().createPlaylist("B");
+    store().createPlaylist("C");
+    store().setActivePlaylist(b);
+    store().deletePlaylist(b);
+    expect(store().playlists).toHaveLength(2);
+    expect(active().name).toBe("C");
+    store().deletePlaylist(active().id);
+    expect(store().activePlaylistId).toBe(a);
+  });
+
+  it("always keeps at least one playlist", () => {
+    store().deletePlaylist(active().id);
+    expect(store().playlists).toHaveLength(1);
+    expect(active()).toBeDefined();
+  });
+});
+
+describe("playlist items", () => {
+  it("adds items to the active playlist only", () => {
+    store().addSong("s1");
+    store().createPlaylist("Other");
+    store().addText("Welcome", "Hello");
+    expect(store().playlists[0].items.map((i) => i.kind)).toEqual(["song"]);
+    expect(active().items.map((i) => i.kind)).toEqual(["text"]);
+  });
+
+  it("reorders items", () => {
+    store().addSong("a");
+    store().addSong("b");
+    store().addSong("c");
+    store().moveItem(0, 2);
+    expect(active().items.map((i) => (i.kind === "song" ? i.songId : ""))).toEqual(["b", "c", "a"]);
+  });
+
+  it("sets and clears a sequence override", () => {
+    store().addSong("a");
+    const itemId = active().items[0].id;
+    store().setItemSequence(itemId, ["V1", "C"]);
+    expect(active().items[0]).toMatchObject({ arrangement: ["V1", "C"] });
+    store().setItemSequence(itemId, []);
+    expect(active().items[0]).toMatchObject({ arrangement: undefined });
+  });
+});
+
+describe("songs", () => {
+  it("adds, updates and stamps songs", () => {
+    store().saveSong(song("s1"));
+    store().saveSong({ ...song("s1"), title: "Renamed" });
+    expect(store().songs).toHaveLength(1);
+    expect(store().songs[0].title).toBe("Renamed");
+    expect(store().songs[0].updatedAt).toBeTruthy();
+  });
+
+  it("deleting a song removes it from every playlist", () => {
+    store().saveSong(song("s1"));
+    store().addSong("s1");
+    store().addBlank();
+    store().createPlaylist("Other");
+    store().addSong("s1");
+    store().deleteSong("s1");
+    expect(store().songs).toEqual([]);
+    expect(store().playlists.map((p) => p.items.length)).toEqual([1, 0]);
+  });
+});
+
+describe("other slides", () => {
+  it("adds and updates any kind of item", () => {
+    const id = store().addItem({ kind: "image", mediaId: "m1", fit: "contain" });
+    expect(active().items[0]).toMatchObject({ id, kind: "image", mediaId: "m1" });
+    store().updateItem({ id, kind: "image", mediaId: "m1", fit: "cover", caption: "Hi", themeId: "t" });
+    expect(active().items[0]).toMatchObject({ fit: "cover", caption: "Hi", themeId: "t" });
+  });
+});
+
+describe("themes and church", () => {
+  const theme = { ...BUILTIN_THEMES[0], id: "mine", name: "Mine", builtIn: undefined };
+
+  it("saves and updates custom themes", () => {
+    store().saveTheme(theme);
+    store().saveTheme({ ...theme, name: "Renamed" });
+    expect(store().themes.map((t) => t.name)).toEqual(["Renamed"]);
+  });
+
+  it("deleting a theme clears it everywhere it was used", () => {
+    store().saveTheme(theme);
+    store().saveSong({ ...song("s1"), themeId: "mine" });
+    store().addItem({ kind: "blank", themeId: "mine" });
+    store().setPlaylistTheme(active().id, "mine");
+    store().updateChurch({ defaultThemeId: "mine" });
+
+    store().deleteTheme("mine");
+    expect(store().themes).toEqual([]);
+    expect(store().songs[0].themeId).toBeUndefined();
+    expect(active().themeId).toBeUndefined();
+    expect(active().items[0].themeId).toBeUndefined();
+    expect(store().church.defaultThemeId).toBe(DEFAULT_THEME_ID);
+  });
+
+  it("updates the church profile partially", () => {
+    store().updateChurch({ name: "Grace Church", ccliLicence: "123" });
+    expect(store().church).toMatchObject({ name: "Grace Church", ccliLicence: "123", logoPosition: "bottom-right" });
+  });
+});
+
+describe("moveInArray", () => {
+  it("moves up and down and ignores bad indexes", () => {
+    expect(moveInArray([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
+    expect(moveInArray([1, 2, 3], 0, 1)).toEqual([2, 1, 3]);
+    expect(moveInArray([1, 2, 3], 0, 5)).toEqual([1, 2, 3]);
+  });
+});
