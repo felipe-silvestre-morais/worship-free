@@ -1,11 +1,13 @@
-import { Trash2, TriangleAlert } from "lucide-react";
+import { Printer, Trash2, TriangleAlert } from "lucide-react";
+import { printSongs } from "./songPdf";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SlideView } from "../components/SlideView";
 import { ConfirmButton, Field, SECTION_CHIP, ThemeSelect } from "../components/ui";
 import { buildSongSlides } from "../lib/slides";
 import { findTheme } from "../lib/themes";
 import { logoSettings } from "./useSlideLook";
-import { nextSectionHeader, parseSongText, SECTION_NAMES, serializeSongText } from "../lib/songText";
+import { nextSectionHeader, parseSongText, sectionName, serializeSongText } from "../lib/songText";
+import { useT } from "../i18n/react";
 import type { LicenseStatus, SectionType, Song } from "../lib/types";
 import { useAppStore } from "./appStore";
 import { SequenceEditor } from "./SequenceEditor";
@@ -18,15 +20,16 @@ interface Props {
 
 const INSERT_TYPES: SectionType[] = ["verse", "pre-chorus", "chorus", "bridge", "refrain", "intro", "tag", "outro"];
 
-const LICENSES: { value: LicenseStatus; label: string }[] = [
-  { value: "licensed", label: "Licensed (e.g. CCLI)" },
-  { value: "user-owned", label: "Our own song / used with permission" },
-  { value: "public-domain", label: "Public domain" },
-];
+const LICENSES = [
+  { value: "licensed", label: "song.licensed" },
+  { value: "user-owned", label: "song.ownSong" },
+  { value: "public-domain", label: "song.publicDomain" },
+] as const satisfies { value: LicenseStatus; label: string }[];
 
 export function SongEditor({ song, onClose }: Props) {
   const saveSong = useAppStore((s) => s.saveSong);
   const deleteSong = useAppStore((s) => s.deleteSong);
+  const t = useT();
 
   const [title, setTitle] = useState(song?.title ?? "");
   const [author, setAuthor] = useState(song?.author ?? "");
@@ -58,7 +61,7 @@ export function SongEditor({ song, onClose }: Props) {
     language: song?.language ?? "en",
     tags: tags
       .split(",")
-      .map((t) => t.trim().toLowerCase())
+      .map((tag) => tag.trim().toLowerCase())
       .filter(Boolean),
     sections,
     arrangement: sequence.filter((id) => sectionIds.has(id)),
@@ -105,10 +108,10 @@ export function SongEditor({ song, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#0b100e]/55 p-4 backdrop-blur-[2px]" role="dialog" aria-modal aria-label={song ? "Edit song" : "New song"}>
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-[#0b100e]/55 p-4 backdrop-blur-[2px]" role="dialog" aria-modal aria-label={song ? t("library.editSong") : t("library.newSong")}>
       <div className="flex w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
         <header className="flex items-center gap-3 border-b border-line px-5 py-3">
-          <h2 className="heading">{song ? "Edit song" : "New song"}</h2>
+          <h2 className="heading truncate">{song ? t("library.editSong") : t("library.newSong")}</h2>
           <div className="ml-auto flex items-center gap-2">
             {song && (
               <ConfirmButton
@@ -117,16 +120,24 @@ export function SongEditor({ song, onClose }: Props) {
                   deleteSong(song.id);
                   onClose();
                 }}
-                confirmLabel="Delete it and remove it from every playlist?"
+                confirmLabel={t("song.deleteConfirm")}
               >
-                <Trash2 size={15} /> Delete
+                <Trash2 size={15} /> {t("common.delete")}
               </ConfirmButton>
             )}
-            <button className="btn" onClick={onClose}>
-              Cancel
+            <button
+              className="btn btn-ghost"
+              disabled={!canSave}
+              onClick={() => void printSongs([{ song: { ...draft, id: song?.id ?? "draft" } }], draft.title).catch((e) => alert(t("export.failed", { error: e instanceof Error ? e.message : String(e) })))}
+              title={t("print.songTitle")}
+            >
+              <Printer size={15} /> {t("print.song")}
             </button>
-            <button className="btn btn-primary" onClick={save} disabled={!canSave} title={canSave ? "Save (Ctrl+S)" : "Add a title and some lyrics first"}>
-              Save song <span className="kbd !border-accent-ink/30">Ctrl S</span>
+            <button className="btn" onClick={onClose}>
+              {t("common.cancel")}
+            </button>
+            <button className="btn btn-primary" onClick={save} disabled={!canSave} title={canSave ? t("song.saveTitle") : t("song.needTitle")}>
+              {t("song.save")} <span className="kbd !border-accent-ink/30">Ctrl S</span>
             </button>
           </div>
         </header>
@@ -138,19 +149,19 @@ export function SongEditor({ song, onClose }: Props) {
               className="w-full border-b border-line bg-transparent pb-2 font-serif text-[26px] font-semibold text-ink outline-none placeholder:text-ink-3 focus:border-accent focus-visible:outline-none"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Song title"
-              aria-label="Title"
+              placeholder={t("song.titlePlaceholder")}
+              aria-label={t("form.title")}
               autoFocus
             />
 
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Written by">
+              <Field label={t("song.writtenBy")}>
                 <input className="field" value={author} onChange={(e) => setAuthor(e.target.value)} />
               </Field>
-              <Field label="Copyright">
-                <input className="field" value={copyright} onChange={(e) => setCopyright(e.target.value)} placeholder="2001 Thankyou Music" />
+              <Field label={t("song.copyright")}>
+                <input className="field" value={copyright} onChange={(e) => setCopyright(e.target.value)} placeholder={t("song.copyrightPlaceholder")} />
               </Field>
-              <Field label="CCLI song number">
+              <Field label={t("song.ccli")}>
                 <input
                   className="field tabular-nums"
                   value={ccliNumber}
@@ -158,34 +169,34 @@ export function SongEditor({ song, onClose }: Props) {
                   inputMode="numeric"
                 />
               </Field>
-              <Field label="Licence">
+              <Field label={t("song.licence")}>
                 <select className="field" value={license} onChange={(e) => setLicense(e.target.value as LicenseStatus)}>
                   {LICENSES.map((l) => (
                     <option key={l.value} value={l.value}>
-                      {l.label}
+                      {t(l.label)}
                     </option>
                   ))}
                 </select>
               </Field>
-              <Field label="Theme">
-                <ThemeSelect themes={themes} value={themeId} onChange={setThemeId} inheritLabel="Use the playlist's theme" />
+              <Field label={t("common.theme")}>
+                <ThemeSelect themes={themes} value={themeId} onChange={setThemeId} inheritLabel={t("song.playlistTheme")} />
               </Field>
-              <Field label="Tags" hint="Separate with commas">
-                <input className="field" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="praise, communion, christmas" />
+              <Field label={t("song.tags")} hint={t("song.tagsHint")}>
+                <input className="field" value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t("song.tagsPlaceholder")} />
               </Field>
             </div>
 
             <div className="flex min-h-72 flex-1 flex-col">
               <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[13px] font-bold text-ink-2">Lyrics</span>
-                <span className="mr-auto text-xs text-ink-3">Insert a heading:</span>
+                <span className="mr-1 text-[13px] font-bold text-ink-2">{t("song.lyrics")}</span>
+                <span className="mr-auto text-xs text-ink-3">{t("song.insertHeading")}</span>
                 {INSERT_TYPES.map((type) => (
                   <button
                     key={type}
                     className={`h-6 rounded border px-2 text-xs transition hover:brightness-95 dark:hover:brightness-125 ${SECTION_CHIP[type]}`}
                     onClick={() => insertSection(type)}
                   >
-                    {SECTION_NAMES[type]}
+                    {sectionName(type)}
                   </button>
                 ))}
               </div>
@@ -196,10 +207,8 @@ export function SongEditor({ song, onClose }: Props) {
                 onChange={(e) => setLyrics(e.target.value)}
                 onFocus={() => (cursorPlaced.current = true)}
                 spellCheck
-                placeholder={
-                  "Paste or type the lyrics. Put a heading in brackets above each part:\n\n[Verse 1]\nFirst line\nSecond line\n\n[Chorus]\n...\n\nA blank line inside a part starts a new slide."
-                }
-                aria-label="Lyrics"
+                placeholder={t("song.lyricsPlaceholder", { verse: `${sectionName("verse")} 1`, chorus: sectionName("chorus") })}
+                aria-label={t("song.lyrics")}
               />
               {warnings.length > 0 && (
                 <ul className="mt-2 space-y-1 text-xs text-amber-800 dark:text-amber-300">
@@ -216,14 +225,14 @@ export function SongEditor({ song, onClose }: Props) {
           {/* Right: sections, sequence, slide preview */}
           <div className="scroll-quiet flex min-h-0 flex-col gap-5 overflow-auto bg-surface-2 p-5">
             <div>
-              <h3 className="panel-title">Parts of the song</h3>
+              <h3 className="panel-title">{t("song.parts")}</h3>
               <div className="flex flex-wrap gap-1.5">
                 {sections.map((s) => (
                   <span key={s.id} className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs ${SECTION_CHIP[s.type]}`}>
                     <b>{s.id}</b> {s.label}
                   </span>
                 ))}
-                {sections.length === 0 && <span className="text-sm text-ink-3">Headings like [Verse 1] or [Chorus] will show here.</span>}
+                {sections.length === 0 && <span className="text-sm text-ink-3">{t("song.partsEmpty", { verse: `${sectionName("verse")} 1`, chorus: sectionName("chorus") })}</span>}
               </div>
             </div>
 
@@ -231,14 +240,14 @@ export function SongEditor({ song, onClose }: Props) {
               <SequenceEditor sections={sections} value={sequence} onChange={setSequence} />
               {missingInSequence.length > 0 && (
                 <p className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
-                  <TriangleAlert size={13} /> No longer in the lyrics, so they will be dropped when you save: {missingInSequence.join(", ")}
+                  <TriangleAlert size={13} /> {t("song.dropped", { parts: missingInSequence.join(", ") })}
                 </p>
               )}
             </div>
 
             <div className="min-h-0">
               <h3 className="panel-title">
-                Slides <span className="font-normal text-ink-3">{slides.length}</span>
+                {t("library.slides")} <span className="font-normal text-ink-3">{slides.length}</span>
               </h3>
               <ol className="grid grid-cols-2 gap-3">
                 {slides.map((slide) => (

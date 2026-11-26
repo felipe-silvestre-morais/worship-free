@@ -7,6 +7,7 @@ import type { CanvasElement, CanvasText, Theme } from "../lib/types";
 import { announcementIcon } from "./announcementIcons";
 import { RichBlocks } from "./RichSlides";
 import { useMediaUrl } from "./useMediaUrl";
+import { useT } from "../i18n/react";
 
 /** Where a box sits on the slide. Needs a parent with position: relative and container units. */
 export function boxStyle(el: CanvasElement): CSSProperties {
@@ -56,6 +57,7 @@ function TextView({ el, theme }: { el: CanvasText; theme: Theme }) {
 }
 
 function ImageView({ el, placeholder }: { el: Extract<CanvasElement, { type: "image" }>; placeholder: boolean }) {
+  const t = useT();
   const url = useMediaUrl(el.mediaId || undefined);
   const radius = el.radius ? `${el.radius}cqh` : undefined;
   if (!url) {
@@ -66,7 +68,7 @@ function ImageView({ el, placeholder }: { el: Extract<CanvasElement, { type: "im
         style={{ borderRadius: radius, fontSize: "3cqh" }}
       >
         <ImagePlus style={{ width: "6cqh", height: "6cqh" }} />
-        {el.mediaId ? "Loading…" : "Picture"}
+        {el.mediaId ? t("common.loading") : t("canvas.picture")}
       </div>
     );
   }

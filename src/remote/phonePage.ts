@@ -1,15 +1,46 @@
 // The phone remote page: one self-contained HTML file (no build step, nothing to download).
 // Big buttons for a dim room, the current and next slide, and the service order to jump around.
 
-export function phonePage(linkOk: boolean): string {
+import { rawMessage, translate, type ArgsFor, type Lang, type MessageKey } from "../i18n/core";
+
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Words the page's script needs at run time (messages, toasts), in the page's language. */
+const SCRIPT_WORDS = [
+  "phone.pinWhere",
+  "phone.pinChanged",
+  "phone.wrongPin",
+  "phone.error",
+  "phone.cantReach",
+  "phone.pinLength",
+  "phone.goneTitle",
+  "phone.goneText",
+  "phone.tooManyToast",
+  "phone.openAppToast",
+  "phone.cantReachWifi",
+  "phone.connected",
+  "phone.notOpen",
+  "phone.service",
+  "phone.nothingYet",
+  "phone.nextLabel",
+  "phone.reconnecting",
+] as const satisfies readonly MessageKey[];
+
+/** The phone page in a language (the operator's; on the dev server, the phone's own). */
+export function phonePage(linkOk: boolean, lang: Lang = "en"): string {
+  const w = <K extends MessageKey>(key: K, ...args: ArgsFor<K>) => escapeHtml(translate(lang, key, ...args));
+  const words = Object.fromEntries(SCRIPT_WORDS.map((k) => [k.slice("phone.".length), translate(lang, k)]));
+  // Safe inside <script>: no "<" can close the tag early.
+  const script = JSON.stringify({ lang, words, wait: rawMessage(lang, "phone.tooManyWait") }).replace(/</g, "\\u003c");
+  const gone = `<div class="gone"><h1>${w("phone.goneTitle")}</h1><p>${w("phone.goneText")}</p></div>`;
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0f1311">
 <meta name="robots" content="noindex">
-<title>WorshipFree remote</title>
+<title>${w("phone.title")}</title>
 <style>
   :root {
     --bg: #0f1311; --surface: #192019; --surface-2: #232b26; --line: #2f3933;
@@ -65,71 +96,154 @@ export function phonePage(linkOk: boolean): string {
   .gone { margin: auto; text-align: center; max-width: 300px; }
   .gone h1 { font-size: 22px; margin: 0 0 8px; }
   .gone p { color: var(--ink-2); margin: 0; }
+  [hidden] { display: none !important; }
+  main { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .lock { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .lock h1 { font-size: 24px; margin: 0; }
+  .lock p { color: var(--ink-2); margin: 0; max-width: 300px; min-height: 2.7em; }
+  .lock p.err { color: #ffb4b6; }
+  .dots { display: flex; gap: 12px; height: 18px; margin: 4px 0 6px; }
+  .dots span { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink-3); }
+  .dots span.on { background: var(--accent); border-color: var(--accent); }
+  .pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; }
+  .pad button { height: 64px; font-size: 26px; font-weight: 600; border-radius: 50%; width: 76px; }
+  .pad button.ok { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-size: 18px; font-weight: 700; }
+  .pad button.del { font-size: 18px; color: var(--ink-2); background: transparent; }
 </style>
 </head>
 <body>
 ${
   linkOk
     ? `
-<header><span class="dot" id="dot"></span><b id="title">Connecting…</b><span class="count" id="count"></span></header>
+<section class="lock" id="lock" hidden>
+  <h1>${w("phone.enterPin")}</h1>
+  <p id="lock-msg">${w("phone.pinWhere")}</p>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <div class="pad" id="pad">
+    <button data-d="1">1</button><button data-d="2">2</button><button data-d="3">3</button>
+    <button data-d="4">4</button><button data-d="5">5</button><button data-d="6">6</button>
+    <button data-d="7">7</button><button data-d="8">8</button><button data-d="9">9</button>
+    <button class="del" id="del" aria-label="${w("phone.delete")}">${w("phone.delete")}</button><button data-d="0">0</button><button class="ok" id="ok">${w("common.ok")}</button>
+  </div>
+</section>
+<main id="remote" hidden>
+<header><span class="dot" id="dot"></span><b id="title">${w("phone.connecting")}</b><span class="count" id="count"></span></header>
 <section class="now" aria-live="polite">
   <div class="item" id="item"></div>
-  <div class="label"><span id="label">Waiting for WorshipFree</span><span class="badge black" id="b-black">Black</span><span class="badge freeze" id="b-freeze">Frozen</span></div>
-  <div class="text" id="text">Open WorshipFree on the computer.</div>
+  <div class="label"><span id="label">${w("phone.waiting")}</span><span class="badge black" id="b-black">${w("phone.black")}</span><span class="badge freeze" id="b-freeze">${w("phone.frozen")}</span></div>
+  <div class="text" id="text">${w("phone.openApp")}</div>
 </section>
 <div class="next" id="next"></div>
 <div class="big">
-  <button data-a="prev" aria-label="Previous slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Back</button>
-  <button data-a="next" class="go" aria-label="Next slide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>Next</button>
+  <button data-a="prev" aria-label="${w("phone.prevSlide")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>${w("phone.back")}</button>
+  <button data-a="next" class="go" aria-label="${w("phone.nextSlide")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>${w("phone.next")}</button>
 </div>
 <div class="row">
-  <button data-a="prevItem">Previous song</button>
-  <button data-a="nextItem">Next song</button>
+  <button data-a="prevItem">${w("phone.prevSong")}</button>
+  <button data-a="nextItem">${w("phone.nextSong")}</button>
 </div>
 <div class="toggles">
-  <button data-a="black" class="black" aria-pressed="false">Black</button>
-  <button data-a="logo" class="logo" aria-pressed="false">Logo</button>
-  <button data-a="freeze" class="freeze" aria-pressed="false">Freeze</button>
+  <button data-a="black" class="black" aria-pressed="false">${w("phone.black")}</button>
+  <button data-a="logo" class="logo" aria-pressed="false">${w("phone.logo")}</button>
+  <button data-a="freeze" class="freeze" aria-pressed="false">${w("phone.freeze")}</button>
 </div>
-<button class="order-btn" id="open-order">Service order</button>
-<div class="sheet" id="sheet"><div class="panel"><h2>Tap to jump to it</h2><ol id="order"></ol></div></div>
+<button class="order-btn" id="open-order">${w("phone.order")}</button>
+</main>
+<div class="sheet" id="sheet"><div class="panel"><h2>${w("phone.tapJump")}</h2><ol id="order"></ol></div></div>
 <div class="toast" id="toast"></div>
 <script>
 (function () {
-  var q = "?k=" + encodeURIComponent(new URLSearchParams(location.search).get("k") || "");
+  var L = ${script}, W = L.words;
+  var plural = (function () {
+    try { var r = new Intl.PluralRules(L.lang); return function (n) { return r.select(n); }; }
+    catch (e) { return function (n) { return n === 1 ? "one" : "other"; }; }
+  })();
+  var num = function (n) { try { return n.toLocaleString(L.lang); } catch (e) { return String(n); } };
+  var key = new URLSearchParams(location.search).get("k") || "";
+  var q = "?k=" + encodeURIComponent(key);
   var $ = function (id) { return document.getElementById(id); };
-  var state = null, operator = false, toastTimer;
+  var state = null, operator = false, toastTimer, es = null, pin = "", entry = "", retry;
+  var saved = "wf-pin:" + key;
+  try { pin = localStorage.getItem(saved) || ""; } catch (e) {}
+  function qp() { return q + "&p=" + encodeURIComponent(pin); }
+  function remember(p) { pin = p; try { if (p) localStorage.setItem(saved, p); else localStorage.removeItem(saved); } catch (e) {} }
+
+  // ---- PIN ----
+  function dots() {
+    var d = $("dots"); d.innerHTML = "";
+    for (var i = 0; i < Math.max(4, entry.length); i++) { var s = document.createElement("span"); if (i < entry.length) s.className = "on"; d.appendChild(s); }
+  }
+  function showLock(msg, isError) {
+    if (es) { es.close(); es = null; }
+    clearTimeout(retry);
+    $("remote").hidden = true; $("sheet").classList.remove("open"); $("lock").hidden = false;
+    $("lock-msg").textContent = msg || W.pinWhere;
+    $("lock-msg").className = isError ? "err" : "";
+    entry = ""; dots();
+  }
+  function showRemote() { $("lock").hidden = true; $("remote").hidden = false; }
+  function pinChanged() { remember(""); showLock(W.pinChanged, true); }
+  function waitMessage(r) {
+    return r.json().catch(function () { return {}; }).then(function (b) {
+      var n = b.retryIn || 30;
+      showLock((L.wait[plural(n)] || L.wait.other).replace("{count}", num(n)), true);
+    });
+  }
+  function unlock(p) {
+    fetch("/__remote/phone/unlock" + q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: p }) })
+      .then(function (r) {
+        if (r.ok) { remember(p); showRemote(); connect(); }
+        else if (r.status === 401) { var typed = p === entry; remember(""); showLock(typed ? W.wrongPin : "", typed); }
+        else if (r.status === 429) waitMessage(r);
+        else if (r.status === 403) gone();
+        else showLock(W.error, true);
+      })
+      .catch(function () { showLock(W.cantReach, true); });
+  }
+  document.querySelectorAll("[data-d]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (navigator.vibrate) navigator.vibrate(8);
+      if (entry.length < 8) { entry += b.getAttribute("data-d"); dots(); }
+    });
+  });
+  $("del").onclick = function () { entry = entry.slice(0, -1); dots(); };
+  $("ok").onclick = function () { if (entry.length >= 4) unlock(entry); else { $("lock-msg").textContent = W.pinLength; $("lock-msg").className = "err"; } };
 
   function toast(msg) {
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
   function gone() {
-    document.body.innerHTML = '<div class="gone"><h1>This link has stopped working</h1><p>The remote was turned off or a new link was made. Scan the QR code on the computer again.</p></div>';
+    document.body.innerHTML = "";
+    var d = document.createElement("div"), h = document.createElement("h1"), p = document.createElement("p");
+    d.className = "gone"; h.textContent = W.goneTitle; p.textContent = W.goneText;
+    d.appendChild(h); d.appendChild(p); document.body.appendChild(d);
   }
   function send(cmd) {
     if (navigator.vibrate) navigator.vibrate(12);
-    fetch("/__remote/phone/command" + q, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cmd) })
+    fetch("/__remote/phone/command" + qp(), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cmd) })
       .then(function (r) {
         if (r.status === 403) gone();
-        else if (r.status === 503) toast("Open WorshipFree on the computer");
+        else if (r.status === 401) pinChanged();
+        else if (r.status === 429) toast(W.tooManyToast);
+        else if (r.status === 503) toast(W.openAppToast);
       })
-      .catch(function () { toast("Can't reach the computer. Check the Wi-Fi."); });
+      .catch(function () { toast(W.cantReachWifi); });
   }
   function render() {
     $("dot").className = "dot" + (operator ? " on" : "");
     if (!operator || !state) {
-      $("title").textContent = operator ? "Connected" : "WorshipFree is not open on the computer";
+      $("title").textContent = operator ? W.connected : W.notOpen;
       return;
     }
-    $("title").textContent = state.playlist || "Service";
-    $("count").textContent = state.total ? (state.index + 1) + " / " + state.total : "";
+    $("title").textContent = state.playlist || W.service;
+    $("count").textContent = state.total ? num(state.index + 1) + " / " + num(state.total) : "";
     $("item").textContent = state.current ? state.current.item : "";
-    $("label").textContent = state.current ? state.current.label : "Nothing in the service yet";
+    $("label").textContent = state.current ? state.current.label : W.nothingYet;
     $("text").textContent = state.current ? state.current.text : "";
     $("next").innerHTML = "";
     if (state.next) {
-      var b = document.createElement("b"); b.textContent = "Next: ";
+      var b = document.createElement("b"); b.textContent = W.nextLabel + " ";
       $("next").appendChild(b);
       $("next").appendChild(document.createTextNode(state.next.label + (state.next.text ? ", " + state.next.text : "")));
     }
@@ -143,7 +257,7 @@ ${
     state.items.forEach(function (it, i) { if (it.start <= state.index) currentItem = i; });
     state.items.forEach(function (it, i) {
       var li = document.createElement("li"), btn = document.createElement("button"), n = document.createElement("span");
-      n.textContent = String(i + 1); btn.appendChild(n); btn.appendChild(document.createTextNode(it.title));
+      n.textContent = num(i + 1); btn.appendChild(n); btn.appendChild(document.createTextNode(it.title));
       if (i === currentItem) btn.className = "current";
       btn.onclick = function () { send({ action: "goto", index: it.start }); $("sheet").classList.remove("open"); };
       li.appendChild(btn); list.appendChild(li);
@@ -157,27 +271,31 @@ ${
   $("sheet").onclick = function (e) { if (e.target === $("sheet")) $("sheet").classList.remove("open"); };
 
   function connect() {
-    var es = new EventSource("/__remote/phone/events" + q);
+    if (es) es.close();
+    es = new EventSource("/__remote/phone/events" + qp());
     es.addEventListener("state", function (e) { state = JSON.parse(e.data); render(); });
     es.addEventListener("operator", function (e) { operator = e.data === "true"; render(); });
     es.addEventListener("closed", function () { es.close(); gone(); });
+    es.addEventListener("pin", function () { pinChanged(); });
     es.onerror = function () {
       operator = false; render();
-      $("title").textContent = "Reconnecting…";
-      if (es.readyState === 2) {
-        // Closed for good: the link expired, or the computer went away. Check which.
+      $("title").textContent = W.reconnecting;
+      if (es && es.readyState === 2) {
+        // Closed for good: the link expired, the PIN changed, or the computer went away. Check which.
         var probe = new AbortController();
-        fetch("/__remote/phone/events" + q, { signal: probe.signal }).then(function (r) {
+        fetch("/__remote/phone/events" + qp(), { signal: probe.signal }).then(function (r) {
           probe.abort();
-          if (r.status === 403) gone(); else setTimeout(connect, 2000);
-        }).catch(function () { setTimeout(connect, 3000); });
+          if (r.status === 403) gone();
+          else if (r.status === 401) pinChanged();
+          else retry = setTimeout(connect, r.status === 429 ? 10000 : 2000);
+        }).catch(function () { retry = setTimeout(connect, 3000); });
       }
     };
   }
-  connect();
+  if (pin) { showRemote(); unlock(pin); } else showLock();
 })();
 </script>`
-    : `<div class="gone"><h1>This link has stopped working</h1><p>The remote was turned off or a new link was made. Scan the QR code on the computer again.</p></div>`
+    : gone
 }
 </body>
 </html>`;

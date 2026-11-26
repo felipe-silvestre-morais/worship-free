@@ -1,3 +1,4 @@
+import type { Lang } from "../i18n/core";
 import type { PresenterAction } from "./keys";
 import type { ScreenMode } from "./presenter";
 import type { LogoSettings, ResolvedSlide, Theme } from "./types";
@@ -14,6 +15,8 @@ export interface OutputState {
   logo: LogoSettings;
   /** When the slide was shown (epoch ms), for countdowns. */
   shownAt: number;
+  /** The operator's language, so the projector window's few words match. */
+  language?: Lang;
 }
 
 export type BridgeMessage =

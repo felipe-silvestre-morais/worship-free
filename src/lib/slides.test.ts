@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlaylistSlides, buildSongSlides, splitLyrics, splitScripture } from "./slides";
+import { announcementColumns, buildPlaylistSlides, buildSongSlides, splitLyrics, splitScripture } from "./slides";
 import type { Playlist, Song } from "./types";
 
 const song: Song = {
@@ -191,5 +191,83 @@ describe("text, scripture and announcement slides", () => {
     const single = buildPlaylistSlides({ id: "p", name: "", items: [{ ...item, layout: "single" }] }, []).slides;
     expect(single).toHaveLength(5);
     expect(single[2].label).toBe("Event 2");
+  });
+
+  it("puts as many announcements on a slide as asked, in the chosen columns", () => {
+    const entries = Array.from({ length: 13 }, (_, i) => ({ id: `e${i}`, icon: "bell" as const, title: `Event ${i}` }));
+    const item = { kind: "announcements" as const, id: "a", heading: "", entries, accent: "#f00", layout: "together" as const };
+    const six = buildPlaylistSlides({ id: "p", name: "", items: [{ ...item, perSlide: 6, columns: 3 }] }, []).slides;
+    expect(six.map((s) => s.announcements?.entries.length)).toEqual([6, 6, 1]);
+    expect(six[0].announcements?.columns).toBe(3);
+    // Never more than twelve on one slide.
+    const many = buildPlaylistSlides({ id: "p", name: "", items: [{ ...item, perSlide: 50 }] }, []).slides;
+    expect(many.map((s) => s.announcements?.entries.length)).toEqual([12, 1]);
+  });
+
+  it("makes one service start slide with its countdown and groups", () => {
+    const group = (name: string, title = "") => ({ id: name, name, icon: "bell" as const, entries: [{ id: `${name}-e`, icon: "bell" as const, title }] });
+    const item = {
+      kind: "servicestart" as const,
+      id: "ss",
+      title: "Service starts in",
+      countdown: { mode: "duration" as const, seconds: 300, until: "10:30" },
+      groups: [group("Prayer", "Prayer meeting"), group(""), group("Children")],
+      seconds: 1,
+      accent: "#f00",
+    };
+    const [slide, ...rest] = buildPlaylistSlides({ id: "p", name: "", items: [item] }, []).slides;
+    expect(rest).toHaveLength(0);
+    expect(slide.kind).toBe("servicestart");
+    expect(slide.countdown?.seconds).toBe(300);
+    // Empty groups are left out, and each group stays at least a few seconds.
+    expect(slide.carousel?.groups.map((g) => g.name)).toEqual(["Prayer", "Children"]);
+    expect(slide.carousel?.seconds).toBe(3);
+
+    // No countdown: the end text gets a slide of its own, for Next to show.
+    const manual = { ...item, countdown: { ...item.countdown, mode: "manual" as const, endText: " Welcome! " } };
+    const slides = buildPlaylistSlides({ id: "p", name: "", items: [manual] }, []).slides;
+    expect(slides.map((s) => [s.finale ?? false, s.label])).toEqual([[false, "Service starts in"], [true, "Welcome!"]]);
+    // With no end text there is nothing to show after it.
+    const quiet = { ...item, countdown: { ...item.countdown, mode: "manual" as const } };
+    expect(buildPlaylistSlides({ id: "p", name: "", items: [quiet] }, []).slides).toHaveLength(1);
+  });
+});
+
+describe("announcementColumns", () => {
+  it("uses the chosen number, or what suits the number of notices", () => {
+    expect([1, 2, 3, 4, 5, 6, 8, 9, 12].map((n) => announcementColumns(n))).toEqual([1, 2, 3, 2, 3, 3, 4, 3, 4]);
+    expect(announcementColumns(6, 2)).toBe(2);
+    expect(announcementColumns(2, 4)).toBe(2);
+    expect(announcementColumns(5, 1)).toBe(1);
+  });
+});
+describe("offering and contact slides", () => {
+  it("make one slide each with their content", () => {
+    const offering = {
+      kind: "offering" as const,
+      id: "o",
+      title: "Offering",
+      message: "Thank you",
+      qr: "link" as const,
+      link: "ourchurch.org/give",
+      accent: "#f00",
+    };
+    const contact = {
+      kind: "contact" as const,
+      id: "c",
+      title: "Stay connected",
+      channels: { website: "ourchurch.org", instagram: "@ourchurch" },
+      showLogo: true,
+      websiteQr: true,
+      accent: "#f00",
+      themeId: "builtin-ocean",
+    };
+    const { slides } = buildPlaylistSlides({ id: "p", name: "", items: [offering, contact] }, []);
+    expect(slides.map((s) => s.kind)).toEqual(["offering", "contact"]);
+    expect(slides[0].offering).toMatchObject({ message: "Thank you", link: "ourchurch.org/give" });
+    expect(slides[1].contact?.channels.instagram).toBe("@ourchurch");
+    // Only the content is copied, not the item's own fields.
+    expect(slides[1].contact).not.toHaveProperty("themeId");
+    expect(slides[1].contact).not.toHaveProperty("kind");
   });
 });

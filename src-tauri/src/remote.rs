@@ -2,18 +2,21 @@
 //
 // Phones (same Wi-Fi) talk to it over HTTP; the operator window talks to it through Tauri
 // commands and events. It does the same job as the dev-server version (src/remote/plugin.ts):
-//   phone  GET  /remote?k=KEY                   the remote control page
-//   phone  GET  /__remote/phone/events?k=KEY    stream of what is on screen (server-sent events)
-//   phone  POST /__remote/phone/command?k=KEY   a button press
-//   window remote_pages / remote_state / remote_info / remote_settings  (Tauri commands)
+//   phone  GET  /remote?k=KEY                         the remote control page
+//   phone  POST /__remote/phone/unlock?k=KEY          check the PIN typed on the phone
+//   phone  GET  /__remote/phone/events?k=KEY&p=PIN    stream of what is on screen (server-sent events)
+//   phone  POST /__remote/phone/command?k=KEY&p=PIN   a button press
+//   window remote_pages / remote_state / remote_info / remote_settings / remote_pin  (Tauri commands)
 //   window events "remote://command" (a button press) and "remote://phones" (phones connected)
-// The server only listens while the remote is turned on, and phones need the secret key.
+// The server only listens while the remote is turned on. Phones need the secret key and the
+// PIN; after a few wrong PINs they must wait before trying again.
 
 use std::{
     collections::HashMap,
     convert::Infallible,
     net::IpAddr,
     sync::{Arc, Mutex},
+    time::{Duration, Instant},
 };
 
 use axum::{
@@ -37,6 +40,9 @@ use tokio::sync::{broadcast, oneshot};
 const PREFERRED_PORT: u16 = 7420;
 /// Buttons on the phone (plus "goto"). Anything else is refused.
 const ACTIONS: [&str; 7] = ["next", "prev", "nextItem", "prevItem", "black", "logo", "freeze"];
+/// Wrong PINs allowed before phones must wait, and how long they wait.
+const PIN_TRIES: u32 = 5;
+const PIN_LOCK: Duration = Duration::from_secs(30);
 const CSP: &str = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:";
 
 #[derive(Clone)]
@@ -44,6 +50,15 @@ enum PhoneMsg {
     State(String),
     /// The remote was turned off or a new link was made.
     Closed,
+    /// The PIN was changed: phones must enter the new one.
+    Pin,
+}
+
+enum PinCheck {
+    Ok,
+    Wrong,
+    /// Too many wrong PINs; seconds until phones may try again.
+    Locked(u64),
 }
 
 struct Inner {
@@ -56,6 +71,9 @@ struct Inner {
     page_ok: String,
     page_gone: String,
     phones: usize,
+    pin: String,
+    wrong_pins: u32,
+    locked_until: Option<Instant>,
 }
 
 #[derive(Clone)]
@@ -131,6 +149,9 @@ impl Remote {
                 page_ok: String::new(),
                 page_gone: String::new(),
                 phones: 0,
+                pin: "1111".into(),
+                wrong_pins: 0,
+                locked_until: None,
             })),
             tx,
             app,
@@ -140,6 +161,27 @@ impl Remote {
     fn key_ok(&self, given: Option<&String>) -> bool {
         let inner = self.inner.lock().unwrap();
         inner.port.is_some() && given.is_some_and(|g| constant_eq(g.as_bytes(), inner.key.as_bytes()))
+    }
+
+    fn check_pin(&self, given: Option<&str>) -> PinCheck {
+        let mut inner = self.inner.lock().unwrap();
+        if let Some(until) = inner.locked_until {
+            let now = Instant::now();
+            if now < until {
+                return PinCheck::Locked((until - now).as_secs() + 1);
+            }
+            inner.locked_until = None;
+        }
+        if given.is_some_and(|g| constant_eq(g.as_bytes(), inner.pin.as_bytes())) {
+            inner.wrong_pins = 0;
+            return PinCheck::Ok;
+        }
+        inner.wrong_pins += 1;
+        if inner.wrong_pins >= PIN_TRIES {
+            inner.wrong_pins = 0;
+            inner.locked_until = Some(Instant::now() + PIN_LOCK);
+        }
+        PinCheck::Wrong
     }
 
     fn phones_changed(&self, delta: isize) {
@@ -172,6 +214,7 @@ impl Remote {
         }
         let router = Router::new()
             .route("/remote", get(page))
+            .route("/__remote/phone/unlock", post(unlock))
             .route("/__remote/phone/events", get(events))
             .route("/__remote/phone/command", post(command))
             .with_state(self.clone());
@@ -209,6 +252,35 @@ impl Drop for PhoneGuard {
 
 type Params = Query<HashMap<String, String>>;
 
+fn pin_refused(check: PinCheck) -> Option<Response> {
+    match check {
+        PinCheck::Ok => None,
+        PinCheck::Wrong => Some((StatusCode::UNAUTHORIZED, [(header::CONTENT_TYPE, "application/json")], "{\"error\":\"wrong pin\"}").into_response()),
+        PinCheck::Locked(secs) => Some(
+            (
+                StatusCode::TOO_MANY_REQUESTS,
+                [(header::CONTENT_TYPE, "application/json")],
+                format!("{{\"error\":\"too many tries\",\"retryIn\":{secs}}}"),
+            )
+                .into_response(),
+        ),
+    }
+}
+
+async fn unlock(State(remote): State<Remote>, Query(q): Params, headers: HeaderMap, body: String) -> Response {
+    if !same_origin(&headers) {
+        return (StatusCode::FORBIDDEN, "wrong origin").into_response();
+    }
+    if !remote.key_ok(q.get("k")) {
+        return (StatusCode::FORBIDDEN, "link expired").into_response();
+    }
+    let given = serde_json::from_str::<Value>(&body).ok().and_then(|v| v.get("pin")?.as_str().map(String::from));
+    match pin_refused(remote.check_pin(given.as_deref())) {
+        Some(refused) => refused,
+        None => ([(header::CONTENT_TYPE, "application/json")], "{\"ok\":true}").into_response(),
+    }
+}
+
 async fn page(State(remote): State<Remote>, Query(q): Params) -> Response {
     let ok = remote.key_ok(q.get("k"));
     let body = {
@@ -231,6 +303,9 @@ async fn page(State(remote): State<Remote>, Query(q): Params) -> Response {
 async fn events(State(remote): State<Remote>, Query(q): Params) -> Response {
     if !remote.key_ok(q.get("k")) {
         return (StatusCode::FORBIDDEN, "link expired").into_response();
+    }
+    if let Some(refused) = pin_refused(remote.check_pin(q.get("p").map(String::as_str))) {
+        return refused;
     }
     let rx = remote.tx.subscribe();
     let state = remote.inner.lock().unwrap().state.clone();
@@ -257,6 +332,9 @@ async fn events(State(remote): State<Remote>, Query(q): Params) -> Response {
                 Ok(PhoneMsg::Closed) => {
                     return Some((Ok(Event::default().event("closed").data("{}")), (rx, guard, first, true)))
                 }
+                Ok(PhoneMsg::Pin) => {
+                    return Some((Ok(Event::default().event("pin").data("{}")), (rx, guard, first, true)))
+                }
                 Err(broadcast::error::RecvError::Lagged(_)) => continue,
                 Err(broadcast::error::RecvError::Closed) => return None,
             }
@@ -271,6 +349,9 @@ async fn command(State(remote): State<Remote>, Query(q): Params, headers: Header
     }
     if !remote.key_ok(q.get("k")) {
         return (StatusCode::FORBIDDEN, "link expired").into_response();
+    }
+    if let Some(refused) = pin_refused(remote.check_pin(q.get("p").map(String::as_str))) {
+        return refused;
     }
     let Some(cmd) = serde_json::from_str::<Value>(&body).ok().as_ref().and_then(checked_command) else {
         return (StatusCode::BAD_REQUEST, "unknown command").into_response();
@@ -301,6 +382,24 @@ pub fn remote_pages(remote: tauri::State<'_, Remote>, ok: String, gone: String) 
 pub fn remote_state(remote: tauri::State<'_, Remote>, state: String) {
     remote.inner.lock().unwrap().state = state.clone();
     let _ = remote.tx.send(PhoneMsg::State(state));
+}
+
+/// The PIN phones must enter (4 to 8 digits). Changing it disconnects phones.
+#[tauri::command]
+pub fn remote_pin(remote: tauri::State<'_, Remote>, pin: String) -> Result<(), String> {
+    if !(4..=8).contains(&pin.len()) || !pin.chars().all(|c| c.is_ascii_digit()) {
+        return Err("The PIN must be 4 to 8 digits.".into());
+    }
+    let changed = {
+        let mut inner = remote.inner.lock().unwrap();
+        let changed = inner.pin != pin;
+        inner.pin = pin;
+        changed
+    };
+    if changed {
+        let _ = remote.tx.send(PhoneMsg::Pin);
+    }
+    Ok(())
 }
 
 #[tauri::command]

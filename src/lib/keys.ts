@@ -1,3 +1,4 @@
+import type { MessageKey } from "../i18n/core";
 import type { createPresenterStore } from "./presenter";
 
 // Presenter keyboard shortcuts (PRODUCT_PLAN.md §9), shared by the operator and output windows.
@@ -44,20 +45,20 @@ const KEY_MAP: Record<string, PresenterAction> = {
 };
 
 /** Shortcut list for the help overlay. */
-export const SHORTCUTS: [keys: string, description: string][] = [
-  ["→  Space  Page Down", "Next slide"],
-  ["←  Backspace  Page Up", "Previous slide"],
-  ["↓  N", "Next song / item"],
-  ["↑  P", "Previous song / item (first press: start of this one)"],
-  ["Home  End", "First / last slide of this song"],
-  ["1 – 9", "Jump to that verse of this song"],
-  ["C", "Jump to the next chorus / refrain"],
-  ["B  .", "Black screen on / off"],
-  ["W", "White screen on / off"],
-  ["L", "Logo screen on / off"],
-  ["F", "Freeze the projector (move ahead without the audience seeing)"],
-  ["F5  /  Esc", "Start / stop presenting"],
-  ["?", "Show this help"],
+export const SHORTCUTS: [keys: string, description: MessageKey][] = [
+  ["→  Space  Page Down", "keys.next"],
+  ["←  Backspace  Page Up", "keys.prev"],
+  ["↓  N", "keys.nextItem"],
+  ["↑  P", "keys.prevItem"],
+  ["Home  End", "keys.firstLast"],
+  ["1 – 9", "keys.verse"],
+  ["C", "keys.chorus"],
+  ["B  .", "keys.black"],
+  ["W", "keys.white"],
+  ["L", "keys.logo"],
+  ["F", "keys.freeze"],
+  ["F5  /  Esc", "keys.startStop"],
+  ["?", "keys.help"],
 ];
 
 /** Map a KeyboardEvent.key to an action, or null. */

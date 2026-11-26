@@ -1,3 +1,4 @@
+import { formatDate, t } from "../i18n/core";
 import type { ItemData, Playlist, PlaylistItem, ServiceTemplate } from "./types";
 
 const newId = () => crypto.randomUUID();
@@ -6,24 +7,24 @@ const newId = () => crypto.randomUUID();
 export function defaultTemplate(): ServiceTemplate {
   return {
     id: "default-sunday",
-    name: "Sunday service",
+    name: t("playlist.firstName"),
     items: [
       {
         kind: "countdown",
-        title: "Service starts soon",
+        title: t("template.startsSoon"),
         countdown: { mode: "duration", seconds: 300, until: "10:30", advance: true },
       },
-      { kind: "placeholder", label: "Call to worship", accepts: "scripture" },
-      { kind: "section", title: "Worship" },
-      { kind: "placeholder", label: "Song", accepts: "song" },
-      { kind: "placeholder", label: "Song", accepts: "song" },
-      { kind: "placeholder", label: "Song", accepts: "song" },
-      { kind: "section", title: "Sermon" },
-      { kind: "placeholder", label: "Sermon reading", accepts: "scripture" },
-      { kind: "section", title: "Offering" },
-      { kind: "placeholder", label: "Offering slide", accepts: "slide" },
-      { kind: "section", title: "Closing" },
-      { kind: "placeholder", label: "Closing song", accepts: "song" },
+      { kind: "placeholder", label: t("template.callToWorship"), accepts: "scripture" },
+      { kind: "section", title: t("template.worship") },
+      { kind: "placeholder", label: t("template.song"), accepts: "song" },
+      { kind: "placeholder", label: t("template.song"), accepts: "song" },
+      { kind: "placeholder", label: t("template.song"), accepts: "song" },
+      { kind: "section", title: t("template.sermon") },
+      { kind: "placeholder", label: t("template.sermonReading"), accepts: "scripture" },
+      { kind: "section", title: t("template.offering") },
+      { kind: "placeholder", label: t("template.offeringSlide"), accepts: "slide" },
+      { kind: "section", title: t("template.closing") },
+      { kind: "placeholder", label: t("template.closingSong"), accepts: "song" },
     ],
   };
 }
@@ -49,8 +50,8 @@ export function fromTemplate(template: ServiceTemplate, name: string): Playlist 
  */
 export function templateFromPlaylist(playlist: Playlist, name: string, asSlots: boolean): ServiceTemplate {
   const items = playlist.items.map((item): ItemData => {
-    if (asSlots && item.kind === "song") return { kind: "placeholder", label: "Song", accepts: "song" };
-    if (asSlots && item.kind === "scripture") return { kind: "placeholder", label: "Reading", accepts: "scripture" };
+    if (asSlots && item.kind === "song") return { kind: "placeholder", label: t("template.song"), accepts: "song" };
+    if (asSlots && item.kind === "scripture") return { kind: "placeholder", label: t("template.reading"), accepts: "scripture" };
     return structuredClone(toData(item));
   });
   return { id: newId(), name: undatedName(name), items };
@@ -58,12 +59,12 @@ export function templateFromPlaylist(playlist: Playlist, name: string, asSlots: 
 
 /** Short date in the user's language, e.g. "30 Nov" or "Nov 30". */
 export function shortDate(date: Date): string {
-  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return formatDate(date, { day: "numeric", month: "short" });
 }
 
 /** Name for a playlist started from a template: "Sunday service, 30 Nov". */
 export function datedName(templateName: string, date = new Date()): string {
-  return `${templateName || "Service"}, ${shortDate(date)}`;
+  return `${templateName || t("template.service")}, ${shortDate(date)}`;
 }
 
 /** Undo datedName, so saving "Sunday service, 30 Nov" as a template doesn't keep the date. */

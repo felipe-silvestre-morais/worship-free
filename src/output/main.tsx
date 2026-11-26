@@ -4,18 +4,24 @@ import "../styles.css";
 import { SlideView } from "../components/SlideView";
 import { isTauri, publish, subscribe, type OutputState } from "../lib/bridge";
 import { actionForKey, shouldIgnoreKey } from "../lib/keys";
+import { setLanguage } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 /** The projector window: renders whatever the operator window last sent. */
 function OutputApp() {
   const [state, setState] = useState<OutputState | undefined>();
   const [showHint, setShowHint] = useState(!isTauri());
+  const t = useT();
 
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
 
     subscribe((message) => {
-      if (message.type === "state") setState(message.state);
+      if (message.type === "state") {
+        if (message.state.language) setLanguage(message.state.language);
+        setState(message.state);
+      }
     }).then((fn) => {
       if (cancelled) fn();
       else unsubscribe = fn;
@@ -69,7 +75,7 @@ function OutputApp() {
       {showHint && (
         <div className="pointer-events-none absolute inset-x-0 top-4 flex justify-center">
           <div className="rounded bg-black/70 px-4 py-2 text-sm text-white/80">
-            Drag this window to the projector, then double-click to go fullscreen.
+            {t("output.hint")}
           </div>
         </div>
       )}

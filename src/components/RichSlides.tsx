@@ -1,8 +1,9 @@
 import { Calendar, MapPin } from "lucide-react";
 import { Fragment, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import { parseRich, type Block, type Span } from "../lib/richText";
+import { announcementColumns } from "../lib/slides";
 import { FONT_STACKS } from "../lib/themes";
-import type { AnnouncementEntry, ResolvedSlide, Theme } from "../lib/types";
+import type { AnnouncementEntry, AnnouncementIcon, ResolvedSlide, Theme } from "../lib/types";
 import { announcementIcon } from "./announcementIcons";
 import { useMediaUrl } from "./useMediaUrl";
 
@@ -208,7 +209,7 @@ function Picture({ url, fit, className }: { url: string; fit: "contain" | "cover
 // ---------------------------------------------------------------------------
 
 /** White or near-black, whichever reads better on `hex`. */
-function inkOn(hex: string): string {
+export function inkOn(hex: string): string {
   const m = hex.match(/^#?([0-9a-f]{6})$/i);
   if (!m) return "#fff";
   const n = parseInt(m[1], 16);
@@ -219,8 +220,8 @@ function inkOn(hex: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? "#111614" : "#ffffff";
 }
 
-function IconBadge({ entry, accent, size }: { entry: AnnouncementEntry; accent: string; size: string }) {
-  const Icon = announcementIcon(entry.icon);
+export function IconBadge({ icon, accent, size }: { icon: AnnouncementIcon; accent: string; size: string }) {
+  const Icon = announcementIcon(icon);
   return (
     <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: size, height: size, background: accent }}>
       <Icon style={{ width: "52%", height: "52%" }} color={inkOn(accent)} strokeWidth={2.2} />
@@ -228,7 +229,7 @@ function IconBadge({ entry, accent, size }: { entry: AnnouncementEntry; accent: 
   );
 }
 
-function Meta({ entry }: { entry: AnnouncementEntry }) {
+export function Meta({ entry }: { entry: AnnouncementEntry }) {
   if (!entry.when && !entry.where) return null;
   return (
     <div className="mt-[0.3em] flex flex-wrap gap-x-[0.9em] gap-y-[0.1em] text-[0.78em] font-semibold opacity-85">
@@ -253,25 +254,66 @@ export function AnnouncementsSlide({ slide, theme }: { slide: ResolvedSlide; the
 
   if (a.single && a.entries[0]) return <SingleAnnouncement entry={a.entries[0]} heading={a.heading} accent={a.accent} style={style} contentKey={key} />;
 
-  const n = a.entries.length;
-  const cols = n === 1 ? 1 : n === 3 ? 3 : 2;
-  const card: CSSProperties = {
-    background: `color-mix(in srgb, ${theme.text.color} 9%, transparent)`,
-    border: `0.06em solid color-mix(in srgb, ${theme.text.color} 16%, transparent)`,
-  };
-
   return (
     <div className="h-full w-full px-[5%] py-[4.5%]">
-      <Fit maxRatio={0.1} contentKey={key} fullWidth>
+      <Fit maxRatio={0.1} contentKey={`${key}${theme.text.font}`} fullWidth>
         <div style={style}>
           {a.heading && <div className="mb-[0.6em] text-center text-[1.7em] leading-[1.1] font-bold">{a.heading}</div>}
-          <div className="grid gap-[0.8em]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-            {a.entries.map((entry) => (
-              <Card key={entry.id} entry={entry} accent={a.accent} style={card} />
-            ))}
-          </div>
+          <AnnouncementGrid entries={a.entries} accent={a.accent} columns={a.columns} />
         </div>
       </Fit>
+    </div>
+  );
+}
+
+/** Notices as cards in columns; one column makes a list with the icon beside the text. */
+/**
+ * A notice card tinted with the slide's accent colour: a soft glow of the colour, a thin border
+ * of it, and a solid stripe along one edge, so notices feel part of the design rather than grey
+ * boxes. Works on light and dark themes, since everything is the accent at some strength.
+ */
+export function noticeCardStyle(accent: string, edge: "top" | "left"): CSSProperties {
+  const tint = (pct: number) => `color-mix(in srgb, ${accent} ${pct}%, transparent)`;
+  const stripe = edge === "top" ? `inset 0 0.22em 0 ${accent}` : `inset 0.26em 0 0 ${accent}`;
+  return {
+    background: `linear-gradient(${edge === "top" ? "160deg" : "100deg"}, ${tint(22)}, ${tint(7)} 70%)`,
+    border: `0.06em solid ${tint(42)}`,
+    boxShadow: `${stripe}, 0 0.3em 0.9em rgba(0,0,0,0.18)`,
+  };
+}
+
+export function AnnouncementGrid({
+  entries,
+  accent,
+  columns,
+}: {
+  entries: AnnouncementEntry[];
+  accent: string;
+  columns?: number;
+}) {
+  const cols = announcementColumns(entries.length, columns);
+  const list = cols === 1 && entries.length > 1;
+  const card = noticeCardStyle(accent, list ? "left" : "top");
+  return (
+    <div className={`grid ${list ? "gap-[0.5em]" : "gap-[0.8em]"}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      {entries.map((entry) =>
+        list ? <ListRow key={entry.id} entry={entry} accent={accent} style={card} /> : <Card key={entry.id} entry={entry} accent={accent} style={card} />,
+      )}
+    </div>
+  );
+}
+
+function ListRow({ entry, accent, style }: { entry: AnnouncementEntry; accent: string; style: CSSProperties }) {
+  const url = useMediaUrl(entry.imageId);
+  return (
+    <div className="flex items-center gap-[0.75em] overflow-hidden rounded-[0.55em] p-[0.6em] pl-[0.85em]" style={style}>
+      <IconBadge icon={entry.icon} accent={accent} size="2.1em" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[1.15em] leading-[1.15] font-bold">{entry.title}</div>
+        <Meta entry={entry} />
+        {entry.details && <div className="mt-[0.25em] text-[0.82em] leading-[1.3] font-medium whitespace-pre-line opacity-90">{entry.details}</div>}
+      </div>
+      {url && <img src={url} alt="" className="shrink-0 rounded-[0.35em] object-cover" style={{ height: "3.4em", width: "5.4em" }} />}
     </div>
   );
 }
@@ -281,10 +323,10 @@ function Card({ entry, accent, style }: { entry: AnnouncementEntry; accent: stri
   return (
     <div className="flex flex-col overflow-hidden rounded-[0.55em]" style={style}>
       {url && <img src={url} alt="" className="w-full object-cover" style={{ height: "5.2em" }} />}
-      <div className="p-[0.85em]">
+      <div className="p-[0.85em] pt-[1em]">
         {/* Icon on top so the text gets the whole width of the card; it overlaps the picture's edge. */}
         <div className={url ? "-mt-[1.9em] mb-[0.4em]" : "mb-[0.45em]"}>
-          <IconBadge entry={entry} accent={accent} size="2.1em" />
+          <IconBadge icon={entry.icon} accent={accent} size="2.1em" />
         </div>
         <div className="min-w-0">
           <div className="text-[1.15em] leading-[1.15] font-bold">{entry.title}</div>
@@ -316,8 +358,9 @@ function SingleAnnouncement({
         <Fit maxRatio={0.11} contentKey={contentKey} align="left">
           <div style={style}>
             {heading && <div className="mb-[1em] text-[0.62em] font-semibold tracking-wide opacity-70">{heading}</div>}
-            <IconBadge entry={entry} accent={accent} size="2.3em" />
+            <IconBadge icon={entry.icon} accent={accent} size="2.3em" />
             <div className="mt-[0.45em] text-[1.65em] leading-[1.08] font-bold">{entry.title}</div>
+            <div className="my-[0.45em] h-[0.12em] w-[2.6em] rounded-full" style={{ background: accent }} />
             <div className="text-[0.95em]">
               <Meta entry={entry} />
             </div>

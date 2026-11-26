@@ -5,7 +5,10 @@ import { backgroundCss, BUILTIN_THEMES, FONT_STACKS } from "../lib/themes";
 import type { CountdownConfig, ImageFit, LogoSettings, ResolvedSlide, Theme } from "../lib/types";
 import { AnnouncementsSlide, Fit, RichTextSlide, textStyle } from "./RichSlides";
 import { CanvasSlide } from "./CanvasSlide";
+import { ContactSlide, OfferingSlide } from "./InfoSlides";
+import { ServiceStartSlide } from "./ServiceStartSlide";
 import { useMediaUrl } from "./useMediaUrl";
+import { useT } from "../i18n/react";
 
 interface Props {
   slide: ResolvedSlide | undefined;
@@ -29,7 +32,9 @@ export function SlideView({ slide, screen = "normal", theme = BUILTIN_THEMES[0],
 
   const kind = slide?.kind;
   const isMedia = kind === "image" || kind === "video";
-  const showCornerLogo = screen === "normal" && theme.showLogo && !!logo?.mediaId && !isMedia;
+  // The contact slide shows the logo large, so not in the corner as well.
+  const bigLogo = kind === "contact" && !!slide?.contact?.showLogo;
+  const showCornerLogo = screen === "normal" && theme.showLogo && !!logo?.mediaId && !isMedia && !bigLogo;
 
   return (
     <div className="relative h-full w-full overflow-hidden select-none" style={{ containerType: "size" }}>
@@ -45,6 +50,12 @@ export function SlideView({ slide, screen = "normal", theme = BUILTIN_THEMES[0],
           <MediaVideo id={slide!.mediaRef} fit={slide!.fit ?? "contain"} loop={!!slide!.loop} muted={!live || !!slide!.muted} />
         ) : kind === "countdown" ? (
           <Countdown title={slide!.title} config={slide!.countdown!} shownAt={shownAt} theme={theme} />
+        ) : kind === "offering" && slide!.offering ? (
+          <OfferingSlide slide={slide!} theme={theme} />
+        ) : kind === "contact" && slide!.contact ? (
+          <ContactSlide slide={slide!} theme={theme} logo={logo} />
+        ) : kind === "servicestart" && slide!.carousel && slide!.countdown ? (
+          <ServiceStartSlide slide={slide!} theme={theme} shownAt={shownAt} />
         ) : kind === "announcements" && slide!.announcements ? (
           <AnnouncementsSlide slide={slide!} theme={theme} />
         ) : slide?.canvas ? (
@@ -132,10 +143,11 @@ function MediaVideo({ id, fit, loop, muted }: { id?: string; fit: ImageFit; loop
 }
 
 function Missing({ id }: { id?: string }) {
+  const t = useT();
   if (!id) return null;
   return (
-    <div className="flex h-full items-center justify-center text-white/40" style={{ fontSize: "4cqh" }}>
-      Loading media…
+    <div data-loading-media className="flex h-full items-center justify-center text-white/40" style={{ fontSize: "4cqh" }}>
+      {t("slide.loadingMedia")}
     </div>
   );
 }
@@ -186,6 +198,7 @@ function CornerLogo({ logo }: { logo: LogoSettings }) {
 
 /** The "L" (logo) screen: big logo, or the church name if there is no logo. */
 function BigLogo({ logo, theme }: { logo?: LogoSettings; theme: Theme }) {
+  const t = useT();
   const url = useMediaUrl(logo?.mediaId);
   return (
     <div className="flex h-full w-full items-center justify-center p-[10%]">
@@ -193,7 +206,7 @@ function BigLogo({ logo, theme }: { logo?: LogoSettings; theme: Theme }) {
         <img src={url} alt="" className="max-h-[55cqh] max-w-[70cqw] object-contain" />
       ) : (
         <div className="text-center font-semibold" style={{ ...textStyle(theme), fontSize: "9cqh" }}>
-          {logo?.churchName || "Welcome"}
+          {logo?.churchName || t("slide.welcome")}
         </div>
       )}
     </div>

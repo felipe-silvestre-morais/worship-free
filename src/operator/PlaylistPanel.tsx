@@ -19,11 +19,15 @@ import {
   BookmarkPlus,
   BookOpen,
   CircleDashed,
+  Contact,
   Copy,
   Film,
   GripVertical,
+  HandCoins,
   Heading,
+  Hourglass,
   Image,
+  LayoutDashboard,
   LayoutTemplate,
   ListMusic,
   Megaphone,
@@ -46,10 +50,13 @@ import { searchSongs } from "../lib/library";
 import { presenter } from "../lib/presenter";
 import { effectiveSequence } from "../lib/songText";
 import { datedName, toData } from "../lib/templates";
-import { findTheme } from "../lib/themes";
+import { findTheme, themeName as nameOfTheme } from "../lib/themes";
+import { formatNumber, t, tk, type MessageKey } from "../i18n/core";
+import { useT } from "../i18n/react";
 import type { PlaceholderItem, PlaylistItem, SectionItem, Song } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
-import { KIND_NAMES, type EditableKind, type ItemEditRequest } from "./ItemEditor";
+import { kindName, type EditableKind, type ItemEditRequest } from "./ItemEditor";
+import { ExportMenu } from "./ExportMenu";
 import { SequenceEditor } from "./SequenceEditor";
 import { slideName } from "./SlideLibrary";
 
@@ -63,16 +70,19 @@ interface Props {
   onTemplates: () => void;
 }
 
-const ADD_KINDS: EditableKind[] = ["text", "scripture", "announcements", "image", "video", "countdown"];
+const ADD_KINDS: EditableKind[] = ["text", "scripture", "announcements", "image", "video", "countdown", "servicestart", "offering", "contact"];
 
 const KIND_ICON: Record<PlaylistItem["kind"], LucideIcon> = {
   song: Music,
-  text: Type,
+  text: LayoutDashboard,
   scripture: BookOpen,
   image: Image,
   video: Film,
   countdown: Timer,
   announcements: Megaphone,
+  servicestart: Hourglass,
+  offering: HandCoins,
+  contact: Contact,
   blank: Square,
   section: Heading,
   placeholder: CircleDashed,
@@ -84,6 +94,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
   const [openOptions, setOpenOptions] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [savedToLibrary, setSavedToLibrary] = useState<string | null>(null);
+  const t = useT();
 
   const saveToLibrary = (item: PlaylistItem) => {
     const data = toData(item);
@@ -107,7 +118,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
     state.moveItem(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)));
   };
 
-  const churchDefault = findTheme(state.church.defaultThemeId, state.themes).name;
+  const churchDefault = nameOfTheme(findTheme(state.church.defaultThemeId, state.themes));
 
   return (
     <section className="flex min-h-0 flex-col border-r border-line bg-bg">
@@ -118,38 +129,38 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
             className="heading min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 -ml-1.5 text-ink outline-none hover:border-line focus:border-accent focus:bg-surface"
             value={playlist.name}
             onChange={(e) => state.renamePlaylist(playlist.id, e.target.value)}
-            placeholder="Name this service"
-            aria-label="Playlist name"
+            placeholder={t("playlist.namePlaceholder")}
+            aria-label={t("playlist.name")}
           />
-          <button className="btn btn-ghost btn-icon" onClick={() => state.createPlaylist()} title="New empty playlist" aria-label="New empty playlist">
+          <button className="btn btn-ghost btn-icon" onClick={() => state.createPlaylist(t("playlist.newName"))} title={t("playlist.newEmpty")} aria-label={t("playlist.newEmpty")}>
             <Plus size={17} />
           </button>
           <div className="relative">
             <button
               className={`btn btn-ghost btn-icon ${menu === "templates" ? "!bg-accent-soft !text-accent-text" : ""}`}
               onClick={() => setMenu(menu === "templates" ? null : "templates")}
-              title="Service templates"
-              aria-label="Service templates"
+              title={t("templates.title")}
+              aria-label={t("templates.title")}
               aria-expanded={menu === "templates"}
             >
               <LayoutTemplate size={16} />
             </button>
             {menu === "templates" && (
               <Popup onClose={() => setMenu(null)} className="w-72">
-                <div className="px-1.5 pt-0.5 pb-1 text-[13px] font-bold text-ink-2">New playlist from a template</div>
-                {state.templates.length === 0 && <p className="px-1.5 pb-1 text-xs text-ink-3">No templates yet.</p>}
-                {state.templates.map((t) => (
+                <div className="px-1.5 pt-0.5 pb-1 text-[13px] font-bold text-ink-2">{t("templates.newFrom")}</div>
+                {state.templates.length === 0 && <p className="px-1.5 pb-1 text-xs text-ink-3">{t("templates.none")}</p>}
+                {state.templates.map((tpl) => (
                   <button
-                    key={t.id}
+                    key={tpl.id}
                     className="flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-sm text-ink hover:bg-surface-2"
                     onClick={() => {
-                      state.createPlaylistFromTemplate(t.id, datedName(t.name));
+                      state.createPlaylistFromTemplate(tpl.id, datedName(tpl.name));
                       setMenu(null);
                     }}
                   >
                     <LayoutTemplate size={14} className="shrink-0 text-ink-3" />
-                    <span className="truncate">{t.name || "Untitled template"}</span>
-                    <span className="ml-auto shrink-0 text-xs text-ink-3">{t.items.filter((i) => i.kind !== "section").length} parts</span>
+                    <span className="truncate">{tpl.name || t("templates.untitled")}</span>
+                    <span className="ml-auto shrink-0 text-xs text-ink-3">{t("count.part", { count: tpl.items.filter((i) => i.kind !== "section").length })}</span>
                   </button>
                 ))}
                 <div className="mt-1.5 border-t border-line pt-1.5">
@@ -160,7 +171,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                       onTemplates();
                     }}
                   >
-                    Make or change templates…
+                    {t("templates.manage")}
                   </button>
                 </div>
               </Popup>
@@ -169,16 +180,17 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
           <button
             className="btn btn-ghost btn-icon"
             onClick={() => state.duplicatePlaylist(playlist.id)}
-            title="Duplicate playlist"
-            aria-label="Duplicate playlist"
+            title={t("playlist.duplicate")}
+            aria-label={t("playlist.duplicate")}
           >
             <Copy size={15} />
           </button>
+          <ExportMenu playlist={playlist} />
           <ConfirmButton
             className="btn btn-ghost btn-icon"
             onConfirm={() => state.deletePlaylist(playlist.id)}
-            confirmLabel="Delete?"
-            title="Delete playlist"
+            confirmLabel={t("common.deleteQ")}
+            title={t("playlist.delete")}
           >
             <Trash2 size={15} />
           </ConfirmButton>
@@ -191,11 +203,11 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
               className="field pl-8"
               value={playlist.id}
               onChange={(e) => state.setActivePlaylist(e.target.value)}
-              aria-label="Choose playlist"
+              aria-label={t("playlist.choose")}
             >
               {state.playlists.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name || "Untitled"} ({p.items.length})
+                  {p.name || t("common.untitled")} ({p.items.length})
                 </option>
               ))}
             </select>
@@ -204,8 +216,8 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
             themes={state.themes}
             value={playlist.themeId}
             onChange={(themeId) => state.setPlaylistTheme(playlist.id, themeId)}
-            inheritLabel={`Church default (${churchDefault})`}
-            ariaLabel="Theme for this playlist"
+            inheritLabel={t("playlist.churchDefault", { theme: churchDefault })}
+            ariaLabel={t("playlist.theme")}
           />
         </div>
       </div>
@@ -229,7 +241,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                 );
               const n = counter++;
               const song = item.kind === "song" ? songById.get(item.songId) : undefined;
-              const themeName = item.themeId ? findTheme(item.themeId, state.themes).name : undefined;
+              const themeName = item.themeId ? nameOfTheme(findTheme(item.themeId, state.themes)) : undefined;
               const Icon = KIND_ICON[item.kind];
               const current = item.id === currentItemId;
               const optionsOpen = openOptions === item.id;
@@ -245,22 +257,22 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                   </span>
                   <span
                     className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ${current ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink-2"}`}
-                    title={KIND_NAMES[item.kind]}
+                    title={kindName(item.kind)}
                   >
                     <Icon size={14} />
                   </span>
 
-                  <button className="min-w-0 flex-1 py-0.5 text-left" onClick={() => onShowItem(item.id)} title="Show this on the screen">
+                  <button className="min-w-0 flex-1 py-0.5 text-left" onClick={() => onShowItem(item.id)} title={t("playlist.showOnScreen")}>
                     <div className={`truncate ${item.kind === "song" ? "font-serif text-[15.5px] font-semibold" : "text-[14px]"} text-ink`}>
                       {describe(item, song)}
                     </div>
-                    {item.kind === "song" && !song && <div className="text-xs text-danger">This song was deleted from the library</div>}
+                    {item.kind === "song" && !song && <div className="text-xs text-danger">{t("playlist.songDeleted")}</div>}
                     {(sequence.length > 0 || themeName) && (
                       <div className="mt-1 flex flex-wrap items-center gap-1">
                         {sequence.map((code, i) => (
                           <SeqChip key={i} code={code} song={song!} />
                         ))}
-                        {arrangement && arrangement.length > 0 && <span className="text-[11px] text-ink-3">custom order</span>}
+                        {arrangement && arrangement.length > 0 && <span className="text-[11px] text-ink-3">{t("playlist.customOrder")}</span>}
                         {themeName && <span className="ml-1 truncate text-xs text-ink-3">{themeName}</span>}
                       </div>
                     )}
@@ -272,8 +284,8 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                         <button
                           className={`btn btn-ghost btn-icon ${optionsOpen ? "!bg-accent-soft !text-accent-text" : ""}`}
                           onClick={() => setOpenOptions(optionsOpen ? null : item.id)}
-                          title="Order and theme for this service"
-                          aria-label="Order and theme for this service"
+                          title={t("playlist.songOptions")}
+                          aria-label={t("playlist.songOptions")}
                           aria-expanded={optionsOpen}
                         >
                           <SlidersHorizontal size={15} />
@@ -284,12 +296,12 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                         <button
                           className={`btn btn-ghost btn-icon ${savedToLibrary === item.id ? "!text-accent-text" : ""}`}
                           onClick={() => saveToLibrary(item)}
-                          title={savedToLibrary === item.id ? "Saved to the slides library" : "Save a copy to the slides library"}
-                          aria-label="Save a copy to the slides library"
+                          title={savedToLibrary === item.id ? t("playlist.savedToLibrary") : t("playlist.saveToLibrary")}
+                          aria-label={t("playlist.saveToLibrary")}
                         >
                           {savedToLibrary === item.id ? <BookmarkCheck size={15} /> : <BookmarkPlus size={15} />}
                         </button>
-                        <button className="btn btn-ghost btn-icon" onClick={() => onEditItem({ item })} title="Edit" aria-label="Edit">
+                        <button className="btn btn-ghost btn-icon" onClick={() => onEditItem({ item })} title={t("common.edit")} aria-label={t("common.edit")}>
                           <Pencil size={15} />
                         </button>
                       </>
@@ -299,15 +311,15 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                         themes={state.themes}
                         value={item.themeId}
                         onChange={(themeId) => state.updateItem({ ...item, themeId })}
-                        inheritLabel="Playlist theme"
-                        ariaLabel="Theme for this blank slide"
+                        inheritLabel={t("playlist.playlistTheme")}
+                        ariaLabel={t("playlist.blankTheme")}
                       />
                     )}
                     <button
                       className="btn btn-ghost btn-icon hover:!text-danger"
                       onClick={() => state.removeItem(item.id)}
-                      title="Remove from playlist"
-                      aria-label="Remove from playlist"
+                      title={t("playlist.remove")}
+                      aria-label={t("playlist.remove")}
                     >
                       <X size={16} />
                     </button>
@@ -319,15 +331,15 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                         sections={song.sections}
                         value={item.arrangement ?? []}
                         automatic={effectiveSequence(song)}
-                        automaticLabel="Song's own order"
+                        automaticLabel={t("playlist.songsOwnOrder")}
                         onChange={(seq) => state.setItemSequence(item.id, seq)}
                       />
-                      <Field label="Theme for this song in this playlist">
+                      <Field label={t("playlist.songTheme")}>
                         <ThemeSelect
                           themes={state.themes}
                           value={item.themeId}
                           onChange={(themeId) => state.updateItem({ ...item, themeId })}
-                          inheritLabel="Use the song's or playlist's theme"
+                          inheritLabel={t("playlist.songThemeInherit")}
                         />
                       </Field>
                     </div>
@@ -337,8 +349,8 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
             })}
             {playlist.items.length === 0 && (
               <li>
-                <EmptyState icon={<ListMusic size={20} />} title="Nothing in this service yet">
-                  Add songs from the list on the left, or add a reading, notice or countdown below.
+                <EmptyState icon={<ListMusic size={20} />} title={t("playlist.emptyTitle")}>
+                  {t("playlist.emptyText")}
                 </EmptyState>
               </li>
             )}
@@ -349,20 +361,20 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
       {/* Add other slides */}
       <div className="border-t border-line bg-surface px-3 py-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[13px] font-bold text-ink-2">Add</span>
+          <span className="mr-1 text-[13px] font-bold text-ink-2">{t("common.add")}</span>
           {ADD_KINDS.map((kind) => {
             const Icon = KIND_ICON[kind];
             return (
               <button key={kind} className="btn" onClick={() => onEditItem({ kind })}>
-                <Icon size={14} className="text-ink-3" /> {KIND_NAMES[kind]}
+                <Icon size={14} className="text-ink-3" /> {kindName(kind)}
               </button>
             );
           })}
           <button className="btn" onClick={state.addBlank}>
-            <Square size={14} className="text-ink-3" /> Blank
+            <Square size={14} className="text-ink-3" /> {t("kind.blank")}
           </button>
-          <button className="btn" onClick={() => state.addItem({ kind: "section", title: "" })} title="A heading in the service order, e.g. Sermon">
-            <Heading size={14} className="text-ink-3" /> Section
+          <button className="btn" onClick={() => state.addItem({ kind: "section", title: "" })} title={t("playlist.sectionTitle")}>
+            <Heading size={14} className="text-ink-3" /> {t("kind.section")}
           </button>
         </div>
       </div>
@@ -384,22 +396,23 @@ function SeqChip({ code, song }: { code: string; song: Song }) {
 function SectionRow({ item }: { item: SectionItem }) {
   const updateItem = useAppStore((s) => s.updateItem);
   const removeItem = useAppStore((s) => s.removeItem);
+  const t = useT();
   return (
     <>
       <input
         className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 font-serif text-[16px] font-semibold text-accent-text outline-none placeholder:font-normal placeholder:text-ink-3 hover:border-line focus:border-accent focus:bg-surface"
         value={item.title}
         onChange={(e) => updateItem({ ...item, title: e.target.value })}
-        placeholder="Section name, e.g. Sermon"
-        aria-label="Section name"
+        placeholder={t("playlist.sectionPlaceholder")}
+        aria-label={t("playlist.sectionName")}
         autoFocus={!item.title}
         data-no-nav
       />
       <button
         className="btn btn-ghost btn-icon opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:!text-danger"
         onClick={() => removeItem(item.id)}
-        title="Remove section heading"
-        aria-label="Remove section heading"
+        title={t("playlist.removeSection")}
+        aria-label={t("playlist.removeSection")}
       >
         <X size={16} />
       </button>
@@ -407,10 +420,10 @@ function SectionRow({ item }: { item: SectionItem }) {
   );
 }
 
-const SLOT_ACTION: Record<PlaceholderItem["accepts"], string> = {
-  song: "Choose song",
-  scripture: "Add reading",
-  slide: "Choose slide",
+const SLOT_ACTION: Record<PlaceholderItem["accepts"], MessageKey> = {
+  song: "slot.chooseSong",
+  scripture: "slot.addReading",
+  slide: "slot.chooseSlide",
 };
 
 /** An empty slot from a template, with a button to fill it. */
@@ -418,11 +431,12 @@ function SlotRow({ item, onEditItem }: { item: PlaceholderItem; onEditItem: (req
   const removeItem = useAppStore((s) => s.removeItem);
   const fillSlot = useAppStore((s) => s.fillSlot);
   const [open, setOpen] = useState(false);
+  useT();
   const Icon = item.accepts === "song" ? Music : item.accepts === "scripture" ? BookOpen : Type;
 
   const act = () => {
     if (item.accepts === "scripture")
-      onEditItem({ kind: "scripture", saveLabel: "Add to service", onSave: (data) => fillSlot(item.id, data) });
+      onEditItem({ kind: "scripture", saveLabel: t("slot.addToService"), onSave: (data) => fillSlot(item.id, data) });
     else setOpen(!open);
   };
 
@@ -435,13 +449,13 @@ function SlotRow({ item, onEditItem }: { item: PlaceholderItem; onEditItem: (req
       <div className="min-w-0 flex-1 truncate text-[14px] text-ink-2 italic">{item.label}</div>
       <div className="relative shrink-0">
         <button className="btn !h-8 !text-[13px]" onClick={act} aria-expanded={open}>
-          {SLOT_ACTION[item.accepts]}
+          {tk(SLOT_ACTION[item.accepts])}
         </button>
         {open && item.accepts === "song" && <SongPicker onPick={(songId) => fillSlot(item.id, { kind: "song", songId })} onClose={() => setOpen(false)} />}
         {open && item.accepts === "slide" && (
           <SlidePicker
             slotId={item.id}
-            onNew={(kind) => onEditItem({ kind, saveLabel: "Add to service", onSave: (data) => fillSlot(item.id, data) })}
+            onNew={(kind) => onEditItem({ kind, saveLabel: t("slot.addToService"), onSave: (data) => fillSlot(item.id, data) })}
             onClose={() => setOpen(false)}
           />
         )}
@@ -449,8 +463,8 @@ function SlotRow({ item, onEditItem }: { item: PlaceholderItem; onEditItem: (req
       <button
         className="btn btn-ghost btn-icon opacity-60 group-hover:opacity-100 hover:!text-danger"
         onClick={() => removeItem(item.id)}
-        title="Remove this slot"
-        aria-label="Remove this slot"
+        title={t("slot.remove")}
+        aria-label={t("slot.remove")}
       >
         <X size={16} />
       </button>
@@ -464,6 +478,7 @@ function SongPicker({ onPick, onClose }: { onPick: (songId: string) => void; onC
   const songLists = useAppStore((s) => s.songLists);
   const [query, setQuery] = useState("");
   const [listId, setListId] = useState("");
+  const t = useT();
   const list = songLists.find((l) => l.id === listId);
   const found = useMemo(
     () => searchSongs(list ? songs.filter((s) => list.songIds.includes(s.id)) : songs, query).slice(0, 40),
@@ -474,14 +489,14 @@ function SongPicker({ onPick, onClose }: { onPick: (songId: string) => void; onC
       <div className="flex gap-1.5">
         <div className="relative min-w-0 flex-1">
           <Search size={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-ink-3" />
-          <input className="field !h-8 pl-8 !text-sm" placeholder="Find a song" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+          <input className="field !h-8 pl-8 !text-sm" placeholder={t("slot.findSong")} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
         </div>
         {songLists.length > 0 && (
-          <select className="field !h-8 !w-28 !text-sm" value={listId} onChange={(e) => setListId(e.target.value)} aria-label="Song list">
-            <option value="">All songs</option>
+          <select className="field !h-8 !w-28 !text-sm" value={listId} onChange={(e) => setListId(e.target.value)} aria-label={t("slot.songList")}>
+            <option value="">{t("slot.allSongs")}</option>
             {songLists.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.name || "Untitled list"}
+                {l.name || t("lists.untitled")}
               </option>
             ))}
           </select>
@@ -501,9 +516,9 @@ function SongPicker({ onPick, onClose }: { onPick: (songId: string) => void; onC
             </button>
           </li>
         ))}
-        {found.length === 0 && <li className="px-2 py-3 text-center text-sm text-ink-3">{songs.length === 0 ? "Your song library is empty." : "No songs match."}</li>}
+        {found.length === 0 && <li className="px-2 py-3 text-center text-sm text-ink-3">{songs.length === 0 ? t("slot.libraryEmpty") : t("slot.noMatch")}</li>}
       </ul>
-      <p className="mt-1 border-t border-line px-1 pt-1.5 text-xs text-ink-3">The + button on a song in the library also fills the first empty song slot.</p>
+      <p className="mt-1 border-t border-line px-1 pt-1.5 text-xs text-ink-3">{t("slot.plusHint")}</p>
     </Popup>
   );
 }
@@ -512,9 +527,10 @@ function SongPicker({ onPick, onClose }: { onPick: (songId: string) => void; onC
 function SlidePicker({ slotId, onNew, onClose }: { slotId: string; onNew: (kind: EditableKind) => void; onClose: () => void }) {
   const slides = useAppStore((s) => s.slideLibrary);
   const use = useAppStore((s) => s.useLibrarySlide);
+  const t = useT();
   return (
     <Popup onClose={onClose} className="w-72">
-      <div className="px-1.5 pt-0.5 pb-1 text-[13px] font-bold text-ink-2">From the slides library</div>
+      <div className="px-1.5 pt-0.5 pb-1 text-[13px] font-bold text-ink-2">{t("slot.fromLibrary")}</div>
       <ul className="max-h-56 overflow-auto">
         {slides.map((s) => {
           const Icon = KIND_ICON[s.item.kind];
@@ -533,10 +549,10 @@ function SlidePicker({ slotId, onNew, onClose }: { slotId: string; onNew: (kind:
             </li>
           );
         })}
-        {slides.length === 0 && <li className="px-1.5 pb-1 text-xs text-ink-3">Nothing saved yet. Slides you save to the library show here.</li>}
+        {slides.length === 0 && <li className="px-1.5 pb-1 text-xs text-ink-3">{t("slot.nothingSaved")}</li>}
       </ul>
       <div className="mt-1.5 border-t border-line pt-1.5">
-        <div className="px-1.5 pb-1 text-[13px] font-bold text-ink-2">Or make a new one</div>
+        <div className="px-1.5 pb-1 text-[13px] font-bold text-ink-2">{t("slot.orNew")}</div>
         <div className="flex flex-wrap gap-1 px-1">
           {ADD_KINDS.map((kind) => {
             const Icon = KIND_ICON[kind];
@@ -549,7 +565,7 @@ function SlidePicker({ slotId, onNew, onClose }: { slotId: string; onNew: (kind:
                   onNew(kind);
                 }}
               >
-                <Icon size={12} className="text-ink-3" /> {KIND_NAMES[kind]}
+                <Icon size={12} className="text-ink-3" /> {kindName(kind)}
               </button>
             );
           })}
@@ -575,6 +591,7 @@ function SortableRow({
   dashed?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const t = useT();
   return (
     <li
       ref={setNodeRef}
@@ -592,7 +609,7 @@ function SortableRow({
     >
       <span
         className="flex h-7 w-4 cursor-grab items-center justify-center text-ink-3 opacity-50 group-hover:opacity-100 active:cursor-grabbing"
-        title="Drag to reorder"
+        title={t("playlist.drag")}
         data-no-nav
         {...attributes}
         {...listeners}
@@ -608,30 +625,38 @@ function SortableRow({
 export function describe(item: PlaylistItem, song: Song | undefined): string {
   switch (item.kind) {
     case "song":
-      return song?.title ?? "Deleted song";
+      return song?.title ?? t("playlist.deletedSong");
     case "text":
-      return item.title || item.body.split("\n")[0] || "Text";
+      return item.title || item.body.split("\n")[0] || t("kind.text");
     case "scripture":
-      return [item.reference || "Scripture", item.version].filter(Boolean).join(" ");
+      return [item.reference || t("kind.scripture"), item.version].filter(Boolean).join(" ");
     case "image":
-      return item.caption || item.name || "Image";
+      return item.caption || item.name || t("kind.image");
     case "video":
-      return item.name || "Video";
-    case "countdown":
-      return `${item.title || "Countdown"}, ${
+      return item.name || t("kind.video");
+    case "countdown": {
+      const unit = (n: number, u: "second" | "minute") => formatNumber(n, { style: "unit", unit: u, unitDisplay: "short" });
+      const length =
         item.countdown.mode === "duration"
           ? item.countdown.seconds < 60
-            ? `${item.countdown.seconds} sec`
-            : `${Math.round(item.countdown.seconds / 60)} min`
-          : `until ${item.countdown.until}`
-      }`;
+            ? unit(item.countdown.seconds, "second")
+            : unit(Math.round(item.countdown.seconds / 60), "minute")
+          : t("playlist.until", { time: item.countdown.until });
+      return `${item.title || t("kind.countdown")}, ${length}`;
+    }
     case "announcements":
-      return `${item.heading || "Announcements"}, ${item.entries.length} ${item.entries.length === 1 ? "notice" : "notices"}`;
+      return `${item.heading || t("kind.announcements")}, ${t("count.notice", { count: item.entries.length })}`;
+    case "servicestart":
+      return `${item.title || t("kind.servicestart")}, ${t("count.group", { count: item.groups.length })}`;
+    case "offering":
+      return item.title || t("kind.offering");
+    case "contact":
+      return item.title || t("kind.contact");
     case "blank":
-      return "Blank slide";
+      return t("playlist.blankSlide");
     case "section":
-      return item.title || "Section";
+      return item.title || t("kind.section");
     case "placeholder":
-      return item.label || "Empty slot";
+      return item.label || t("kind.placeholder");
   }
 }

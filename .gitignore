@@ -16,3 +16,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+installers/
+
+# TypeScript build cache
+*.tsbuildinfo

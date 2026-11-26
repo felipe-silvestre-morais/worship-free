@@ -1,5 +1,6 @@
 import {
   Church,
+  Heart,
   Keyboard,
   Maximize,
   Monitor,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Segmented } from "../components/ui";
+import { useT } from "../i18n/react";
 import { useUiTheme } from "./uiTheme";
 import { publish, subscribe, type OutputState } from "../lib/bridge";
 import { countdownEndsAt } from "../lib/countdown";
@@ -20,6 +22,7 @@ import { closeOutputWindow, openOutputWindow } from "../lib/outputWindow";
 import { presenter } from "../lib/presenter";
 import { buildPlaylistSlides } from "../lib/slides";
 import { resolveThemeId } from "../lib/themes";
+import { getLanguage } from "../i18n/core";
 import type { Song } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
 import {
@@ -37,7 +40,10 @@ import { TemplatesDialog } from "./TemplatesDialog";
 import { LibraryPanel } from "./LibraryPanel";
 import { PlaylistPanel } from "./PlaylistPanel";
 import { PreviewPanel } from "./PreviewPanel";
-import { SettingsDialog } from "./SettingsDialog";
+import { SettingsDialog, type SettingsTab } from "./SettingsDialog";
+import { BusyOverlay, ImportDialog } from "./PackDialogs";
+import { watchOpenedPacks } from "./packFiles";
+import { saveStatus } from "./storage";
 import { SongEditor } from "./SongEditor";
 import { useKeyboardNav } from "./useKeyboardNav";
 import { lookFor } from "./useSlideLook";
@@ -50,7 +56,7 @@ type Dialog =
   | { type: "item"; request: ItemEditRequest }
   | { type: "templates" }
   | { type: "remote" }
-  | { type: "settings" }
+  | { type: "settings"; tab?: SettingsTab }
   | { type: "help" };
 
 /** Snapshot of what the projector should show right now. */
@@ -63,6 +69,7 @@ function outputState(): OutputState {
     screen: p.screen,
     shownAt: p.shownAt,
     ...lookFor(slide, themes, church),
+    language: getLanguage(),
   };
 }
 
@@ -77,6 +84,9 @@ export function App() {
   const live = presenting || fullscreen;
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [uiTheme, setUiTheme] = useUiTheme();
+  const saveError = useStore(saveStatus, (s) => s.error);
+  const t = useT();
+  const language = useAppStore((s) => s.language);
 
   const songById = useMemo(() => new Map(songs.map((s) => [s.id, s])), [songs]);
   const built = useMemo(
@@ -87,13 +97,25 @@ export function App() {
         themeIdFor: (item, song) =>
           resolveThemeId({ item, song, playlist, church }, themes),
       }),
-    [playlist, songs, themes, church],
+    // The language too: slides without a title are named in it ("Offering", "Scripture"…).
+    [playlist, songs, themes, church, language],
   );
 
   // Rebuild slides whenever the playlist, a song, a theme or the church settings change.
   useEffect(() => {
     presenter.getState().load(built.slides, built.itemStarts);
   }, [built]);
+
+  // A .wfpack double-clicked in Explorer or Finder opens the import preview.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let alive = true;
+    void watchOpenedPacks().then((s) => (alive ? (stop = s) : s()));
+    return () => {
+      alive = false;
+      stop?.();
+    };
+  }, []);
 
   const handlers = useMemo(
     () => ({
@@ -158,13 +180,15 @@ export function App() {
       const p = presenter.getState();
       const slide = p.current();
       const config = slide?.countdown;
-      if (slide?.kind !== "countdown" || !config || config.advance === false)
+      if ((slide?.kind !== "countdown" && slide?.kind !== "servicestart") || !config || config.advance === false)
         return;
-      const endsAt = countdownEndsAt(config, p.shownAt);
+      // The end text slide of a service start with no countdown "ends" as soon as it is shown.
+      const endsAt = slide.finale ? p.shownAt + 1 : countdownEndsAt(config, p.shownAt);
       if (endsAt <= p.shownAt) return; // the time had already passed when it was shown
       const { key } = slide;
       const shownAt = p.shownAt;
-      const hold = config.endText ? 5000 : 700;
+      // With end text: about 1.5 s for it to grow in, then 5 s on screen.
+      const hold = config.endText ? 6500 : 700;
       timer = setTimeout(
         () => {
           const now = presenter.getState();
@@ -224,6 +248,11 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col">
+      {saveError && (
+        <div role="alert" className="shrink-0 bg-red-600 px-4 py-1.5 text-sm font-semibold text-white">
+          {t("app.saveFailed", { error: saveError })}
+        </div>
+      )}
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <div className="flex items-center gap-2.5">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink">
@@ -234,42 +263,42 @@ export function App() {
           </h1>
           {church.name && (
             <span className="hidden truncate text-sm text-ink-3 lg:inline">
-              for {church.name}
+              {t("app.forChurch", { church: church.name })}
             </span>
           )}
         </div>
 
         <div className="ml-auto flex items-center gap-2">
           <Segmented
-            ariaLabel="Appearance"
+            ariaLabel={t("app.appearance")}
             size="sm"
             value={uiTheme}
             onChange={setUiTheme}
             options={[
-              { value: "light", label: <Sun size={14} />, title: "Light" },
-              { value: "dark", label: <Moon size={14} />, title: "Dark" },
+              { value: "light", label: <Sun size={14} />, title: t("app.light") },
+              { value: "dark", label: <Moon size={14} />, title: t("app.dark") },
               {
                 value: "system",
                 label: <Monitor size={14} />,
-                title: "Match my computer",
+                title: t("app.matchComputer"),
               },
             ]}
           />
           <button
             className="btn btn-ghost"
             onClick={() => setDialog({ type: "help" })}
-            title="Keyboard shortcuts (?)"
+            title={t("app.shortcutsTitle")}
           >
             <Keyboard size={16} />{" "}
-            <span className="hidden md:inline">Shortcuts</span>
+            <span className="hidden md:inline">{t("app.shortcuts")}</span>
           </button>
           <button
             className="btn btn-ghost relative"
             onClick={() => setDialog({ type: "remote" })}
-            title={phones > 0 ? `${phones} ${phones === 1 ? "phone" : "phones"} connected` : "Control the slides from a phone"}
+            title={phones > 0 ? t("app.phonesConnected", { count: phones }) : t("app.remoteTitle")}
           >
             <Smartphone size={16} />{" "}
-            <span className="hidden md:inline">Phone remote</span>
+            <span className="hidden md:inline">{t("app.remote")}</span>
             {phones > 0 && (
               <span className="ml-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-ink">
                 {phones}
@@ -281,7 +310,15 @@ export function App() {
             onClick={() => setDialog({ type: "settings" })}
           >
             <Settings2 size={16} />{" "}
-            <span className="hidden md:inline">Church & themes</span>
+            <span className="hidden md:inline">{t("app.settings")}</span>
+          </button>
+          <button
+            className="btn btn-ghost text-rose-500 hover:text-rose-600"
+            onClick={() => setDialog({ type: "settings", tab: "donate" })}
+            title={t("app.donateTitle")}
+          >
+            <Heart size={16} />{" "}
+            <span className="hidden lg:inline">{t("app.donate")}</span>
           </button>
           <span className="mx-1 h-6 w-px bg-line" aria-hidden />
           {live ? (
@@ -291,14 +328,14 @@ export function App() {
                   className="tally h-2 w-2 rounded-full bg-live"
                   aria-hidden
                 />{" "}
-                Live
+                {t("app.live")}
               </span>
               <button
                 className="btn"
                 onClick={handlers.onStop}
-                title="Stop presenting (Esc)"
+                title={t("app.stopTitle")}
               >
-                <Square size={13} fill="currentColor" /> Stop
+                <Square size={13} fill="currentColor" /> {t("app.stop")}
               </button>
             </div>
           ) : (
@@ -307,10 +344,10 @@ export function App() {
                 className="btn h-9"
                 onClick={presentHere}
                 disabled={built.slides.length === 0}
-                title="Present full screen on this monitor (Esc to stop)"
+                title={t("app.thisScreenTitle")}
               >
                 <Maximize size={15} />{" "}
-                <span className="hidden md:inline">This screen</span>
+                <span className="hidden md:inline">{t("app.thisScreen")}</span>
               </button>
               <button
                 className="btn btn-primary h-9 px-4"
@@ -318,11 +355,11 @@ export function App() {
                 disabled={built.slides.length === 0}
                 title={
                   built.slides.length === 0
-                    ? "Add something to the playlist first"
-                    : "Open the projector window (F5)"
+                    ? t("app.presentEmpty")
+                    : t("app.presentTitle")
                 }
               >
-                <Play size={15} fill="currentColor" /> Present
+                <Play size={15} fill="currentColor" /> {t("app.present")}
               </button>
             </div>
           )}
@@ -349,8 +386,10 @@ export function App() {
       {dialog?.type === "item" && <ItemEditor {...dialog.request} onClose={close} />}
       {dialog?.type === "templates" && <TemplatesDialog onClose={close} />}
       {dialog?.type === "remote" && <RemoteDialog onClose={close} />}
-      {dialog?.type === "settings" && <SettingsDialog onClose={close} />}
+      {dialog?.type === "settings" && <SettingsDialog initialTab={dialog.tab} onClose={close} />}
       {dialog?.type === "help" && <HelpDialog onClose={close} />}
+      <ImportDialog />
+      <BusyOverlay />
       {fullscreen && <FullscreenOutput onClose={() => setFullscreen(false)} />}
     </div>
   );

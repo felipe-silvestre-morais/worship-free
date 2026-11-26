@@ -5,6 +5,7 @@ import { runAction, type ActionHandlers } from "../lib/keys";
 import { presenter } from "../lib/presenter";
 import { remoteSlide, type RemoteCommand, type RemoteState } from "../lib/remote";
 import { phonePage } from "../remote/phonePage";
+import type { Lang } from "../i18n/core";
 import { activePlaylist, useAppStore } from "./appStore";
 import { describe } from "./PlaylistPanel";
 
@@ -72,7 +73,13 @@ function linkDesktop(handlers: ActionHandlers): () => void {
   };
 
   remoteStatus.setState({ available: true });
-  void invoke("remote_pages", { ok: phonePage(true), gone: phonePage(false) }).catch(() => {});
+  // The phone pages are in the operator's language; sent again when it changes.
+  const sendPages = (lang: Lang) => void invoke("remote_pages", { ok: phonePage(true, lang), gone: phonePage(false, lang) }).catch(() => {});
+  sendPages(useAppStore.getState().language);
+  const offLang = useAppStore.subscribe((s, prev) => s.language !== prev.language && sendPages(s.language));
+  const sendPin = (pin: string) => void invoke("remote_pin", { pin }).catch(() => {});
+  sendPin(useAppStore.getState().remotePin);
+  const offPin = useAppStore.subscribe((s, prev) => s.remotePin !== prev.remotePin && sendPin(s.remotePin));
   void import("@tauri-apps/api/event").then(async ({ listen }) => {
     const offs = await Promise.all([
       listen<RemoteCommand>("remote://command", (e) => runCommand(e.payload, handlers)),
@@ -95,6 +102,8 @@ function linkDesktop(handlers: ActionHandlers): () => void {
     unlisten.forEach((off) => off());
     offPresenter();
     offApp();
+    offPin();
+    offLang();
   };
 }
 
@@ -135,7 +144,11 @@ function linkDevServer(handlers: ActionHandlers): () => void {
       last = "";
       push();
     });
+    const sendPin = (pin: string) =>
+      void fetch("/__remote/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) }).catch(() => {});
+    const offPin = useAppStore.subscribe((s, prev) => s.remotePin !== prev.remotePin && sendPin(s.remotePin));
     events.addEventListener("open", () => {
+      sendPin(useAppStore.getState().remotePin);
       remoteStatus.setState({ available: true });
       last = "";
       push();
@@ -161,6 +174,7 @@ function linkDevServer(handlers: ActionHandlers): () => void {
       events.close();
       offPresenter();
       offApp();
+      offPin();
     };
   }
 }

@@ -1,3 +1,4 @@
+import { formatDate as formatLocalDate, getLanguage, t } from "../i18n/core";
 import type { SongUse } from "./types";
 
 /** Local date as "YYYY-MM-DD". */
@@ -59,21 +60,35 @@ function daysBetween(a: string, b: string): number {
   return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86_400_000);
 }
 
-/** "Today", "Yesterday", "5 days ago", "3 weeks ago", "4 months ago", "Over a year ago". */
-export function sungAgo(date: string | undefined, today = localDate()): string {
-  if (!date) return "Never";
-  const days = daysBetween(date, today);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
-  if (days < 14) return "Last week";
-  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
-  if (days < 365) return `${Math.floor(days / 30)} months ago`;
-  return "Over a year ago";
+/** Days from `date` to `today` (both "YYYY-MM-DD"), or undefined if never. */
+export function daysSince(date: string | undefined, today = localDate()): number | undefined {
+  return date ? daysBetween(date, today) : undefined;
 }
 
-/** "23 Nov 2026" */
+/**
+ * "Today", "Yesterday", "5 days ago", "Last week", "3 weeks ago", "4 months ago", "Over a year ago",
+ * in the app's language (Intl.RelativeTimeFormat knows each language's words and plurals).
+ */
+export function sungAgo(date: string | undefined, today = localDate()): string {
+  const days = daysSince(date, today);
+  if (days === undefined) return t("ago.never");
+  if (days >= 365) return t("ago.overYear");
+  const rtf = new Intl.RelativeTimeFormat(getLanguage(), { numeric: "auto" });
+  const text =
+    days <= 0
+      ? rtf.format(0, "day")
+      : days < 7
+        ? rtf.format(-days, "day")
+        : days < 14
+          ? rtf.format(-1, "week")
+          : days < 60
+            ? rtf.format(-Math.floor(days / 7), "week")
+            : rtf.format(-Math.floor(days / 30), "month");
+  return text.charAt(0).toLocaleUpperCase(getLanguage()) + text.slice(1);
+}
+
+/** "23 Nov 2026", in the app's language. */
 export function formatDate(date: string): string {
   const [y, m, d] = date.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return formatLocalDate(new Date(y, m - 1, d), { day: "numeric", month: "short", year: "numeric" });
 }

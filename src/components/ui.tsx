@@ -2,7 +2,9 @@ import { ImagePlus, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { formatBytes, putMedia, type MediaInfo } from "../lib/media";
-import { allThemes } from "../lib/themes";
+import { allThemes, themeName } from "../lib/themes";
+import { t } from "../i18n/core";
+import { useT } from "../i18n/react";
 import type { SectionType, Theme } from "../lib/types";
 import { useMediaUrl } from "./useMediaUrl";
 
@@ -34,6 +36,7 @@ export function Modal({
   footer?: ReactNode;
   wide?: boolean;
 }) {
+  const t = useT();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useEffect(() => {
@@ -55,7 +58,7 @@ export function Modal({
       >
         <header className="flex items-center gap-2 px-5 pt-4 pb-3">
           <h2 className="heading">{title}</h2>
-          <button className="btn btn-ghost btn-icon ml-auto" onClick={onClose} aria-label="Close" title="Close (Esc)">
+          <button className="btn btn-ghost btn-icon ml-auto" onClick={onClose} aria-label={t("common.close")} title={t("common.closeEsc")}>
             <X size={18} />
           </button>
         </header>
@@ -73,7 +76,7 @@ export function Modal({
 export function ConfirmButton({
   onConfirm,
   children,
-  confirmLabel = "Click again to confirm",
+  confirmLabel,
   className = "btn",
   disabled,
   title,
@@ -86,6 +89,8 @@ export function ConfirmButton({
   title?: string;
 }) {
   const [armed, setArmed] = useState(false);
+  useT();
+  confirmLabel ??= t("common.confirmAgain");
 
   useEffect(() => {
     if (!armed) return;
@@ -132,6 +137,7 @@ export function MediaPicker({
   const [error, setError] = useState<string>();
   const [dragOver, setDragOver] = useState(false);
   const url = useMediaUrl(mediaId);
+  const t = useT();
   const acceptAttr = accept === "image" ? "image/*" : accept === "video" ? "video/*" : "image/*,video/*";
   const isVideo = !!name?.match(/\.(mp4|webm|mov|m4v|ogv)$/i) || accept === "video";
 
@@ -141,10 +147,10 @@ export function MediaPicker({
     setBusy(true);
     try {
       const info = await putMedia(file);
-      if (file.size > 300 * 1024 * 1024) setError(`This file is large (${formatBytes(file.size)}), so sharing it will be slow.`);
+      if (file.size > 300 * 1024 * 1024) setError(t("media.large", { size: formatBytes(file.size) }));
       onChange(info);
     } catch (e) {
-      setError(`The file couldn't be saved: ${e instanceof Error ? e.message : String(e)}`);
+      setError(t("media.saveFailed", { error: e instanceof Error ? e.message : String(e) }));
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -169,7 +175,7 @@ export function MediaPicker({
         type="button"
         className="flex aspect-video w-32 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-3 text-ink-3"
         onClick={() => inputRef.current?.click()}
-        aria-label="Choose file"
+        aria-label={t("media.choose")}
       >
         {url && isVideo ? (
           <video src={url} className="h-full w-full object-cover" muted />
@@ -180,14 +186,14 @@ export function MediaPicker({
         )}
       </button>
       <div className="min-w-0 space-y-1.5">
-        <div className="truncate text-sm text-ink">{busy ? "Saving…" : (name ?? (mediaId ? "Stored file" : "Drop a file here, or"))}</div>
+        <div className="truncate text-sm text-ink">{busy ? t("media.saving") : (name ?? (mediaId ? t("media.stored") : t("media.drop")))}</div>
         <div className="flex gap-2">
           <button className="btn" type="button" onClick={() => inputRef.current?.click()} disabled={busy}>
-            {mediaId ? "Replace" : "Choose file"}
+            {mediaId ? t("media.replace") : t("media.choose")}
           </button>
           {mediaId && onClear && (
             <button className="btn btn-ghost" type="button" onClick={onClear}>
-              Remove
+              {t("common.remove")}
             </button>
           )}
         </div>
@@ -205,7 +211,7 @@ export function ThemeSelect({
   onChange,
   inheritLabel,
   className = "field",
-  ariaLabel = "Theme",
+  ariaLabel,
 }: {
   themes: Theme[];
   value: string | undefined;
@@ -214,12 +220,13 @@ export function ThemeSelect({
   className?: string;
   ariaLabel?: string;
 }) {
+  useT();
   return (
-    <select className={className} value={value ?? ""} onChange={(e) => onChange(e.target.value || undefined)} aria-label={ariaLabel}>
+    <select className={className} value={value ?? ""} onChange={(e) => onChange(e.target.value || undefined)} aria-label={ariaLabel ?? t("common.theme")}>
       {inheritLabel && <option value="">{inheritLabel}</option>}
-      {allThemes(themes).map((t) => (
-        <option key={t.id} value={t.id}>
-          {t.name}
+      {allThemes(themes).map((theme) => (
+        <option key={theme.id} value={theme.id}>
+          {themeName(theme)}
         </option>
       ))}
     </select>

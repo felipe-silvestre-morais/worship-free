@@ -53,6 +53,10 @@ jobs:
 
       - run: npx tauri build ${{ matrix.args }}
 
+      # Rust unit tests (phone remote, saving exports). Once is enough, on Windows.
+      - if: matrix.name == 'windows'
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
       - uses: actions/upload-artifact@v4
         with:
           name: WorshipFree-${{ matrix.name }}

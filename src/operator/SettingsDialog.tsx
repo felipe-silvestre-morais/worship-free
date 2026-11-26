@@ -1,59 +1,138 @@
+import { Check, Languages } from "lucide-react";
 import { useState } from "react";
+import { isReady, LANGUAGES } from "../i18n/core";
+import { bold, rich, useT } from "../i18n/react";
 import { SlideView } from "../components/SlideView";
 import { ConfirmButton, Field, MediaPicker, Modal, ThemeSelect } from "../components/ui";
-import { allThemes, copyTheme, findTheme, FONT_NAMES } from "../lib/themes";
+import { allThemes, copyTheme, findTheme, fontName, FONTS, themeName } from "../lib/themes";
 import type { BackgroundType, FontKey, LogoPosition, ResolvedSlide, Theme } from "../lib/types";
 import { useAppStore } from "./appStore";
+import { DonatePanel } from "./Donate";
+import { BackupPanel } from "./PackDialogs";
+import { PinField } from "./PinField";
 import { logoSettings } from "./useSlideLook";
 
-const SAMPLE: ResolvedSlide = {
-  key: "sample",
-  kind: "song",
-  label: "Verse 1",
-  lines: ["This is how your lyrics", "will look on the screen,", "with the theme and logo", "you choose here"],
-  footer: "Song title, Author. © 2024 Publisher. CCLI Song #1234567",
-};
+function sampleSlide(t: ReturnType<typeof useT>): ResolvedSlide {
+  return {
+    key: "sample",
+    kind: "song",
+    label: t("settings.sampleLabel"),
+    lines: t("settings.sampleLines").split("\n"),
+    footer: t("settings.sampleFooter"),
+  };
+}
 
-const POSITIONS: { value: LogoPosition; label: string }[] = [
-  { value: "top-left", label: "Top left" },
-  { value: "top-right", label: "Top right" },
-  { value: "bottom-left", label: "Bottom left" },
-  { value: "bottom-right", label: "Bottom right" },
-];
+const POSITIONS: LogoPosition[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
+const POSITION_KEYS = {
+  "top-left": "settings.topLeft",
+  "top-right": "settings.topRight",
+  "bottom-left": "settings.bottomLeft",
+  "bottom-right": "settings.bottomRight",
+} as const;
 
-const BACKGROUNDS: { value: BackgroundType; label: string }[] = [
-  { value: "solid", label: "Solid colour" },
-  { value: "gradient", label: "Gradient" },
-  { value: "image", label: "Image" },
-  { value: "video", label: "Looping video" },
-];
+const BACKGROUNDS = {
+  solid: "settings.bgSolid",
+  gradient: "settings.bgGradient",
+  image: "settings.bgImage",
+  video: "settings.bgVideo",
+} as const satisfies Record<BackgroundType, string>;
 
-export type SettingsTab = "church" | "themes";
+export type SettingsTab = "church" | "language" | "themes" | "remote" | "backup" | "donate";
 
 export function SettingsDialog({ initialTab = "church", onClose }: { initialTab?: SettingsTab; onClose: () => void }) {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const t = useT();
 
   return (
-    <Modal title="Church and themes" onClose={onClose} wide footer={<><span className="mr-auto text-xs text-ink-3">Changes are saved as you make them.</span><button className="btn btn-primary" onClick={onClose}>Done</button></>}>
-      <div className="mb-5 flex gap-1 border-b border-line">
+    <Modal title={t("settings.title")} onClose={onClose} wide footer={<><span className="mr-auto text-xs text-ink-3">{t("settings.savedAsYouGo")}</span><button className="btn btn-primary" onClick={onClose}>{t("common.done")}</button></>}>
+      <div className="mb-5 flex flex-wrap gap-x-1 border-b border-line">
         {(
           [
-            ["church", "Church & logo"],
-            ["themes", "Themes & backgrounds"],
+            ["church", t("settings.tabChurch")],
+            ["language", t("settings.tabLanguage")],
+            ["themes", t("settings.tabThemes")],
+            ["remote", t("settings.tabRemote")],
+            ["backup", t("settings.tabBackup")],
+            ["donate", t("settings.tabDonate")],
           ] as const
         ).map(([value, label]) => (
           <button
             key={value}
-            className={`-mb-px border-b-2 px-3 pb-2 text-sm transition-colors ${tab === value ? "border-accent font-bold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2 text-sm transition-colors ${tab === value ? "border-accent font-bold text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}
             onClick={() => setTab(value)}
           >
+            {/* The globe stays recognisable whatever language the words are in. */}
+            {value === "language" && <Languages size={14} aria-hidden />}
             {label}
           </button>
         ))}
       </div>
-      {tab === "church" ? <ChurchTab /> : <ThemesTab />}
-      
+      {tab === "church" ? (
+        <ChurchTab />
+      ) : tab === "language" ? (
+        <LanguageTab />
+      ) : tab === "themes" ? (
+        <ThemesTab />
+      ) : tab === "remote" ? (
+        <RemoteTab />
+      ) : tab === "backup" ? (
+        <BackupPanel />
+      ) : (
+        <DonatePanel />
+      )}
     </Modal>
+  );
+}
+
+/** Every language, named in its own words (and in English, for whoever is helping). */
+function LanguageTab() {
+  const t = useT();
+  const language = useAppStore((s) => s.language);
+  const setLanguage = useAppStore((s) => s.setLanguage);
+  return (
+    <div className="space-y-3">
+      <p className="max-w-2xl text-sm text-ink-2">{t("settings.languageHelp")}</p>
+      <div role="radiogroup" aria-label={t("settings.tabLanguage")} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {LANGUAGES.map((l) => {
+          const on = l.code === language;
+          const ready = isReady(l.code);
+          return (
+            <button
+              key={l.code}
+              role="radio"
+              aria-checked={on}
+              disabled={!ready}
+              lang={l.code}
+              onClick={() => setLanguage(l.code)}
+              className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
+                on ? "border-accent bg-accent-soft" : ready ? "border-line hover:bg-surface-2" : "cursor-not-allowed border-line opacity-60"
+              }`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-sm ${on ? "font-bold text-accent-text" : "text-ink"}`}>{l.name}</span>
+                <span className="block truncate text-xs text-ink-3" lang="en">
+                  {l.english}
+                </span>
+              </span>
+              {on && <Check size={16} className="shrink-0 text-accent-text" aria-hidden />}
+              {!ready && (
+                <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-bold text-ink-3">{t("settings.languageSoon")}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function RemoteTab() {
+  const t = useT();
+  return (
+    <div className="max-w-md space-y-3">
+      <PinField />
+      <p className="text-sm text-ink-2">{rich(t("settings.remoteHelp"), bold)}</p>
+    </div>
   );
 }
 
@@ -62,14 +141,16 @@ function ChurchTab() {
   const themes = useAppStore((s) => s.themes);
   const updateChurch = useAppStore((s) => s.updateChurch);
   const theme = findTheme(church.defaultThemeId, themes);
+  const t = useT();
+  const sample = sampleSlide(t);
 
   return (
     <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="space-y-3">
-        <Field label="Church name (shown on the logo screen when there is no logo)">
+        <Field label={t("settings.churchName")}>
           <input className="field" value={church.name} onChange={(e) => updateChurch({ name: e.target.value })} />
         </Field>
-        <Field label="Logo (PNG with a transparent background looks best)">
+        <Field label={t("settings.logo")}>
           <MediaPicker
             accept="image"
             mediaId={church.logoMediaId}
@@ -79,20 +160,20 @@ function ChurchTab() {
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Logo position">
+          <Field label={t("settings.logoPosition")}>
             <select
               className="field"
               value={church.logoPosition}
               onChange={(e) => updateChurch({ logoPosition: e.target.value as LogoPosition })}
             >
               {POSITIONS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
+                <option key={p} value={p}>
+                  {t(POSITION_KEYS[p])}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label={`Logo size: ${church.logoSize}% of screen height`}>
+          <Field label={t("settings.logoSize", { percent: church.logoSize })}>
             <input
               type="range"
               min={4}
@@ -102,7 +183,7 @@ function ChurchTab() {
               className="w-full accent-accent"
             />
           </Field>
-          <Field label={`Logo opacity: ${Math.round(church.logoOpacity * 100)}%`}>
+          <Field label={t("settings.logoOpacity", { percent: Math.round(church.logoOpacity * 100) })}>
             <input
               type="range"
               min={10}
@@ -112,32 +193,29 @@ function ChurchTab() {
               className="w-full accent-accent"
             />
           </Field>
-          <Field label="CCLI licence number">
+          <Field label={t("settings.ccli")}>
             <input
               className="field"
               value={church.ccliLicence ?? ""}
               onChange={(e) => updateChurch({ ccliLicence: e.target.value.replace(/[^0-9]/g, "") || undefined })}
               inputMode="numeric"
-              placeholder="Added to song credits"
+              placeholder={t("settings.ccliPlaceholder")}
             />
           </Field>
         </div>
-        <Field label="Default theme (used unless a playlist, song or slide picks another)">
+        <Field label={t("settings.defaultTheme")}>
           <ThemeSelect themes={themes} value={church.defaultThemeId} onChange={(id) => id && updateChurch({ defaultThemeId: id })} />
         </Field>
-        <p className="text-xs text-ink-3">
-          The logo appears in the corner of slides whose theme has “Show church logo” ticked, and fills the screen when you
-          press <b>L</b>.
-        </p>
+        <p className="text-xs text-ink-3">{rich(t("settings.logoHelp"), bold)}</p>
       </div>
       <div className="space-y-3">
-        <div className="panel-title">Preview</div>
+        <div className="panel-title">{t("common.preview")}</div>
         <div className="aspect-video overflow-hidden rounded-lg ring-1 ring-line">
-          <SlideView slide={SAMPLE} theme={theme} logo={logoSettings(church)} />
+          <SlideView slide={sample} theme={theme} logo={logoSettings(church)} />
         </div>
-        <div className="panel-title">Logo screen (L)</div>
+        <div className="panel-title">{t("settings.logoScreen")}</div>
         <div className="aspect-video w-1/2 overflow-hidden rounded-lg ring-1 ring-line">
-          <SlideView slide={SAMPLE} screen="logo" theme={theme} logo={logoSettings(church)} />
+          <SlideView slide={sample} screen="logo" theme={theme} logo={logoSettings(church)} />
         </div>
       </div>
     </div>
@@ -152,6 +230,7 @@ function ThemesTab() {
   const themes = allThemes(custom);
   const [selectedId, setSelectedId] = useState(church.defaultThemeId);
   const theme = findTheme(selectedId, custom);
+  const t = useT();
 
   const duplicate = (source: Theme) => {
     const copy = copyTheme(source, crypto.randomUUID());
@@ -162,17 +241,17 @@ function ThemesTab() {
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)]">
       <ul className="space-y-1">
-        {themes.map((t) => (
-          <li key={t.id}>
+        {themes.map((th) => (
+          <li key={th.id}>
             <button
-              className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors ${t.id === theme.id ? "bg-accent-soft font-bold text-accent-text" : "text-ink hover:bg-surface-2"}`}
-              onClick={() => setSelectedId(t.id)}
+              className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors ${th.id === theme.id ? "bg-accent-soft font-bold text-accent-text" : "text-ink hover:bg-surface-2"}`}
+              onClick={() => setSelectedId(th.id)}
             >
               <span className="h-6 w-10 shrink-0 overflow-hidden rounded ring-1 ring-black/10 dark:ring-white/15">
-                <span className="block h-full w-full" style={{ background: swatch(t) }} />
+                <span className="block h-full w-full" style={{ background: swatch(th) }} />
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm">{t.name}</span>
-              {t.builtIn && <span className="text-[11px] font-normal text-ink-3">Built in</span>}
+              <span className="min-w-0 flex-1 truncate text-sm">{themeName(th)}</span>
+              {th.builtIn && <span className="shrink-0 text-[11px] font-normal text-ink-3">{t("settings.builtIn")}</span>}
             </button>
           </li>
         ))}
@@ -181,11 +260,9 @@ function ThemesTab() {
       <div className="space-y-3">
         {theme.builtIn ? (
           <div className="space-y-3 rounded-lg border border-line bg-surface-2 p-4 text-sm text-ink-2">
-            <p>
-              <b>{theme.name}</b> is a built-in theme. Make a copy to change its background, colours or fonts.
-            </p>
+            <p>{rich(t("settings.builtInHelp", { name: themeName(theme) }), bold)}</p>
             <button className="btn btn-primary" onClick={() => duplicate(theme)}>
-              Make an editable copy
+              {t("settings.makeCopy")}
             </button>
           </div>
         ) : (
@@ -194,25 +271,25 @@ function ThemesTab() {
         {!theme.builtIn && (
           <div className="flex gap-2">
             <button className="btn" onClick={() => duplicate(theme)}>
-              Duplicate
+              {t("common.duplicate")}
             </button>
             <ConfirmButton
               onConfirm={() => {
                 deleteTheme(theme.id);
                 setSelectedId(church.defaultThemeId);
               }}
-              confirmLabel="Delete theme?"
+              confirmLabel={t("settings.deleteTheme")}
             >
-              Delete
+              {t("common.delete")}
             </ConfirmButton>
           </div>
         )}
       </div>
 
       <div>
-        <div className="panel-title">Preview</div>
+        <div className="panel-title">{t("common.preview")}</div>
         <div className="aspect-video overflow-hidden rounded-lg ring-1 ring-line">
-          <SlideView slide={SAMPLE} theme={theme} logo={logoSettings(church)} />
+          <SlideView slide={sampleSlide(t)} theme={theme} logo={logoSettings(church)} />
         </div>
       </div>
     </div>
@@ -224,18 +301,19 @@ function ThemeForm({ theme, onChange }: { theme: Theme; onChange: (theme: Theme)
   const text = theme.text;
   const setBg = (changes: Partial<Theme["background"]>) => onChange({ ...theme, background: { ...bg, ...changes } });
   const setText = (changes: Partial<Theme["text"]>) => onChange({ ...theme, text: { ...text, ...changes } });
+  const t = useT();
 
   return (
     <div className="space-y-3">
-      <Field label="Name">
+      <Field label={t("common.name")}>
         <input className="field" value={theme.name} onChange={(e) => onChange({ ...theme, name: e.target.value })} />
       </Field>
 
-      <Field label="Background">
+      <Field label={t("settings.background")}>
         <select className="field" value={bg.type} onChange={(e) => setBg({ type: e.target.value as BackgroundType })}>
-          {BACKGROUNDS.map((b) => (
-            <option key={b.value} value={b.value}>
-              {b.label}
+          {(Object.keys(BACKGROUNDS) as BackgroundType[]).map((b) => (
+            <option key={b} value={b}>
+              {t(BACKGROUNDS[b])}
             </option>
           ))}
         </select>
@@ -243,15 +321,15 @@ function ThemeForm({ theme, onChange }: { theme: Theme; onChange: (theme: Theme)
 
       {(bg.type === "solid" || bg.type === "gradient") && (
         <div className="flex flex-wrap items-end gap-3">
-          <Field label={bg.type === "gradient" ? "From" : "Colour"}>
+          <Field label={bg.type === "gradient" ? t("settings.from") : t("common.colour")}>
             <input type="color" value={bg.color} onChange={(e) => setBg({ color: e.target.value })} className="h-9 w-14 cursor-pointer rounded-md border border-line bg-surface p-1" />
           </Field>
           {bg.type === "gradient" && (
             <>
-              <Field label="To">
+              <Field label={t("settings.to")}>
                 <input type="color" value={bg.color2} onChange={(e) => setBg({ color2: e.target.value })} className="h-9 w-14 cursor-pointer rounded-md border border-line bg-surface p-1" />
               </Field>
-              <Field label={`Angle ${bg.angle}°`} className="flex-1">
+              <Field label={t("settings.angle", { degrees: bg.angle })} className="flex-1">
                 <input
                   type="range"
                   min={0}
@@ -274,7 +352,7 @@ function ThemeForm({ theme, onChange }: { theme: Theme; onChange: (theme: Theme)
             name={bg.mediaName}
             onChange={(info) => setBg({ mediaId: info.id, mediaName: info.name })}
           />
-          <Field label={`Darken for readability: ${Math.round(bg.overlay * 100)}%`}>
+          <Field label={t("settings.darken", { percent: Math.round(bg.overlay * 100) })}>
             <input
               type="range"
               min={0}
@@ -288,25 +366,25 @@ function ThemeForm({ theme, onChange }: { theme: Theme; onChange: (theme: Theme)
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Font">
+        <Field label={t("common.font")}>
           <select className="field" value={text.font} onChange={(e) => setText({ font: e.target.value as FontKey })}>
-            {(Object.keys(FONT_NAMES) as FontKey[]).map((f) => (
+            {FONTS.map((f) => (
               <option key={f} value={f}>
-                {FONT_NAMES[f]}
+                {fontName(f)}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Text colour">
+        <Field label={t("settings.textColour")}>
           <input type="color" value={text.color} onChange={(e) => setText({ color: e.target.value })} className="h-9 w-14 cursor-pointer rounded-md border border-line bg-surface p-1" />
         </Field>
-        <Field label="Alignment">
+        <Field label={t("settings.alignment")}>
           <select className="field" value={text.align} onChange={(e) => setText({ align: e.target.value as "left" | "center" })}>
-            <option value="center">Centre</option>
-            <option value="left">Left</option>
+            <option value="center">{t("common.centre")}</option>
+            <option value="left">{t("common.left")}</option>
           </select>
         </Field>
-        <Field label={`Text size: ${Math.round(text.scale * 100)}%`}>
+        <Field label={t("settings.textSize", { percent: Math.round(text.scale * 100) })}>
           <input
             type="range"
             min={60}
@@ -319,14 +397,14 @@ function ThemeForm({ theme, onChange }: { theme: Theme; onChange: (theme: Theme)
       </div>
       <div className="flex flex-wrap gap-4 text-sm text-ink">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={text.shadow} onChange={(e) => setText({ shadow: e.target.checked })} /> Text shadow
+          <input type="checkbox" checked={text.shadow} onChange={(e) => setText({ shadow: e.target.checked })} /> {t("settings.textShadow")}
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={text.uppercase} onChange={(e) => setText({ uppercase: e.target.checked })} /> Capitals
+          <input type="checkbox" checked={text.uppercase} onChange={(e) => setText({ uppercase: e.target.checked })} /> {t("settings.capitals")}
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={theme.showLogo} onChange={(e) => onChange({ ...theme, showLogo: e.target.checked })} />{" "}
-          Show church logo
+          {t("settings.showLogo")}
         </label>
       </div>
     </div>

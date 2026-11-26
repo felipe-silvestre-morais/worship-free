@@ -10,6 +10,7 @@
 // A header in square brackets starts a section. A blank line inside a section starts a new slide.
 // See PRODUCT_PLAN.md §5.
 
+import { everyTranslation, getLanguage, t, tk, type MessageKey } from "../i18n/core";
 import type { Section, SectionType, Song } from "./types";
 
 export const SECTION_TYPES: SectionType[] = [
@@ -39,18 +40,21 @@ export const SECTION_CODES: Record<SectionType, string> = {
   other: "O",
 };
 
-export const SECTION_NAMES: Record<SectionType, string> = {
-  verse: "Verse",
-  chorus: "Chorus",
-  "pre-chorus": "Pre-chorus",
-  bridge: "Bridge",
-  refrain: "Refrain",
-  intro: "Intro",
-  interlude: "Interlude",
-  outro: "Ending",
-  tag: "Tag",
-  other: "Other",
+const SECTION_KEYS: Record<SectionType, MessageKey> = {
+  verse: "section.verse",
+  chorus: "section.chorus",
+  "pre-chorus": "section.preChorus",
+  bridge: "section.bridge",
+  refrain: "section.refrain",
+  intro: "section.intro",
+  interlude: "section.interlude",
+  outro: "section.outro",
+  tag: "section.tag",
+  other: "section.other",
 };
+
+/** "Verse", "Chorus"…: a part of a song, named in the app's language. */
+export const sectionName = (type: SectionType): string => tk(SECTION_KEYS[type]);
 
 const ALIASES: Record<string, SectionType> = {
   verse: "verse",
@@ -79,13 +83,35 @@ const ALIASES: Record<string, SectionType> = {
   o: "other",
 };
 
+let allAliases: { lang: string; names: Record<string, SectionType> } | undefined;
+/**
+ * Heading names in every language the app speaks, so "[Strophe 2]" or "[副歌]" work whatever the
+ * app is set to. When two languages use the same word, the app's own language wins, then English
+ * (and its short codes): in German "Refrain" is the chorus, in English it is a refrain.
+ */
+function aliases(): Record<string, SectionType> {
+  const lang = getLanguage();
+  if (allAliases?.lang !== lang) {
+    const names: Record<string, SectionType> = {};
+    for (const type of SECTION_TYPES)
+      for (const name of everyTranslation(SECTION_KEYS[type]).reverse()) names[name.toLowerCase()] = type;
+    Object.assign(names, ALIASES);
+    for (const type of SECTION_TYPES) {
+      const own = tk(SECTION_KEYS[type]);
+      if (own) names[own.toLowerCase()] = type;
+    }
+    allAliases = { lang, names };
+  }
+  return allAliases.names;
+}
+
 const HEADER_LINE = /^\s*\[([^\]]+)\]\s*$/;
 
 /** "Verse 2" → { type: "verse", number: 2 }. Returns null for names that aren't a known type. */
 export function parseSectionName(name: string): { type: SectionType; number?: number } | null {
   const match = name.trim().toLowerCase().match(/^(.*?)[\s-]*(\d+)?$/);
   if (!match) return null;
-  const type = ALIASES[match[1].trim()];
+  const type = aliases()[match[1].trim()];
   if (!type) return null;
   return match[2] ? { type, number: Number(match[2]) } : { type };
 }
@@ -105,7 +131,7 @@ export function nextSectionHeader(textAbove: string, type: SectionType): string 
   }
   const next = previous + 1;
   const showNumber = type === "verse" || next > 1;
-  return `[${SECTION_NAMES[type]}${showNumber ? ` ${next}` : ""}]`;
+  return `[${sectionName(type)}${showNumber ? ` ${next}` : ""}]`;
 }
 
 export interface ParseResult {
@@ -160,10 +186,10 @@ export function parseSongText(text: string): ParseResult {
   const warnings: string[] = [];
   const usedIds = new Set<string>();
   const sections: Section[] = drafts.map((d) => {
-    const label = d.customLabel ?? `${SECTION_NAMES[d.type]}${d.number !== undefined ? ` ${d.number}` : ""}`;
+    const label = d.customLabel ?? `${sectionName(d.type)}${d.number !== undefined ? ` ${d.number}` : ""}`;
     let id = `${SECTION_CODES[d.type]}${d.number ?? ""}`;
     if (usedIds.has(id)) {
-      warnings.push(`"${label}" appears more than once.`);
+      warnings.push(t("song.warnTwice", { label }));
       let n = 2;
       while (usedIds.has(`${id}-${n}`)) n++;
       id = `${id}-${n}`;
@@ -171,7 +197,7 @@ export function parseSongText(text: string): ParseResult {
     usedIds.add(id);
 
     const lyrics = trimBlankLines(d.lines).join("\n");
-    if (lyrics === "") warnings.push(`"${label}" has no lyrics.`);
+    if (lyrics === "") warnings.push(t("song.warnEmpty", { label }));
 
     return { id, type: d.type, label, lyrics };
   });
@@ -190,7 +216,7 @@ function trimBlankLines(lines: string[]): string[] {
 
 /** Turn sections back into the plain-text format. */
 export function serializeSongText(sections: Section[]): string {
-  return sections.map((s) => `[${s.label ?? SECTION_NAMES[s.type]}]\n${s.lyrics}`).join("\n\n");
+  return sections.map((s) => `[${s.label ?? sectionName(s.type)}]\n${s.lyrics}`).join("\n\n");
 }
 
 /** "V1 C V2 C" → section ids. Accepts ids, full names ("Verse 1") and custom labels, any case. */

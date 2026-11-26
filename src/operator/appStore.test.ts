@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BUILTIN_THEMES, DEFAULT_THEME_ID } from "../lib/themes";
 import type { Song } from "../lib/types";
-import { activePlaylist, moveInArray, useAppStore } from "./appStore";
+import { activePlaylist, DEFAULT_REMOTE_PIN, isValidPin, migrateSaved, moveInArray, useAppStore, type AppState } from "./appStore";
 
 const initial = useAppStore.getState();
 const store = () => useAppStore.getState();
@@ -158,5 +158,26 @@ describe("moveInArray", () => {
     expect(moveInArray([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
     expect(moveInArray([1, 2, 3], 0, 1)).toEqual([2, 1, 3]);
     expect(moveInArray([1, 2, 3], 0, 5)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("saved data from older versions", () => {
+  const migrate = (saved: unknown, version: number) => migrateSaved(saved, version) as Partial<AppState>;
+
+  it("moves churches on the old default theme to Paper (light), and keeps everything else", () => {
+    const library = [{ id: "l", name: "Welcome", item: { kind: "blank" }, updatedAt: "" }];
+    const old = migrate({ songs: [], playlists: [], church: { defaultThemeId: "builtin-midnight" }, slideLibrary: library }, 1);
+    expect(old.church?.defaultThemeId).toBe(DEFAULT_THEME_ID);
+    expect(old.slideLibrary).toEqual(library);
+    const chosen = migrate({ church: { defaultThemeId: "builtin-ocean" } }, 1);
+    expect(chosen.church?.defaultThemeId).toBe("builtin-ocean");
+  });
+
+  it("starts with the PIN 1111", () => {
+    expect(store().remotePin).toBe(DEFAULT_REMOTE_PIN);
+    expect(DEFAULT_REMOTE_PIN).toBe("1111");
+    expect(isValidPin("1234")).toBe(true);
+    expect(isValidPin("12a4")).toBe(false);
+    expect(isValidPin("123")).toBe(false);
   });
 });

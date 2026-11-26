@@ -2,6 +2,7 @@ import type { CountdownConfig } from "./types";
 
 /** Seconds left (never negative). `shownAt` and `now` are epoch milliseconds. */
 export function remainingSeconds(config: CountdownConfig, shownAt: number, now: number): number {
+  if (config.mode === "manual") return Infinity; // never runs out by itself
   if (config.mode === "duration") {
     return Math.max(0, Math.ceil(config.seconds - (now - shownAt) / 1000));
   }
@@ -17,6 +18,7 @@ export function remainingSeconds(config: CountdownConfig, shownAt: number, now: 
  * the slide was shown; if it had already passed, the result is before `shownAt`.
  */
 export function countdownEndsAt(config: CountdownConfig, shownAt: number): number {
+  if (config.mode === "manual") return shownAt; // no end of its own
   if (config.mode === "duration") return shownAt + config.seconds * 1000;
   const match = config.until.match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return shownAt;

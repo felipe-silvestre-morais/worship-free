@@ -60,6 +60,15 @@ export async function putMedia(file: File): Promise<MediaInfo> {
   return info;
 }
 
+/** Store a file under the id it had on another computer (ids are content hashes). Skips files already here. */
+export async function putMediaWithId(info: Omit<MediaInfo, "size">, blob: Blob): Promise<void> {
+  const exists = await run<IDBValidKey | undefined>("readonly", (store) => store.getKey(info.id));
+  if (exists !== undefined) return;
+  await run("readwrite", (store) =>
+    store.put({ ...info, size: blob.size, blob, createdAt: new Date().toISOString() } satisfies MediaRecord),
+  );
+}
+
 export async function getMediaBlob(id: string): Promise<Blob | undefined> {
   const record = await run<MediaRecord | undefined>("readonly", (store) => store.get(id));
   return record?.blob;

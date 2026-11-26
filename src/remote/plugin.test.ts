@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { remoteHub } from "./plugin";
+import { PIN_TRIES, remoteHub } from "./plugin";
 
 let server: Server;
 let base: string;
@@ -85,22 +85,43 @@ describe("phone remote server", () => {
     await wait();
 
     // The first window to connect leads.
-    expect((await post(`/__remote/phone/command?k=${key}`, { action: "next" })).status).toBe(200);
+    expect((await post(`/__remote/phone/command?k=${key}&p=1111`, { action: "next" })).status).toBe(200);
     await wait();
     expect(a.events()).toContain('"action":"next"');
     expect(b.events()).not.toContain('"action":"next"');
 
     // Using window b makes it the one phones control.
     await post("/__remote/claim?id=b", {});
-    await post(`/__remote/phone/command?k=${key}`, { action: "black" });
+    await post(`/__remote/phone/command?k=${key}&p=1111`, { action: "black" });
     await wait();
     expect(b.events()).toContain('"action":"black"');
     expect(a.events()).not.toContain('"action":"black"');
 
     // Unknown buttons are refused.
-    expect((await post(`/__remote/phone/command?k=${key}`, { action: "stop" })).status).toBe(400);
+    expect((await post(`/__remote/phone/command?k=${key}&p=1111`, { action: "stop" })).status).toBe(400);
     await a.close();
     await b.close();
+  });
+
+  it("asks phones for the PIN, and makes them wait after too many wrong ones", async () => {
+    await post("/__remote/settings", { enabled: true });
+    const key = await keyOf();
+    if (!key) return;
+    const a = await operator("a");
+    await wait();
+    expect((await post(`/__remote/phone/unlock?k=${key}`, { pin: "1111" })).status).toBe(200);
+    expect((await post(`/__remote/phone/command?k=${key}`, { action: "next" })).status).toBe(401);
+    expect((await post(`/__remote/phone/command?k=${key}&p=2222`, { action: "next" })).status).toBe(401);
+
+    // The church sets its own PIN: the old one stops working.
+    await post("/__remote/settings", { pin: "4321" });
+    expect((await post(`/__remote/phone/unlock?k=${key}`, { pin: "1111" })).status).toBe(401);
+    expect((await post(`/__remote/phone/command?k=${key}&p=4321`, { action: "next" })).status).toBe(200);
+
+    for (let i = 0; i < PIN_TRIES; i++) await post(`/__remote/phone/unlock?k=${key}`, { pin: "0000" });
+    // Locked for a while, even with the right PIN.
+    expect((await post(`/__remote/phone/unlock?k=${key}`, { pin: "4321" })).status).toBe(429);
+    await a.close();
   });
 
   it("disconnects phones when a new link is made", async () => {

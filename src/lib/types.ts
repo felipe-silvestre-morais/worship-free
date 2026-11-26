@@ -47,7 +47,18 @@ export interface Song {
   themeId?: string;
 }
 
-export type SlideKind = "song" | "text" | "scripture" | "image" | "video" | "countdown" | "announcements" | "blank";
+export type SlideKind =
+  | "song"
+  | "text"
+  | "scripture"
+  | "image"
+  | "video"
+  | "countdown"
+  | "announcements"
+  | "servicestart"
+  | "offering"
+  | "contact"
+  | "blank";
 export type ImageFit = "contain" | "cover";
 
 /** Where text sits on a text slide, and the picture that goes with it. */
@@ -166,7 +177,45 @@ export type AnnouncementIcon =
   | "party-popper"
   | "sprout"
   | "globe"
-  | "hand-coins";
+  | "hand-coins"
+  | "praying-hands"
+  | "cross"
+  | "book-heart"
+  | "scroll"
+  | "flame"
+  | "droplets"
+  | "wine"
+  | "hand-helping"
+  | "heart-handshake"
+  | "house-heart"
+  | "mars"
+  | "venus"
+  | "user"
+  | "backpack"
+  | "graduation-cap"
+  | "school"
+  | "guitar"
+  | "piano"
+  | "camera"
+  | "tent"
+  | "trophy"
+  | "volleyball"
+  | "plane"
+  | "car"
+  | "soup"
+  | "chef-hat"
+  | "stethoscope"
+  | "piggy-bank"
+  | "ticket"
+  | "phone"
+  | "mail"
+  | "lightbulb"
+  | "sun"
+  | "wheat"
+  | "leaf"
+  | "sparkles"
+  | "ribbon"
+  | "calendar-heart";
 
 export interface AnnouncementEntry {
   id: string;
@@ -182,8 +231,11 @@ export interface AnnouncementEntry {
 }
 
 export interface CountdownConfig {
-  /** "duration": count down from when the slide is shown. "until": count down to a clock time today. */
-  mode: "duration" | "until";
+  /**
+   * "duration": count down from when the slide is shown. "until": count down to a clock time today.
+   * "manual" (service start only): no clock; the end text comes on the next slide, when you press Next.
+   */
+  mode: "duration" | "until" | "manual";
   /** For "duration". */
   seconds: number;
   /** For "until", 24h "HH:MM". */
@@ -217,7 +269,15 @@ export interface ResolvedSlide {
   /** Canvas slides: the boxes to draw. */
   canvas?: CanvasElement[];
   /** Announcement slides: one or more entries, and the accent colour for their icons. */
-  announcements?: { heading?: string; entries: AnnouncementEntry[]; accent: string; single: boolean };
+  announcements?: { heading?: string; entries: AnnouncementEntry[]; accent: string; single: boolean; columns?: number };
+  /** Offering slides. */
+  offering?: OfferingContent;
+  /** Contact slides. */
+  contact?: ContactContent;
+  /** Service start slides: the groups to go round, and how long each is shown (the countdown is in `countdown`). */
+  carousel?: { groups: AnnouncementGroup[]; seconds: number; accent: string };
+  /** Service start with no countdown: the slide after it that shows the end text. */
+  finale?: boolean;
   /** Theme chosen for this slide (item → song → playlist → church default). */
   themeId?: string;
 }
@@ -257,9 +317,82 @@ export interface AnnouncementsItem extends ItemBase {
   /** Heading over the list, e.g. "This week". */
   heading: string;
   entries: AnnouncementEntry[];
-  /** "together": up to four per slide as cards. "single": one big slide each. */
+  /** "together": several per slide as cards. "single": one big slide each. */
   layout: "together" | "single";
+  /** Columns of cards when shown together: 1 is a list, undefined or 0 = chosen to fit. */
+  columns?: number;
+  /** Notices on each slide when shown together (undefined = ANNOUNCEMENTS_PER_SLIDE). */
+  perSlide?: number;
   /** Colour of the icon circles. */
+  accent: string;
+}
+
+/** What an offering slide shows. */
+export interface OfferingContent {
+  /** e.g. "Offering" */
+  title: string;
+  /** Encouragement or a Bible verse, e.g. "God loves a cheerful giver." */
+  message: string;
+  /** Where the verse is from, e.g. "2 Corinthians 9:7". */
+  reference?: string;
+  /** Other ways to give, e.g. bank details or "Baskets at the doors". */
+  details?: string;
+  /** "link": a QR code made from `link`. "image": a QR code picture (e.g. from the bank). */
+  qr: "none" | "link" | "image";
+  link?: string;
+  qrImageId?: string;
+  qrImageName?: string;
+  /** Under the QR code, e.g. "Scan to give online". */
+  qrLabel?: string;
+  accent: string;
+}
+
+export interface OfferingItem extends ItemBase, OfferingContent {
+  kind: "offering";
+}
+
+/** Ways to reach the church, in the order the slide shows them. */
+export const CONTACT_CHANNELS = ["website", "email", "phone", "whatsapp", "address", "instagram", "facebook", "youtube", "tiktok"] as const;
+export type ContactChannel = (typeof CONTACT_CHANNELS)[number];
+
+/** What a contact slide shows. */
+export interface ContactContent {
+  /** e.g. "Stay connected" */
+  title: string;
+  message?: string;
+  /** Empty channels are left off the slide. */
+  channels: Partial<Record<ContactChannel, string>>;
+  /** Show the church logo (or name, if there is no logo). */
+  showLogo: boolean;
+  /** Also show a QR code for the website. */
+  websiteQr: boolean;
+  accent: string;
+}
+
+export interface ContactItem extends ItemBase, ContactContent {
+  kind: "contact";
+}
+
+/** A group of notices on the service start slide, e.g. "Men's ministry" or "Prayer". */
+export interface AnnouncementGroup {
+  id: string;
+  name: string;
+  icon: AnnouncementIcon;
+  entries: AnnouncementEntry[];
+}
+
+/**
+ * Shown before the service: a countdown, and the announcement groups one after another
+ * (each for `seconds`), going round until the countdown finishes.
+ */
+export interface ServiceStartItem extends ItemBase {
+  kind: "servicestart";
+  /** e.g. "Service starts in" */
+  title: string;
+  countdown: CountdownConfig;
+  groups: AnnouncementGroup[];
+  /** How long each group stays on screen. */
+  seconds: number;
   accent: string;
 }
 
@@ -321,6 +454,9 @@ export type PlaylistItem =
   | VideoItem
   | CountdownItem
   | AnnouncementsItem
+  | ServiceStartItem
+  | OfferingItem
+  | ContactItem
   | BlankSlideItem
   | SectionItem
   | PlaceholderItem;

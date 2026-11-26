@@ -7,12 +7,14 @@ import type { ResolvedSlide } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
 import { describe } from "./PlaylistPanel";
 import { useSlideLook } from "./useSlideLook";
+import type { MessageKey } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-const SCREEN_NOTE: Record<Exclude<ScreenMode, "normal">, string> = {
-  black: "Screen is black",
-  white: "Screen is white",
-  logo: "Showing the logo",
-};
+const SCREEN_NOTE = {
+  black: "stage.black",
+  white: "stage.white",
+  logo: "stage.logo",
+} as const satisfies Record<Exclude<ScreenMode, "normal">, MessageKey>;
 
 /**
  * The stage: what is on the screen now, what comes next, the screen controls, and every slide
@@ -21,6 +23,7 @@ const SCREEN_NOTE: Record<Exclude<ScreenMode, "normal">, string> = {
 export function PreviewPanel() {
   const { slides, itemStarts, index, screen, shownAt, frozen } = useStore(presenter);
   const look = useSlideLook();
+  const t = useT();
   const gridRef = useRef<HTMLDivElement>(null);
   const current = slides[index];
   const next = slides[index + 1];
@@ -44,17 +47,17 @@ export function PreviewPanel() {
     <section className="flex min-h-0 flex-col bg-stage text-stage-ink">
       <div className="px-4 pt-4">
         <div className="mb-2 flex h-6 items-center gap-2">
-          <h2 className="font-serif text-[17px] font-semibold">On screen</h2>
+          <h2 className="font-serif text-[17px] font-semibold">{t("stage.onScreen")}</h2>
           {slides.length > 0 && (
             <span className="text-sm text-stage-ink-2 tabular-nums">
-              {index + 1} of {slides.length}
+              {t("stage.position", { n: index + 1, total: slides.length })}
             </span>
           )}
           <div className="ml-auto flex gap-1.5">
-            {screen !== "normal" && <Badge tone="live">{SCREEN_NOTE[screen]}</Badge>}
+            {screen !== "normal" && <Badge tone="live">{t(SCREEN_NOTE[screen])}</Badge>}
             {frozen && (
               <Badge tone="frozen">
-                <Snowflake size={12} /> Frozen
+                <Snowflake size={12} /> {t("stage.frozen")}
               </Badge>
             )}
           </div>
@@ -75,41 +78,41 @@ export function PreviewPanel() {
 
         <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3">
           <div>
-            <div className="mb-1 text-[13px] text-stage-ink-2">Next</div>
+            <div className="mb-1 text-[13px] text-stage-ink-2">{t("stage.next")}</div>
             <div className="aspect-video overflow-hidden rounded-md opacity-90 ring-1 ring-stage-line">
               {next ? (
                 <SlideView slide={next} {...look(next)} />
               ) : (
-                <div className="flex h-full items-center justify-center bg-black text-xs text-stage-ink-2">End of the service</div>
+                <div className="flex h-full items-center justify-center bg-black text-xs text-stage-ink-2">{t("stage.end")}</div>
               )}
             </div>
           </div>
 
           <div className="flex flex-col gap-2 pt-[22px]">
             <div className="grid grid-cols-2 gap-2">
-              <button className="btn-stage" onClick={() => p().prevSlide()} disabled={index === 0} title="Previous slide (←)">
-                <ChevronLeft size={17} /> Back
+              <button className="btn-stage" onClick={() => p().prevSlide()} disabled={index === 0} title={t("stage.backTitle")}>
+                <ChevronLeft size={17} /> {t("stage.back")}
               </button>
               <button
                 className="btn-stage !border-accent !bg-accent font-bold !text-accent-ink hover:!bg-accent-hover"
                 onClick={() => p().nextSlide()}
                 disabled={index >= slides.length - 1}
-                title="Next slide (→ or Space)"
+                title={t("stage.nextTitle")}
               >
-                Next <ChevronRight size={17} />
+                {t("stage.next")} <ChevronRight size={17} />
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Screen">
-              <ScreenButton label="Black" hotkey="B" active={screen === "black"} onClick={() => p().toggleScreen("black")}>
+            <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t("stage.screen")}>
+              <ScreenButton label={t("stage.blackButton")} hotkey="B" active={screen === "black"} onClick={() => p().toggleScreen("black")}>
                 <Square size={14} fill="currentColor" />
               </ScreenButton>
-              <ScreenButton label="White" hotkey="W" active={screen === "white"} onClick={() => p().toggleScreen("white")}>
+              <ScreenButton label={t("stage.whiteButton")} hotkey="W" active={screen === "white"} onClick={() => p().toggleScreen("white")}>
                 <SunMedium size={15} />
               </ScreenButton>
-              <ScreenButton label="Logo" hotkey="L" active={screen === "logo"} onClick={() => p().toggleScreen("logo")}>
+              <ScreenButton label={t("stage.logoButton")} hotkey="L" active={screen === "logo"} onClick={() => p().toggleScreen("logo")}>
                 <Church size={15} />
               </ScreenButton>
-              <ScreenButton label="Freeze" hotkey="F" active={frozen} onClick={() => p().toggleFreeze()} tone="frozen">
+              <ScreenButton label={t("stage.freezeButton")} hotkey="F" active={frozen} onClick={() => p().toggleFreeze()} tone="frozen">
                 <Snowflake size={15} />
               </ScreenButton>
             </div>
@@ -119,7 +122,7 @@ export function PreviewPanel() {
 
       <div ref={gridRef} className="stage-scroll mt-4 min-h-0 flex-1 overflow-auto border-t border-stage-line px-4 pt-3 pb-4">
         {slides.length === 0 && (
-          <div className="py-10 text-center text-sm text-stage-ink-2">The slides for this service will appear here.</div>
+          <div className="py-10 text-center text-sm text-stage-ink-2">{t("stage.empty")}</div>
         )}
         {groups.map((group) => (
           <div key={group.start} className="mb-4">
@@ -192,17 +195,18 @@ function ScreenButton({
   children: ReactNode;
   tone?: "live" | "frozen";
 }) {
+  const t = useT();
   const on = tone === "live" ? "!border-live !bg-live !text-white" : "!border-sky-400 !bg-sky-400 !text-sky-950";
   return (
     <button
       className={`btn-stage h-auto flex-col gap-0.5 px-1 py-1.5 ${active ? on : ""}`}
       onClick={onClick}
       aria-pressed={active}
-      title={`${label} (${hotkey})`}
+      title={t("stage.withKey", { label, key: hotkey })}
     >
       {children}
-      <span className="flex items-center gap-1 text-[11.5px]">
-        {label} <span className="kbd !h-4 !min-w-4 !text-[10px]">{hotkey}</span>
+      <span className="flex max-w-full items-center gap-1 text-[11.5px]">
+        <span className="truncate">{label}</span> <span className="kbd !h-4 !min-w-4 !text-[10px]">{hotkey}</span>
       </span>
     </button>
   );

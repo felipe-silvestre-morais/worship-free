@@ -24,6 +24,13 @@ export default defineConfig({
   },
   preview: { host: true },
 
+  // Libraries loaded only when needed (PDF, PowerPoint, pictures, QR codes). Preparing them at
+  // start-up stops the dev server from finding them late and failing with
+  // "Failed to fetch dynamically imported module …/.vite/deps/…".
+  optimizeDeps: {
+    include: ["jspdf", "pptxgenjs", "html-to-image", "qrcode"],
+  },
+
   build: {
     rollupOptions: {
       input: {

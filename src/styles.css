@@ -180,3 +180,101 @@ body {
     animation: none;
   }
 }
+
+/* Service start slide: each group of notices slides in, and a bar fills while it is shown. */
+@keyframes wf-group-in {
+  from {
+    opacity: 0;
+    transform: translateX(3.5%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes wf-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wf-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.wf-group-in {
+  animation: wf-group-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Service start reaching zero: the slide steps back and the end text takes its place. */
+@keyframes wf-finale-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+    filter: blur(0.8cqh);
+  }
+}
+@keyframes wf-finale-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: blur(1.5cqh);
+    letter-spacing: 0.12em;
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.05);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    letter-spacing: -0.01em;
+  }
+}
+@keyframes wf-finale-line {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+.wf-finale-out {
+  animation: wf-finale-out 0.9s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.wf-finale-glow {
+  animation: wf-fade-in 1.6s ease 0.3s both;
+}
+.wf-finale-in {
+  animation: wf-finale-in 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both;
+}
+.wf-finale-line {
+  animation: wf-finale-line 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 1.3s both;
+}
+.wf-progress {
+  animation-name: wf-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-group-in,
+  .wf-finale-in,
+  .wf-finale-line {
+    animation: wf-fade-in 0.4s ease both;
+  }
+}
+/* Exported pictures of slides are taken mid-animation, so animations are switched off there. */
+.wf-still *,
+.wf-still *::before {
+  animation: none !important;
+  transition: none !important;
+}
+.wf-still .wf-finale-out {
+  opacity: 0;
+}

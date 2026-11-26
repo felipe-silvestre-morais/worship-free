@@ -4,6 +4,7 @@ import { createStore } from "zustand/vanilla";
 import { SlideView } from "../components/SlideView";
 import { isTauri, type OutputState } from "../lib/bridge";
 import { presenter } from "../lib/presenter";
+import { useT } from "../i18n/react";
 
 /** What the congregation sees right now (respects freeze), kept by App for the full-screen view. */
 export const liveOutput = createStore<{ state?: OutputState }>(() => ({}));
@@ -37,6 +38,7 @@ export function exitFullscreen() {
 export function FullscreenOutput({ onClose }: { onClose: () => void }) {
   const { state } = useStore(liveOutput);
   const [hint, setHint] = useState(true);
+  const t = useT();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -67,7 +69,7 @@ export function FullscreenOutput({ onClose }: { onClose: () => void }) {
       <SlideView slide={state?.slide} screen={state?.screen} theme={state?.theme} logo={state?.logo} shownAt={state?.shownAt} live />
       {hint && (
         <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
-          <div className="rounded-lg bg-black/75 px-4 py-2 text-sm text-white/90">Esc to stop. Arrow keys or a click change the slide.</div>
+          <div className="rounded-lg bg-black/75 px-4 py-2 text-sm text-white/90">{t("output.fullscreenHint")}</div>
         </div>
       )}
     </div>

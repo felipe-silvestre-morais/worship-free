@@ -7,9 +7,11 @@
 //   operator  POST /__remote/claim       "I'm the window in use": phones follow it (this computer only)
 //   operator  POST /__remote/settings    turn the remote on/off, make a new link (this computer only)
 //   phone     GET  /remote?k=KEY         the remote control page
-//   phone     GET  /__remote/phone/events?k=KEY   stream of what is on screen
-//   phone     POST /__remote/phone/command?k=KEY  a button press
-// Phones need the secret key from the QR code, and only while the remote is turned on.
+//   phone     POST /__remote/phone/unlock?k=KEY         check the PIN typed on the phone
+//   phone     GET  /__remote/phone/events?k=KEY&p=PIN   stream of what is on screen
+//   phone     POST /__remote/phone/command?k=KEY&p=PIN  a button press
+// Phones need the secret key from the QR code and the PIN set in WorshipFree, and only while
+// the remote is turned on. After a few wrong PINs, phones must wait before trying again.
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -18,10 +20,36 @@ import QRCode from "qrcode";
 import type { Plugin } from "vite";
 import { isRemoteCommand } from "../lib/remote";
 import { phonePage } from "./phonePage";
+import { matchLanguage } from "../i18n/core";
+
+/** The phone's languages, best first, from its Accept-Language header. */
+function acceptLanguages(req: IncomingMessage): string[] {
+  const header = req.headers["accept-language"];
+  return (typeof header === "string" ? header : "")
+    .split(",")
+    .map((part) => {
+      const [tag, ...params] = part.trim().split(";");
+      const q = params.find((p) => p.trim().startsWith("q="));
+      return { tag: tag.trim(), q: q ? Number(q.trim().slice(2)) || 0 : 1 };
+    })
+    .filter((l) => l.tag && l.tag !== "*" && l.q > 0)
+    .sort((a, b) => b.q - a.q)
+    .map((l) => l.tag);
+}
 
 type Next = (err?: unknown) => void;
 
 const newKey = () => randomBytes(12).toString("base64url");
+
+/** Wrong PINs allowed before phones must wait, and how long they wait. */
+export const PIN_TRIES = 5;
+export const PIN_LOCK_MS = 30_000;
+
+function sameText(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
 /** This computer's addresses on the local network, most likely Wi-Fi/Ethernet first. */
 export function lanAddresses(): string[] {
@@ -107,6 +135,9 @@ export function remoteHub() {
   let key = newKey();
   let enabled = false;
   let state = "null";
+  let pin = "1111";
+  let wrongPins = 0;
+  let lockedUntil = 0;
   /** Open WorshipFree windows, by id. Only one (the "lead") is controlled by phones. */
   const operators = new Map<string, ServerResponse>();
   let lead: string | undefined;
@@ -120,20 +151,36 @@ export function remoteHub() {
     for (const [oid, o] of operators) send(o, "lead", String(oid === lead));
   };
 
-  const keyOk = (url: URL) => {
-    const given = Buffer.from(url.searchParams.get("k") ?? "");
-    const expected = Buffer.from(key);
-    return enabled && given.length === expected.length && timingSafeEqual(given, expected);
+  const keyOk = (url: URL) => enabled && sameText(url.searchParams.get("k") ?? "", key);
+
+  /** Checks a PIN from a phone, counting wrong ones. */
+  const checkPin = (given: string | null): "ok" | "wrong" | "locked" => {
+    if (Date.now() < lockedUntil) return "locked";
+    if (given !== null && sameText(given, pin)) {
+      wrongPins = 0;
+      return "ok";
+    }
+    wrongPins += 1;
+    if (wrongPins >= PIN_TRIES) {
+      wrongPins = 0;
+      lockedUntil = Date.now() + PIN_LOCK_MS;
+    }
+    return "wrong";
   };
+  const pinRefused = (res: ServerResponse, result: "wrong" | "locked") =>
+    result === "locked"
+      ? json(res, 429, { error: "too many tries", retryIn: Math.ceil((lockedUntil - Date.now()) / 1000) })
+      : json(res, 401, { error: "wrong pin" });
   const tellOperators = () => {
     for (const o of operators.values()) send(o, "phones", String(phones.size));
   };
   const tellPhones = (event: string, data: string) => {
     for (const p of phones) send(p, event, data);
   };
-  const dropPhones = () => {
+  /** Disconnect every phone: "closed" when the link stops working, "pin" when the PIN changed. */
+  const dropPhones = (event: "closed" | "pin" = "closed") => {
     for (const p of phones) {
-      send(p, "closed", "{}");
+      send(p, event, "{}");
       p.end();
     }
     phones.clear();
@@ -166,10 +213,18 @@ export function remoteHub() {
           "Content-Security-Policy":
             "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",
         });
-        return res.end(phonePage(keyOk(url)));
+        return res.end(phonePage(keyOk(url), matchLanguage(acceptLanguages(req))));
+      }
+      if (path === "/__remote/phone/unlock" && req.method === "POST") {
+        if (!keyOk(url)) return json(res, 403, { error: "link expired" });
+        const body = JSON.parse((await readBody(req, 256)) || "{}") as { pin?: unknown };
+        const result = checkPin(typeof body.pin === "string" ? body.pin : null);
+        return result === "ok" ? json(res, 200, { ok: true }) : pinRefused(res, result);
       }
       if (path === "/__remote/phone/events" && req.method === "GET") {
         if (!keyOk(url)) return json(res, 403, { error: "link expired" });
+        const result = checkPin(url.searchParams.get("p"));
+        if (result !== "ok") return pinRefused(res, result);
         openStream(req, res, phones, tellOperators);
         send(res, "state", state);
         send(res, "operator", String(operators.size > 0));
@@ -178,6 +233,8 @@ export function remoteHub() {
       }
       if (path === "/__remote/phone/command" && req.method === "POST") {
         if (!keyOk(url)) return json(res, 403, { error: "link expired" });
+        const result = checkPin(url.searchParams.get("p"));
+        if (result !== "ok") return pinRefused(res, result);
         const command = JSON.parse(await readBody(req, 1024));
         if (!isRemoteCommand(command)) return json(res, 400, { error: "unknown command" });
         const target = lead && operators.get(lead);
@@ -233,7 +290,11 @@ export function remoteHub() {
         return json(res, 200, { ok: true });
       }
       if (path === "/__remote/settings" && req.method === "POST") {
-        const body = JSON.parse(await readBody(req, 1024)) as { enabled?: boolean; newLink?: boolean };
+        const body = JSON.parse(await readBody(req, 1024)) as { enabled?: boolean; newLink?: boolean; pin?: unknown };
+        if (typeof body.pin === "string" && /^\d{4,8}$/.test(body.pin) && body.pin !== pin) {
+          pin = body.pin;
+          dropPhones("pin");
+        }
         if (typeof body.enabled === "boolean") {
           enabled = body.enabled;
           if (!enabled) dropPhones();

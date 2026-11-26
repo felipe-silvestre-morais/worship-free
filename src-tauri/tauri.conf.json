@@ -38,6 +38,15 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "fileAssociations": [
+      {
+        "ext": ["wfpack"],
+        "name": "WorshipFree pack",
+        "description": "WorshipFree songs, playlists and themes",
+        "mimeType": "application/x-worshipfree-pack",
+        "role": "Editor"
+      }
+    ],
     "macOS": {
       "signingIdentity": "-",
       "minimumSystemVersion": "11.0"

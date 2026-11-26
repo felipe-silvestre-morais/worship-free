@@ -1,4 +1,4 @@
-import { BookOpen, Film, Image, LayoutTemplate, Megaphone, Pencil, Plus, Timer, Trash2, Type, type LucideIcon } from "lucide-react";
+import { BookOpen, Contact, Film, HandCoins, Hourglass, Image, LayoutDashboard, LayoutTemplate, Megaphone, Pencil, Plus, Timer, Trash2, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SlideView } from "../components/SlideView";
 import { ConfirmButton, EmptyState, Popup } from "../components/ui";
@@ -6,35 +6,42 @@ import { buildPlaylistSlides } from "../lib/slides";
 import { resolveThemeId } from "../lib/themes";
 import type { ItemData, LibrarySlide, PlaylistItem } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
-import { KIND_NAMES, type EditableKind, type ItemEditRequest } from "./ItemEditor";
+import { kindName, type EditableKind, type ItemEditRequest } from "./ItemEditor";
 import { useSlideLook } from "./useSlideLook";
+import { t } from "../i18n/core";
+import { useT } from "../i18n/react";
 
-const LIBRARY_KINDS: { kind: EditableKind; icon: LucideIcon; hint: string }[] = [
-  { kind: "text", icon: Type, hint: "Free layout: text, pictures, shapes" },
-  { kind: "announcements", icon: Megaphone, hint: "Notices with icons" },
-  { kind: "scripture", icon: BookOpen, hint: "A reading you use often" },
-  { kind: "image", icon: Image, hint: "A picture" },
-  { kind: "video", icon: Film, hint: "A video or motion loop" },
-  { kind: "countdown", icon: Timer, hint: "Countdown before the service" },
-];
+const LIBRARY_KINDS = [
+  { kind: "text", icon: LayoutDashboard, hint: "slides.hintText" },
+  { kind: "announcements", icon: Megaphone, hint: "slides.hintAnnouncements" },
+  { kind: "scripture", icon: BookOpen, hint: "slides.hintScripture" },
+  { kind: "image", icon: Image, hint: "slides.hintImage" },
+  { kind: "video", icon: Film, hint: "slides.hintVideo" },
+  { kind: "countdown", icon: Timer, hint: "slides.hintCountdown" },
+  { kind: "servicestart", icon: Hourglass, hint: "slides.hintServiceStart" },
+  { kind: "offering", icon: HandCoins, hint: "slides.hintOffering" },
+  { kind: "contact", icon: Contact, hint: "slides.hintContact" },
+] as const satisfies { kind: EditableKind; icon: LucideIcon; hint: string }[];
 
 /** A sensible name for a slide saved to the library. */
 export function slideName(item: ItemData): string {
   switch (item.kind) {
     case "text":
-      return item.title || item.body.split("\n").find((l) => l.trim()) || "Text slide";
+      return item.title || item.body.split("\n").find((l) => l.trim()) || t("kind.text");
     case "scripture":
-      return item.reference || "Reading";
+      return item.reference || t("template.reading");
     case "announcements":
-      return item.heading || "Announcements";
+      return item.heading || t("kind.announcements");
     case "image":
-      return item.caption || item.name || "Picture";
+      return item.caption || item.name || t("canvas.picture");
     case "video":
-      return item.name || "Video";
+      return item.name || t("kind.video");
     case "countdown":
-      return item.title || "Countdown";
+      return item.title || t("kind.countdown");
+    case "servicestart":
+      return item.title || t("kind.servicestart");
     default:
-      return KIND_NAMES[item.kind];
+      return kindName(item.kind);
   }
 }
 
@@ -46,12 +53,13 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
   const use = useAppStore((s) => s.useLibrarySlide);
   const [choosing, setChoosing] = useState(false);
   const [justAdded, setJustAdded] = useState<string | null>(null);
+  const t = useT();
 
   const create = (kind: EditableKind) => {
     setChoosing(false);
     onEditItem({
       kind,
-      saveLabel: "Save to library",
+      saveLabel: t("slides.saveToLibrary"),
       onSave: (item) => save({ name: slideName(item), item }),
     });
   };
@@ -59,7 +67,7 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
   const edit = (slide: LibrarySlide) =>
     onEditItem({
       item: { ...slide.item, id: slide.id } as PlaylistItem,
-      saveLabel: "Save to library",
+      saveLabel: t("slides.saveToLibrary"),
       onSave: (item) => save({ id: slide.id, name: slideName(item), item }),
     });
 
@@ -72,14 +80,14 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
   return (
     <>
       <div className="flex items-center gap-2 px-4 pt-3 pb-3">
-        <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-3">Make a slide once, use it every week.</p>
+        <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-3">{t("slides.intro")}</p>
         <div className="relative">
           <button className="btn btn-primary" onClick={() => setChoosing(!choosing)} aria-expanded={choosing}>
-            <Plus size={15} strokeWidth={2.5} /> New slide
+            <Plus size={15} strokeWidth={2.5} /> {t("slides.new")}
           </button>
           {choosing && (
             <Popup onClose={() => setChoosing(false)} className="w-72">
-              <div className="px-1.5 pt-0.5 pb-1.5 text-[13px] font-bold text-ink-2">What kind of slide?</div>
+              <div className="px-1.5 pt-0.5 pb-1.5 text-[13px] font-bold text-ink-2">{t("slides.whatKind")}</div>
               {LIBRARY_KINDS.map(({ kind, icon: Icon, hint }) => (
                 <button
                   key={kind}
@@ -90,8 +98,8 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
                     <Icon size={15} />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-bold text-ink">{KIND_NAMES[kind]}</span>
-                    <span className="block truncate text-xs text-ink-3">{hint}</span>
+                    <span className="block text-sm font-bold text-ink">{kindName(kind)}</span>
+                    <span className="block truncate text-xs text-ink-3">{t(hint)}</span>
                   </span>
                 </button>
               ))}
@@ -106,34 +114,34 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
             <button
               className="block w-full text-left"
               onClick={() => add(slide)}
-              title="Add to the playlist"
+              title={t("slides.addToPlaylist")}
             >
               <Thumbnail item={slide.item} />
               <div className="mt-1.5 truncate text-[13.5px] font-bold text-ink">{slide.name}</div>
-              <div className="text-xs text-ink-3">{KIND_NAMES[slide.item.kind]}</div>
+              <div className="text-xs text-ink-3">{kindName(slide.item.kind)}</div>
             </button>
             <div className="absolute top-1.5 right-1.5 hidden gap-1 group-focus-within:flex group-hover:flex">
-              <button className="btn btn-icon !h-7 !w-7 shadow-pop" onClick={() => edit(slide)} title="Edit" aria-label={`Edit ${slide.name}`}>
+              <button className="btn btn-icon !h-7 !w-7 shadow-pop" onClick={() => edit(slide)} title={t("common.edit")} aria-label={t("library.editNamed", { title: slide.name })}>
                 <Pencil size={13} />
               </button>
               <ConfirmButton
                 className="btn btn-icon !h-7 !w-7 shadow-pop hover:!text-danger"
-                confirmLabel="Delete?"
-                title="Delete from the library (playlists keep their copy)"
+                confirmLabel={t("common.deleteQ")}
+                title={t("slides.deleteTitle")}
                 onConfirm={() => remove(slide.id)}
               >
                 <Trash2 size={13} />
               </ConfirmButton>
             </div>
             <span className="pointer-events-none absolute top-1.5 left-1.5 hidden rounded bg-accent px-1.5 py-0.5 text-[11px] font-bold text-accent-ink group-hover:block">
-              {justAdded === slide.id ? "Added" : "Click to add"}
+              {justAdded === slide.id ? t("library.added") : t("slides.clickToAdd")}
             </span>
           </li>
         ))}
         {slides.length === 0 && (
           <li className="col-span-full">
-            <EmptyState icon={<LayoutTemplate size={20} />} title="No saved slides yet">
-              Make a welcome, offering or notices slide here, or save one from the service with the bookmark button.
+            <EmptyState icon={<LayoutTemplate size={20} />} title={t("slides.emptyTitle")}>
+              {t("slides.emptyText")}
             </EmptyState>
           </li>
         )}

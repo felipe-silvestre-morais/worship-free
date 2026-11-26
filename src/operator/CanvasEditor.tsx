@@ -1,6 +1,7 @@
+import { useT } from "../i18n/react";
 import { Circle, ImagePlus, LayoutTemplate, Redo2, Smile, Square, Type, Undo2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ANNOUNCEMENT_ICONS } from "../components/announcementIcons";
+import { ANNOUNCEMENT_ICONS, iconName } from "../components/announcementIcons";
 import { boxStyle, CanvasElementView, CanvasSlide, textBoxPadding, textBoxStyle } from "../components/CanvasSlide";
 import { SlideView } from "../components/SlideView";
 import {
@@ -25,6 +26,7 @@ import { getMediaUrl, putMedia } from "../lib/media";
 import { findTheme, resolveThemeId } from "../lib/themes";
 import type { AnnouncementIcon, CanvasElement, ResolvedSlide, TextSlideItem, Theme } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
+import { tk } from "../i18n/core";
 import { CanvasInspector, type AlignTo } from "./CanvasInspector";
 import { logoSettings } from "./useSlideLook";
 
@@ -78,6 +80,7 @@ export function CanvasEditor({
 }) {
   const state = useAppStore();
   const playlist = activePlaylist(state);
+  const t = useT();
   const [name, setName] = useState(item?.title ?? "");
   const [themeId, setThemeId] = useState(item?.themeId);
   const [elements, setElements] = useState<CanvasElement[]>(
@@ -348,55 +351,55 @@ export function CanvasEditor({
   const stageHeight = (stageWidth * 9) / 16;
 
   return (
-    <div className="fixed inset-0 z-50 flex bg-[#0b100e]/55 p-3 backdrop-blur-[2px]" role="dialog" aria-modal aria-label="Edit slide">
+    <div className="fixed inset-0 z-50 flex bg-[#0b100e]/55 p-3 backdrop-blur-[2px]" role="dialog" aria-modal aria-label={item ? t("canvas.editSlide") : t("slides.new")}>
       <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
         {/* Header */}
         <header className="flex items-center gap-3 border-b border-line px-4 py-2.5">
-          <h2 className="heading shrink-0">{item ? "Edit slide" : "New slide"}</h2>
+          <h2 className="heading shrink-0">{item ? t("canvas.editSlide") : t("slides.new")}</h2>
           <input
-            className="field !h-8 max-w-72"
+            className="field !h-8 min-w-0 max-w-72"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Name in the service order"
-            aria-label="Name in the service order"
+            placeholder={t("canvas.nameInOrder")}
+            aria-label={t("canvas.nameInOrder")}
           />
-          <div className="ml-auto flex items-center gap-1">
-            <button className="btn btn-ghost btn-icon" onClick={undo} disabled={past.current.length === 0} title="Undo (Ctrl+Z)" aria-label="Undo">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <button className="btn btn-ghost btn-icon" onClick={undo} disabled={past.current.length === 0} title={t("canvas.undoTitle")} aria-label={t("common.undo")}>
               <Undo2 size={16} />
             </button>
-            <button className="btn btn-ghost btn-icon" onClick={redo} disabled={future.current.length === 0} title="Redo (Ctrl+Y)" aria-label="Redo">
+            <button className="btn btn-ghost btn-icon" onClick={redo} disabled={future.current.length === 0} title={t("canvas.redoTitle")} aria-label={t("canvas.redo")}>
               <Redo2 size={16} />
             </button>
             <span className="mx-2 h-6 w-px bg-line" />
             <button className="btn" onClick={onClose}>
-              Cancel
+              {t("common.cancel")}
             </button>
-            <button className="btn btn-primary" onClick={save} title="Save (Ctrl+S)">
-              {saveLabel ?? (item ? "Save slide" : "Add to playlist")}
+            <button className="btn btn-primary" onClick={save} title={t("song.saveTitle")}>
+              {saveLabel ?? (item ? t("canvas.saveSlide") : t("editor.addToPlaylist"))}
             </button>
           </div>
         </header>
 
         <div className="grid min-h-0 flex-1 grid-cols-[76px_minmax(0,1fr)_300px]">
           {/* Tools */}
-          <nav className="relative flex flex-col items-center gap-1 border-r border-line bg-surface py-3" aria-label="Add to the slide">
-            <Tool label="Text" onClick={() => add(textBox())}>
+          <nav className="relative flex flex-col items-center gap-1 border-r border-line bg-surface py-3" aria-label={t("canvas.addToSlide")}>
+            <Tool label={t("canvas.text")} onClick={() => add(textBox())}>
               <Type size={20} />
             </Tool>
-            <Tool label="Picture" onClick={() => fileRef.current?.click()}>
+            <Tool label={t("canvas.picture")} onClick={() => fileRef.current?.click()}>
               <ImagePlus size={20} />
             </Tool>
-            <Tool label="Box" onClick={() => add(shapeBox("rect"))}>
+            <Tool label={t("canvas.box")} onClick={() => add(shapeBox("rect"))}>
               <Square size={20} />
             </Tool>
-            <Tool label="Circle" onClick={() => add(shapeBox("ellipse"))}>
+            <Tool label={t("canvas.circle")} onClick={() => add(shapeBox("ellipse"))}>
               <Circle size={20} />
             </Tool>
-            <Tool label="Icon" active={menu === "icon"} onClick={() => setMenu(menu === "icon" ? null : "icon")}>
+            <Tool label={t("notices.icon")} active={menu === "icon"} onClick={() => setMenu(menu === "icon" ? null : "icon")}>
               <Smile size={20} />
             </Tool>
             <span className="my-1 h-px w-10 bg-line" />
-            <Tool label="Layouts" active={menu === "layout"} onClick={() => setMenu(menu === "layout" ? null : "layout")}>
+            <Tool label={t("canvas.layouts")} active={menu === "layout"} onClick={() => setMenu(menu === "layout" ? null : "layout")}>
               <LayoutTemplate size={20} />
             </Tool>
             <input
@@ -412,9 +415,9 @@ export function CanvasEditor({
             />
 
             {menu === "icon" && (
-              <Popover title="Add an icon" onClose={() => setMenu(null)}>
+              <Popover title={t("canvas.addIcon")} onClose={() => setMenu(null)}>
                 <div className="grid grid-cols-6 gap-1">
-                  {ANNOUNCEMENT_ICONS.map(({ id, icon: I, name: label }) => (
+                  {ANNOUNCEMENT_ICONS.map(({ id, icon: I }) => { const label = iconName(id); return (
                     <button
                       key={id}
                       className="flex h-10 items-center justify-center rounded-md text-ink-2 hover:bg-surface-3 hover:text-ink"
@@ -426,18 +429,18 @@ export function CanvasEditor({
                     >
                       <I size={20} />
                     </button>
-                  ))}
+                  ); })}
                 </div>
               </Popover>
             )}
             {menu === "layout" && (
-              <Popover title="Start from a layout" onClose={() => setMenu(null)}>
-                <p className="mb-2 text-xs text-ink-3">This replaces what is on the slide. Undo brings it back.</p>
+              <Popover title={t("canvas.fromLayout")} onClose={() => setMenu(null)}>
+                <p className="mb-2 text-xs text-ink-3">{t("canvas.layoutWarning")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {LAYOUTS.map((l) => (
                     <LayoutButton
                       key={l.id}
-                      name={l.name}
+                      name={tk(l.name)}
                       make={l.make}
                       theme={theme}
                       onPick={() => {
@@ -504,7 +507,7 @@ export function CanvasEditor({
                         onFocus={(e) => e.currentTarget.select()}
                         onBlur={() => setEditingId(null)}
                         autoFocus
-                        aria-label="Text"
+                        aria-label={t("canvas.text")}
                       />
                     ) : (
                       <CanvasElementView el={el} theme={theme} placeholder />
@@ -539,11 +542,11 @@ export function CanvasEditor({
               ))}
             </div>
 
-            <p className="pointer-events-none absolute bottom-2.5 flex gap-4 text-xs text-ink-3">
-              <span>Double-click text to type</span>
-              <span>Drop or paste a picture</span>
-              <span>Shift keeps proportions</span>
-              <span>Alt stops snapping</span>
+            <p className="pointer-events-none absolute inset-x-2 bottom-2.5 flex flex-wrap justify-center gap-x-4 gap-y-0.5 text-center text-xs text-ink-3">
+              <span>{t("canvas.tipType")}</span>
+              <span>{t("canvas.tipPicture")}</span>
+              <span>{t("canvas.tipShift")}</span>
+              <span>{t("canvas.tipAlt")}</span>
             </p>
           </div>
 
@@ -572,7 +575,7 @@ export function CanvasEditor({
 function Tool({ label, onClick, active, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
   return (
     <button
-      className={`flex w-16 flex-col items-center gap-1 rounded-lg py-2 text-[11px] transition-colors ${
+      className={`flex w-[4.5rem] flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center text-[11px] leading-tight break-words transition-colors ${
         active ? "bg-accent-soft text-accent-text" : "text-ink-2 hover:bg-surface-2 hover:text-ink"
       }`}
       onClick={onClick}
@@ -584,11 +587,12 @@ function Tool({ label, onClick, active, children }: { label: string; onClick: ()
 }
 
 function Popover({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const t = useT();
   return (
     <div className="absolute top-2 left-[80px] z-20 w-80 rounded-xl border border-line bg-surface p-3 shadow-pop" onPointerDown={(e) => e.stopPropagation()}>
       <div className="mb-2 flex items-center">
         <span className="text-sm font-bold text-ink">{title}</span>
-        <button className="btn btn-ghost btn-icon ml-auto !h-7 !w-7" onClick={onClose} aria-label="Close">
+        <button className="btn btn-ghost btn-icon ml-auto !h-7 !w-7" onClick={onClose} aria-label={t("common.close")}>
           <X size={15} />
         </button>
       </div>

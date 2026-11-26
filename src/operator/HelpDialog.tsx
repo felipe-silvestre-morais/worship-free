@@ -1,9 +1,12 @@
 import { Modal } from "../components/ui";
 import { SHORTCUTS } from "../lib/keys";
+import { tk } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 export function HelpDialog({ onClose }: { onClose: () => void }) {
+  const t = useT();
   return (
-    <Modal title="Keyboard shortcuts" onClose={onClose}>
+    <Modal title={t("keys.title")} onClose={onClose}>
       <dl className="divide-y divide-line">
         {SHORTCUTS.map(([keys, description]) => (
           <div key={keys} className="grid grid-cols-[11rem_1fr] items-center gap-4 py-2">
@@ -20,14 +23,11 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
                   </kbd>
                 ))}
             </dt>
-            <dd className="text-sm text-ink-2">{description}</dd>
+            <dd className="text-sm text-ink-2">{tk(description)}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-4 rounded-lg bg-surface-2 p-3 text-sm text-ink-2">
-        The same keys work in the projector window, so a presentation clicker works wherever the focus is. In a browser,
-        double-click the projector window to make it fill the screen.
-      </p>
+      <p className="mt-4 rounded-lg bg-surface-2 p-3 text-sm text-ink-2">{t("keys.note")}</p>
     </Modal>
   );
 }

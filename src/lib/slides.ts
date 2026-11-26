@@ -1,3 +1,4 @@
+import { t } from "../i18n/core";
 import { canvasText } from "./canvas";
 import { splitPages } from "./richText";
 import { effectiveSequence } from "./songText";
@@ -5,6 +6,16 @@ import { DEFAULT_TEXT_LAYOUT, type Playlist, type PlaylistItem, type ResolvedSli
 
 /** Announcement cards on one slide when they are shown together. */
 export const ANNOUNCEMENTS_PER_SLIDE = 4;
+export const MAX_ANNOUNCEMENTS_PER_SLIDE = 12;
+
+/** Columns of announcement cards: `columns` if chosen, otherwise what suits `n` cards on a wide screen. */
+export function announcementColumns(n: number, columns?: number): number {
+  if (columns && columns > 0) return Math.min(columns, Math.max(n, 1));
+  if (n <= 3) return Math.max(n, 1);
+  if (n === 4) return 2;
+  if (n <= 6 || n === 9) return 3;
+  return 4;
+}
 
 /** Roughly how much scripture fits on one slide and stays readable from the back. */
 export const SCRIPTURE_MAX_CHARS = 420;
@@ -189,14 +200,14 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
           {
             key,
             kind: "text",
-            label: item.title || firstWords(canvasText(item.canvas.elements)) || "Slide",
+            label: item.title || firstWords(canvasText(item.canvas.elements)) || t("templates.slide"),
             lines: [],
             canvas: item.canvas.elements,
           },
         ];
       const pages = splitPages(item.body);
       const layout = { ...DEFAULT_TEXT_LAYOUT, ...item.layout };
-      const name = item.title || firstWords(item.body) || "Text";
+      const name = item.title || firstWords(item.body) || t("kind.text");
       return pages.map((body, i) => ({
         key: `${item.id}:${i}`,
         kind: "text",
@@ -213,7 +224,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
       return pages.map((body, i) => ({
         key: `${item.id}:${i}`,
         kind: "scripture",
-        label: pages.length > 1 ? `${item.reference || "Scripture"} (${i + 1}/${pages.length})` : item.reference || "Scripture",
+        label: pages.length > 1 ? `${item.reference || t("kind.scripture")} (${i + 1}/${pages.length})` : item.reference || t("kind.scripture"),
         lines: body.split("\n"),
         rich: { body, layout: DEFAULT_TEXT_LAYOUT },
         footer: reference || undefined,
@@ -221,16 +232,51 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
     }
 
     case "announcements": {
-      const groups = item.layout === "single" ? item.entries.map((e) => [e]) : chunk(item.entries, ANNOUNCEMENTS_PER_SLIDE);
-      const name = item.heading || "Announcements";
+      const perSlide = Math.min(Math.max(Math.round(item.perSlide ?? ANNOUNCEMENTS_PER_SLIDE), 1), MAX_ANNOUNCEMENTS_PER_SLIDE);
+      const groups = item.layout === "single" ? item.entries.map((e) => [e]) : chunk(item.entries, perSlide);
+      const name = item.heading || t("kind.announcements");
       return groups.map((entries, i) => ({
         key: `${item.id}:${i}`,
         kind: "announcements",
         label: item.layout === "single" ? entries[0].title || name : groups.length > 1 ? `${name} (${i + 1}/${groups.length})` : name,
         title: item.heading || undefined,
         lines: [],
-        announcements: { heading: item.heading || undefined, entries, accent: item.accent, single: item.layout === "single" },
+        announcements: {
+          heading: item.heading || undefined,
+          entries,
+          accent: item.accent,
+          single: item.layout === "single",
+          columns: item.columns || undefined,
+        },
       }));
+    }
+
+    case "offering": {
+      const { id: _id, kind: _kind, themeId: _theme, ...offering } = item;
+      return [{ key, kind: "offering", label: item.title || t("kind.offering"), title: item.title || undefined, lines: [], offering }];
+    }
+
+    case "contact": {
+      const { id: _id, kind: _kind, themeId: _theme, ...contact } = item;
+      return [{ key, kind: "contact", label: item.title || t("slides.contactUs"), title: item.title || undefined, lines: [], contact }];
+    }
+
+    case "servicestart": {
+      const groups = item.groups.filter((g) => g.name.trim() || g.entries.some((e) => e.title.trim()));
+      const slide: ResolvedSlide = {
+        key,
+        kind: "servicestart",
+        label: item.title || t("kind.servicestart"),
+        title: item.title || undefined,
+        lines: [],
+        countdown: item.countdown,
+        carousel: { groups, seconds: Math.max(3, item.seconds || 8), accent: item.accent },
+      };
+      const endText = item.countdown.endText?.trim();
+      // No countdown: the end text is a slide of its own, shown when you press Next.
+      if (item.countdown.mode === "manual" && endText)
+        return [slide, { ...slide, key: `${key}:finale`, label: endText, finale: true }];
+      return [slide];
     }
 
     case "image":
@@ -238,7 +284,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
         {
           key,
           kind: "image",
-          label: item.caption || item.name || "Image",
+          label: item.caption || item.name || t("kind.image"),
           lines: [],
           mediaRef: item.mediaId,
           fit: item.fit,
@@ -251,7 +297,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
         {
           key,
           kind: "video",
-          label: item.name || "Video",
+          label: item.name || t("kind.video"),
           lines: [],
           mediaRef: item.mediaId,
           fit: item.fit,
@@ -265,7 +311,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
         {
           key,
           kind: "countdown",
-          label: item.title || "Countdown",
+          label: item.title || t("kind.countdown"),
           title: item.title || undefined,
           lines: [],
           countdown: item.countdown,
@@ -273,7 +319,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
       ];
 
     case "blank":
-      return [{ key, kind: "blank", label: "Blank", lines: [] }];
+      return [{ key, kind: "blank", label: t("kind.blank"), lines: [] }];
 
     // Headings and empty slots only organise the service order; nothing goes on the screen.
     case "section":

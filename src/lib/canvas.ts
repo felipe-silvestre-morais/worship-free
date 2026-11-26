@@ -1,3 +1,4 @@
+import { t, type MessageKey } from "../i18n/core";
 // Canvas slides: helpers shared by the editor and the slide builder.
 // All positions are percentages of the slide (see CanvasBase in types.ts).
 
@@ -22,7 +23,7 @@ export function textBox(changes: Partial<CanvasText> = {}): CanvasText {
   return {
     id: newId(),
     type: "text",
-    text: "Double-click to type",
+    text: t("canvas.typeHere"),
     size: 6,
     align: "center",
     valign: "middle",
@@ -46,38 +47,38 @@ export function shapeBox(shape: CanvasShape["shape"], changes: Partial<CanvasSha
 }
 
 /** Starting points offered in the editor. */
-export const LAYOUTS: { id: string; name: string; make: () => CanvasElement[] }[] = [
+export const LAYOUTS: { id: string; name: MessageKey; make: () => CanvasElement[] }[] = [
   {
     id: "title-text",
-    name: "Title and text",
+    name: "layout.titleText",
     make: () => [
-      textBox({ text: "Title", size: 10, bold: true, align: "left", valign: "bottom", x: 7, y: 7, w: 86, h: 20 }),
-      textBox({ text: "Your text here.\n\n- A point\n- Another point", size: 5.5, align: "left", valign: "top", x: 7, y: 31, w: 86, h: 60 }),
+      textBox({ text: t("form.title"), size: 10, bold: true, align: "left", valign: "bottom", x: 7, y: 7, w: 86, h: 20 }),
+      textBox({ text: t("layout.yourText"), size: 5.5, align: "left", valign: "top", x: 7, y: 31, w: 86, h: 60 }),
     ],
   },
   {
     id: "big-title",
-    name: "Big title",
+    name: "layout.bigTitle",
     make: () => [
-      textBox({ text: "Welcome", size: 15, bold: true, x: 8, y: 28, w: 84, h: 26 }),
-      textBox({ text: "We're glad you're here", size: 5.5, x: 15, y: 56, w: 70, h: 12 }),
+      textBox({ text: t("slide.welcome"), size: 15, bold: true, x: 8, y: 28, w: 84, h: 26 }),
+      textBox({ text: t("layout.glad"), size: 5.5, x: 15, y: 56, w: 70, h: 12 }),
     ],
   },
   {
     id: "picture-text",
-    name: "Picture and text",
+    name: "layout.pictureText",
     make: () => [
       imageBox({ x: 0, y: 0, w: 46, h: 100 }),
-      textBox({ text: "Title", size: 9, bold: true, align: "left", valign: "bottom", x: 52, y: 10, w: 42, h: 24 }),
-      textBox({ text: "Some words about the picture.", size: 5, align: "left", valign: "top", x: 52, y: 38, w: 42, h: 50 }),
+      textBox({ text: t("form.title"), size: 9, bold: true, align: "left", valign: "bottom", x: 52, y: 10, w: 42, h: 24 }),
+      textBox({ text: t("layout.aboutPicture"), size: 5, align: "left", valign: "top", x: 52, y: 38, w: 42, h: 50 }),
     ],
   },
   {
     id: "quote",
-    name: "Quote",
+    name: "layout.quote",
     make: () => [
       textBox({
-        text: "*“Be still, and know that I am God.”*",
+        text: `*${t("layout.quoteText")}*`,
         size: 8,
         x: 10,
         y: 26,
@@ -87,10 +88,10 @@ export const LAYOUTS: { id: string; name: string; make: () => CanvasElement[] }[
         fillOpacity: 0.45,
         radius: 3,
       }),
-      textBox({ text: "Psalm 46:10", size: 4.5, x: 25, y: 66, w: 50, h: 9 }),
+      textBox({ text: t("layout.quoteRef"), size: 4.5, x: 25, y: 66, w: 50, h: 9 }),
     ],
   },
-  { id: "blank", name: "Empty", make: () => [] },
+  { id: "blank", name: "layout.empty", make: () => [] },
 ];
 
 /** Plain text of all the text boxes, used to name the slide and to search. */

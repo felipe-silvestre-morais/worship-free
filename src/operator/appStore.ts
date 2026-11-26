@@ -1,8 +1,10 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { detectLanguage, isLang, isReady, setLanguage as showLanguage, t, type Lang } from "../i18n/core";
+import type { StoredData } from "../lib/db";
 import { addUse, localDate } from "../lib/history";
+import type { Library } from "../lib/packImport";
 import { defaultTemplate, firstSlot, fromTemplate, templateFromPlaylist } from "../lib/templates";
-import { DEFAULT_THEME_ID } from "../lib/themes";
+import { DEFAULT_THEME_ID, OLD_DEFAULT_THEME_ID } from "../lib/themes";
 import type {
   ChurchProfile,
   ItemData,
@@ -42,6 +44,15 @@ export interface AppState {
   songUsage: SongUse[];
   /** Named lists of songs. */
   songLists: SongList[];
+  /** PIN a phone must enter to use the phone remote. */
+  remotePin: string;
+  /** Language of the app's own words (songs and slides are never translated). */
+  language: Lang;
+
+  setRemotePin: (pin: string) => void;
+  setLanguage: (language: Lang) => void;
+  /** Swap in a whole library (after an import, or undoing one). */
+  replaceLibrary: (library: Library) => void;
 
   // Church and themes
   updateChurch: (changes: Partial<ChurchProfile>) => void;
@@ -100,8 +111,13 @@ export interface AppState {
   saveAsTemplate: (playlistId: string, name: string, asSlots: boolean) => string;
 }
 
+/** PIN phones must enter until the church sets its own. */
+export const DEFAULT_REMOTE_PIN = "1111";
+/** 4 to 8 digits. */
+export const isValidPin = (pin: string) => /^\d{4,8}$/.test(pin);
+
 const newId = () => crypto.randomUUID();
-const emptyPlaylist = (name = "New playlist"): Playlist => ({ id: newId(), name, items: [] });
+const emptyPlaylist = (name = t("playlist.newName")): Playlist => ({ id: newId(), name, items: [] });
 
 export function activePlaylist(state: Pick<AppState, "playlists" | "activePlaylistId">): Playlist {
   return state.playlists.find((p) => p.id === state.activePlaylistId) ?? state.playlists[0];
@@ -115,11 +131,63 @@ export function moveInArray<T>(items: T[], from: number, to: number): T[] {
   return copy;
 }
 
-const first = emptyPlaylist("Sunday service");
+const first = emptyPlaylist(t("playlist.firstName"));
 
-// Saved in localStorage for now; this moves to SQLite later (PRODUCT_PLAN.md §11.3).
+// v0 stored a single `playlist` and no songs. v2 made Paper (light) the default theme
+// instead of Midnight, so a church still on the old default moves to the new one.
+export function migrateSaved(persisted: unknown, version: number): AppState {
+  const old = { ...(persisted as { playlist?: Playlist } & Partial<AppState>) };
+  if (version === 0 && old.playlist) {
+    return { songs: [], playlists: [old.playlist], activePlaylistId: old.playlist.id, themes: [], church: DEFAULT_CHURCH } as unknown as AppState;
+  }
+  const church = { ...DEFAULT_CHURCH, ...old.church };
+  if (version < 2 && church.defaultThemeId === OLD_DEFAULT_THEME_ID) church.defaultThemeId = DEFAULT_THEME_ID;
+  return {
+    ...old,
+    songs: old.songs ?? [],
+    playlists: old.playlists ?? [first],
+    activePlaylistId: old.activePlaylistId ?? first.id,
+    themes: old.themes ?? [],
+    church,
+  } as unknown as AppState;
+}
+
+/** Version of the saved data; migrateSaved brings older data up to it. */
+export const DATA_VERSION = 2;
+
+/** The parts of the state that are saved between runs (see storage.ts and lib/db.ts). */
+export function storedData(s: AppState): StoredData {
+  return {
+    songs: s.songs,
+    playlists: s.playlists,
+    activePlaylistId: s.activePlaylistId,
+    themes: s.themes,
+    church: s.church,
+    slideLibrary: s.slideLibrary,
+    templates: s.templates,
+    songUsage: s.songUsage,
+    songLists: s.songLists,
+    remotePin: s.remotePin,
+    language: s.language,
+  };
+}
+
+/**
+ * Saved data on top of the defaults: fields added since it was saved (church settings, the
+ * library, templates, history) keep their defaults, and a bad PIN goes back to 1111.
+ */
+export function withDefaults(saved: Partial<AppState>, current: AppState): AppState {
+  const pin = typeof saved.remotePin === "string" && isValidPin(saved.remotePin) ? saved.remotePin : DEFAULT_REMOTE_PIN;
+  const defined = Object.fromEntries(Object.entries(saved).filter(([, v]) => v !== undefined)) as Partial<AppState>;
+  // The first time (or a language this version doesn't have), follow the computer's language.
+  const language = isLang(saved.language) && isReady(saved.language) ? saved.language : detectLanguage();
+  const merged = { ...current, ...defined, church: { ...DEFAULT_CHURCH, ...saved.church }, remotePin: pin, language };
+  if (merged.playlists.length === 0) merged.playlists = [emptyPlaylist(t("playlist.firstName"))];
+  if (!merged.playlists.some((p) => p.id === merged.activePlaylistId)) merged.activePlaylistId = merged.playlists[0].id;
+  return merged;
+}
+
 export const useAppStore = create<AppState>()(
-  persist(
     (set, get) => {
       /** Apply `change` to the items of the active playlist. */
       const updateItems = (change: (items: PlaylistItem[]) => PlaylistItem[]) =>
@@ -140,6 +208,21 @@ export const useAppStore = create<AppState>()(
         templates: [defaultTemplate()],
         songUsage: [],
         songLists: [],
+        remotePin: DEFAULT_REMOTE_PIN,
+        language: detectLanguage(),
+
+        setRemotePin: (pin) => set({ remotePin: pin }),
+        setLanguage: (language) => {
+          showLanguage(language);
+          set({ language });
+        },
+
+        replaceLibrary: (library) =>
+          set((s) => {
+            const playlists = library.playlists.length > 0 ? library.playlists : [emptyPlaylist(t("playlist.firstName"))];
+            const activePlaylistId = playlists.some((p) => p.id === s.activePlaylistId) ? s.activePlaylistId : playlists[0].id;
+            return { ...library, church: { ...DEFAULT_CHURCH, ...library.church }, playlists, activePlaylistId };
+          }),
 
         updateChurch: (changes) => set((s) => ({ church: { ...s.church, ...changes } })),
 
@@ -196,7 +279,7 @@ export const useAppStore = create<AppState>()(
           if (!source) return get().activePlaylistId;
           const copy: Playlist = {
             id: newId(),
-            name: `${source.name} (copy)`,
+            name: t("common.copyOf", { name: source.name }),
             items: source.items.map((item) => ({ ...item, id: newId() })),
           };
           set((s) => {
@@ -325,41 +408,4 @@ export const useAppStore = create<AppState>()(
         },
       };
     },
-    {
-      name: "worshipfree.app",
-      version: 1,
-      partialize: (s) => ({
-        songs: s.songs,
-        playlists: s.playlists,
-        activePlaylistId: s.activePlaylistId,
-        themes: s.themes,
-        church: s.church,
-        slideLibrary: s.slideLibrary,
-        templates: s.templates,
-        songUsage: s.songUsage,
-        songLists: s.songLists,
-      }),
-      // Fill in fields added after data was first saved (e.g. church settings). Missing lists
-      // (library, templates, history) keep their defaults from `current`.
-      merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as Partial<AppState>;
-        return { ...current, ...saved, church: { ...DEFAULT_CHURCH, ...saved.church } };
-      },
-      // v0 stored a single `playlist` and no songs.
-      migrate: (persisted, version) => {
-        type Saved = Pick<AppState, "songs" | "playlists" | "activePlaylistId" | "themes" | "church">;
-        const old = persisted as { playlist?: Playlist } & Partial<Saved>;
-        if (version === 0 && old.playlist) {
-          return { songs: [], playlists: [old.playlist], activePlaylistId: old.playlist.id, themes: [], church: DEFAULT_CHURCH };
-        }
-        return {
-          songs: old.songs ?? [],
-          playlists: old.playlists ?? [first],
-          activePlaylistId: old.activePlaylistId ?? first.id,
-          themes: old.themes ?? [],
-          church: { ...DEFAULT_CHURCH, ...old.church },
-        };
-      },
-    },
-  ),
 );

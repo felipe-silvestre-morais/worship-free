@@ -15,6 +15,7 @@ import { SECTION_CHIP } from "../components/ui";
 import { defaultSequence, parseSequence } from "../lib/songText";
 import type { Section } from "../lib/types";
 import { moveInArray } from "./appStore";
+import { useT } from "../i18n/react";
 
 interface Props {
   sections: Section[];
@@ -30,7 +31,9 @@ interface Props {
  * Build the order sections are sung in: click a section to append it, drag chips to reorder,
  * ✕ to remove, or type "V1 C V2 C" directly (like EasySlides).
  */
-export function SequenceEditor({ sections, value, onChange, automatic, automaticLabel = "Automatic order" }: Props) {
+export function SequenceEditor({ sections, value, onChange, automatic, automaticLabel }: Props) {
+  const t = useT();
+  automaticLabel ??= t("sequence.automatic");
   const auto = automatic ?? defaultSequence(sections);
   const isAuto = value.length === 0;
   const shown = isAuto ? auto : value;
@@ -60,11 +63,11 @@ export function SequenceEditor({ sections, value, onChange, automatic, automatic
   return (
     <div className="space-y-2">
       <div className="flex h-7 items-center gap-2">
-        <span className="text-[13px] font-bold text-ink-2">Order</span>
-        <span className="text-xs text-ink-3">{isAuto ? automaticLabel : "Custom order"}</span>
+        <span className="text-[13px] font-bold text-ink-2">{t("sequence.order")}</span>
+        <span className="min-w-0 truncate text-xs text-ink-3">{isAuto ? automaticLabel : t("sequence.custom")}</span>
         {!isAuto && (
-          <button className="btn btn-ghost ml-auto !h-7 !px-2 !text-xs" onClick={() => onChange([])}>
-            <RotateCcw size={12} /> Use {automaticLabel.toLowerCase()}
+          <button className="btn btn-ghost ml-auto !h-7 shrink-0 !px-2 !text-xs" onClick={() => onChange([])} title={automaticLabel}>
+            <RotateCcw size={12} /> {t("sequence.reset")}
           </button>
         )}
       </div>
@@ -79,25 +82,26 @@ export function SequenceEditor({ sections, value, onChange, automatic, automatic
                   key={keys[i]}
                   sortKey={keys[i]}
                   label={id}
-                  title={section?.label ?? "Missing section"}
+                  title={section?.label ?? t("sequence.missing")}
+                  removeLabel={t("sequence.remove", { name: id })}
                   className={section ? SECTION_CHIP[section.type] : "border-danger bg-danger/10 text-danger"}
                   onRemove={() => onChange(shown.filter((_, j) => j !== i))}
                 />
               );
             })}
-            {shown.length === 0 && <span className="self-center text-sm text-ink-3">No sections yet.</span>}
+            {shown.length === 0 && <span className="self-center text-sm text-ink-3">{t("sequence.none")}</span>}
           </div>
         </SortableContext>
       </DndContext>
 
       {sections.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-0.5 text-xs text-ink-3">Add</span>
+          <span className="mr-0.5 text-xs text-ink-3">{t("common.add")}</span>
           {sections.map((s) => (
             <button
               key={s.id}
               className="inline-flex h-6 items-center gap-0.5 rounded border border-dashed border-line-strong px-1.5 text-xs text-ink-2 transition-colors hover:border-accent hover:text-accent-text"
-              title={`Add ${s.label ?? s.id}`}
+              title={t("sequence.add", { name: s.label ?? s.id })}
               onClick={() => onChange([...shown, s.id])}
             >
               <Plus size={11} strokeWidth={2.5} /> {s.id}
@@ -112,14 +116,10 @@ export function SequenceEditor({ sections, value, onChange, automatic, automatic
         onChange={(e) => setText(e.target.value)}
         onBlur={applyText}
         onKeyDown={(e) => e.key === "Enter" && applyText()}
-        placeholder="Type an order, e.g. V1 C V2 C B C"
-        aria-label="Sequence as text"
+        placeholder={t("sequence.placeholder")}
+        aria-label={t("sequence.asText")}
       />
-      {unknown.length > 0 && (
-        <p className="text-xs text-danger">
-          This song has no section called {unknown.join(", ")}. Use the codes shown on the chips above.
-        </p>
-      )}
+      {unknown.length > 0 && <p className="text-xs text-danger">{t("sequence.unknown", { names: unknown.join(", ") })}</p>}
     </div>
   );
 }
@@ -130,12 +130,14 @@ function Chip({
   title,
   className,
   onRemove,
+  removeLabel,
 }: {
   sortKey: string;
   label: string;
   title: string;
   className: string;
   onRemove: () => void;
+  removeLabel: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: sortKey });
   return (
@@ -152,7 +154,7 @@ function Chip({
         className="flex h-5 w-5 items-center justify-center rounded opacity-50 hover:bg-current/10 hover:opacity-100"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onRemove}
-        aria-label={`Remove ${label}`}
+        aria-label={removeLabel}
       >
         <X size={12} strokeWidth={2.5} />
       </button>

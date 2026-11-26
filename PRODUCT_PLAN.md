@@ -60,8 +60,8 @@ Small and medium churches often have no budget for presentation software, and no
 | 7 | Different backgrounds | Themes: solid color, gradient, image, looping video; per-playlist and per-song override | MVP |
 | 8 | Keyboard slideshow | Operator view + output window, shortcuts for slides and songs | MVP |
 | 9 | Other nice features | See §8 (roadmap) | v1.x |
-| 10 | Export / import database | Export and import of songs, playlists, themes | v1.0 |
-| 11 | Shareable app file | `.wfpack` file: double-click to import (see §7) | v1.0 |
+| 10 | Export / import database | Export and import of songs, playlists, themes | v1.0 ✅ |
+| 11 | Shareable app file | `.wfpack` file: double-click to import (see §7) | v1.0 ✅ |
 
 ---
 
@@ -443,7 +443,7 @@ worship-free/
 | Milestone | Deliverable | Done when |
 |---|---|---|
 | **M0 — Foundation** | Tauri + React app boots on Windows and macOS; CI builds both | Installer runs on both OSes |
-| **M1 — Library & songs** | Search, song editor with sections/sequence (done, stored in localStorage); SQLite still to do | Add a song, find it by search, preview slides |
+| **M1 — Library & songs** | Search, song editor with sections/sequence (done, stored in an IndexedDB database, one row per record; could move to SQLite behind `src/lib/db.ts`) | Add a song, find it by search, preview slides |
 | **M2 — Playlists** | Create/reorder playlists, add songs | Build a 6-item service and reopen it after restart |
 | **M3 — Presenting** | Output window on 2nd monitor, keyboard shortcuts, B/W/L toggles | Run a full service with keyboard only, no mouse |
 | **M4 — Look & feel** | Themes, backgrounds, church logo, auto-fit text | Logo and chosen background appear on every slide |

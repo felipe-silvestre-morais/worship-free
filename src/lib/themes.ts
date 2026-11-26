@@ -1,3 +1,4 @@
+import { t, tk, tMaybe, type MessageKey } from "../i18n/core";
 import type { ChurchProfile, FontKey, Playlist, PlaylistItem, Song, Theme } from "./types";
 
 export const FONT_STACKS: Record<FontKey, string> = {
@@ -7,12 +8,15 @@ export const FONT_STACKS: Record<FontKey, string> = {
   condensed: '"Arial Narrow", "Roboto Condensed", "Segoe UI", sans-serif',
 };
 
-export const FONT_NAMES: Record<FontKey, string> = {
-  sans: "Sans serif",
-  serif: "Serif",
-  rounded: "Rounded",
-  condensed: "Condensed",
+const FONT_KEYS: Record<FontKey, MessageKey> = {
+  sans: "font.sans",
+  serif: "font.serif",
+  rounded: "font.rounded",
+  condensed: "font.condensed",
 };
+export const FONTS = Object.keys(FONT_KEYS) as FontKey[];
+/** A font's name in the app's language. */
+export const fontName = (font: FontKey): string => tk(FONT_KEYS[font]);
 
 const base = (id: string, name: string, background: Partial<Theme["background"]>, text: Partial<Theme["text"]> = {}): Theme => ({
   id,
@@ -23,16 +27,40 @@ const base = (id: string, name: string, background: Partial<Theme["background"]>
   showLogo: true,
 });
 
-export const DEFAULT_THEME_ID = "builtin-midnight";
+export const DEFAULT_THEME_ID = "builtin-paper";
+/** The default before Paper (light) took its place. */
+export const OLD_DEFAULT_THEME_ID = "builtin-midnight";
+
+const light = (text: Partial<Theme["text"]> = {}): Partial<Theme["text"]> => ({ shadow: false, ...text });
 
 export const BUILTIN_THEMES: Theme[] = [
-  base(DEFAULT_THEME_ID, "Midnight", { type: "gradient", color: "#0f172a", color2: "#312e81", angle: 135 }),
+  // Light: easy to read in a bright room, and kind to tired eyes.
+  base(DEFAULT_THEME_ID, "Paper (light)", { type: "solid", color: "#f8f5ee" }, light({ color: "#1c1917", font: "serif" })),
+  base("builtin-linen", "Linen (light)", { type: "gradient", color: "#fbf7f0", color2: "#efe4d2", angle: 160 }, light({ color: "#3b2a1a" })),
+  base("builtin-sky", "Morning sky (light)", { type: "gradient", color: "#f3f8fd", color2: "#cfe3f5", angle: 180 }, light({ color: "#12324f" })),
+  base("builtin-sage", "Sage (light)", { type: "gradient", color: "#f4f7f1", color2: "#d9e5d3", angle: 150 }, light({ color: "#1f3324", font: "serif" })),
+  base("builtin-chalk", "Chalk (light)", { type: "solid", color: "#eef0f2" }, light({ color: "#22272e", font: "rounded" })),
+  base("builtin-blush", "Blush (light)", { type: "gradient", color: "#fdf6f4", color2: "#f3dcd6", angle: 135 }, light({ color: "#4a2028", font: "serif" })),
+  // Dark: lyrics stand out on a projector in a dim room.
+  base(OLD_DEFAULT_THEME_ID, "Midnight", { type: "gradient", color: "#0f172a", color2: "#312e81", angle: 135 }),
   base("builtin-black", "Plain black", { type: "solid", color: "#000000" }, { shadow: false }),
+  base("builtin-charcoal", "Charcoal", { type: "gradient", color: "#1f2326", color2: "#3a4046", angle: 160 }),
+  base("builtin-navy", "Navy and gold", { type: "solid", color: "#13233f" }, { color: "#f6e7c1", shadow: false, font: "serif" }),
+  base("builtin-royal", "Royal", { type: "gradient", color: "#1e0b36", color2: "#5b2a86", angle: 145 }, { font: "serif" }),
   base("builtin-sunrise", "Sunrise", { type: "gradient", color: "#7c2d12", color2: "#db2777", angle: 160 }),
+  base("builtin-ember", "Ember", { type: "gradient", color: "#2a0f08", color2: "#9a3412", angle: 200 }),
+  base("builtin-dusk", "Dusk", { type: "gradient", color: "#1b1d4a", color2: "#a0446b", angle: 170 }),
   base("builtin-forest", "Forest", { type: "gradient", color: "#052e16", color2: "#115e59", angle: 120 }),
+  base("builtin-olive", "Olive grove", { type: "gradient", color: "#23261a", color2: "#55603a", angle: 150 }, { color: "#f4f1e4", font: "serif" }),
   base("builtin-ocean", "Ocean", { type: "gradient", color: "#082f49", color2: "#0e7490", angle: 180 }, { font: "serif" }),
-  base("builtin-paper", "Paper (light)", { type: "solid", color: "#f8f5ee" }, { color: "#1c1917", shadow: false, font: "serif" }),
+  base("builtin-bold", "Bold capitals", { type: "solid", color: "#111111" }, { color: "#ffd84d", shadow: false, font: "condensed", uppercase: true }),
 ];
+
+/** A theme's name: built-in themes are named in the app's language, the church's own as typed. */
+export function themeName(theme: Theme): string {
+  if (!theme.builtIn) return theme.name;
+  return tMaybe(`theme.${theme.id.replace(/^builtin-/, "")}`) ?? theme.name;
+}
 
 export function allThemes(custom: Theme[]): Theme[] {
   return [...BUILTIN_THEMES, ...custom];
@@ -59,7 +87,7 @@ export function resolveThemeId(
 }
 
 /** A new editable theme based on an existing one. */
-export function copyTheme(source: Theme, id: string, name = `${source.name} (copy)`): Theme {
+export function copyTheme(source: Theme, id: string, name = t("common.copyOf", { name: themeName(source) })): Theme {
   return {
     ...source,
     id,

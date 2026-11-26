@@ -1,28 +1,39 @@
 import { useState } from "react";
 import { SlideView } from "../components/SlideView";
-import { Field, MediaPicker, Modal, Segmented, ThemeSelect } from "../components/ui";
+import { Field, MediaPicker, Modal, ThemeSelect } from "../components/ui";
 import { buildPlaylistSlides } from "../lib/slides";
 import { resolveThemeId } from "../lib/themes";
 import { DEFAULT_TEXT_LAYOUT, type CountdownConfig, type PlaylistItem, type TextSlideItem } from "../lib/types";
 import { activePlaylist, useAppStore, type NewItem } from "./appStore";
 import { AnnouncementsForm, newEntry } from "./AnnouncementsForm";
+import { ServiceStartForm, starterGroups } from "./ServiceStartForm";
+import { ContactForm, OfferingForm } from "./InfoForms";
 import { CanvasEditor } from "./CanvasEditor";
+import { CountdownFields } from "./CountdownFields";
 import { useSlideLook } from "./useSlideLook";
+import { t, tk, type MessageKey } from "../i18n/core";
+import { useT } from "../i18n/react";
 
 export type EditableKind = Exclude<PlaylistItem["kind"], "song" | "section" | "placeholder">;
 
-export const KIND_NAMES: Record<PlaylistItem["kind"], string> = {
-  song: "Song",
-  text: "Text",
-  scripture: "Scripture",
-  image: "Image",
-  video: "Video",
-  countdown: "Countdown",
-  announcements: "Announcements",
-  blank: "Blank",
-  section: "Section",
-  placeholder: "Empty slot",
+const KIND_KEYS: Record<PlaylistItem["kind"], MessageKey> = {
+  song: "kind.song",
+  text: "kind.text",
+  scripture: "kind.scripture",
+  image: "kind.image",
+  video: "kind.video",
+  countdown: "kind.countdown",
+  announcements: "kind.announcements",
+  servicestart: "kind.servicestart",
+  offering: "kind.offering",
+  contact: "kind.contact",
+  blank: "kind.blank",
+  section: "kind.section",
+  placeholder: "kind.placeholder",
 };
+
+/** "Scripture", "Countdown"…: the name of a kind of playlist item, in the app's language. */
+export const kindName = (kind: PlaylistItem["kind"]): string => tk(KIND_KEYS[kind]);
 
 const DEFAULT_COUNTDOWN: CountdownConfig = { mode: "duration", seconds: 300, until: "10:30", endText: "" };
 
@@ -37,9 +48,31 @@ export function newItem(kind: EditableKind): NewItem {
     case "video":
       return { kind, mediaId: "", fit: "contain", loop: false, muted: false };
     case "countdown":
-      return { kind, title: "Service starts in", countdown: { ...DEFAULT_COUNTDOWN } };
+      return { kind, title: t("start.titlePlaceholder"), countdown: { ...DEFAULT_COUNTDOWN } };
     case "announcements":
-      return { kind, heading: "This week", entries: [newEntry()], layout: "together", accent: "#e0a526" };
+      return { kind, heading: t("notices.headingPlaceholder"), entries: [newEntry()], layout: "together", accent: "#e0a526" };
+    case "servicestart":
+      return {
+        kind,
+        title: t("start.titlePlaceholder"),
+        countdown: { ...DEFAULT_COUNTDOWN, advance: true },
+        groups: starterGroups(),
+        seconds: 8,
+        accent: "#e0a526",
+      };
+    case "offering":
+      return {
+        kind,
+        title: t("offering.titlePlaceholder"),
+        message: t("offering.defaultMessage"),
+        reference: t("offering.defaultReference"),
+        details: "",
+        qr: "none",
+        qrLabel: t("offering.qrLabelPlaceholder"),
+        accent: "#e0a526",
+      };
+    case "contact":
+      return { kind, title: t("contact.titlePlaceholder"), message: "", channels: {}, showLogo: true, websiteQr: false, accent: "#e0a526" };
     case "blank":
       return { kind };
   }
@@ -87,6 +120,7 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
   const state = useAppStore();
   const playlist = activePlaylist(state);
   const look = useSlideLook();
+  const t = useT();
   const [draft, setDraft] = useState<NewItem & { id?: string }>(() => item ?? newItem(kind!));
   const update = (changes: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...changes }) as typeof draft);
 
@@ -97,6 +131,12 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
         ? !!draft.text.trim()
         : draft.kind === "announcements"
           ? draft.entries.some((e) => e.title.trim())
+          : draft.kind === "servicestart"
+          ? draft.groups.length > 0
+          : draft.kind === "offering"
+          ? !!(draft.title.trim() || draft.message.trim())
+          : draft.kind === "contact"
+          ? Object.values(draft.channels).some((v) => v?.trim())
           : draft.kind === "image" || draft.kind === "video"
           ? !!draft.mediaId
           : true;
@@ -121,8 +161,7 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
   const shown = Math.min(page, Math.max(previews.length - 1, 0));
   const preview = previews[shown];
   const { theme, logo } = look(preview);
-  const title =
-    draft.kind === "announcements" ? `${item ? "Edit" : "New"} announcements` : `${item ? "Edit" : "New"} ${KIND_NAMES[draft.kind].toLowerCase()} slide`;
+  const title = item ? t("editor.editTitle", { kind: kindName(draft.kind) }) : t("editor.newTitle", { kind: kindName(draft.kind) });
 
   return (
     <Modal
@@ -132,10 +171,10 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
       footer={
         <>
           <button className="btn" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </button>
           <button className="btn btn-primary" onClick={save} disabled={!valid}>
-            {saveLabel ?? (item ? "Save" : "Add to playlist")}
+            {saveLabel ?? (item ? t("common.save") : t("editor.addToPlaylist"))}
           </button>
         </>
       }
@@ -143,35 +182,36 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="space-y-4">
           {draft.kind === "announcements" && <AnnouncementsForm draft={draft} update={update} />}
+          {draft.kind === "servicestart" && <ServiceStartForm draft={draft} update={update} />}
+          {draft.kind === "offering" && <OfferingForm draft={draft} update={update} />}
+          {draft.kind === "contact" && <ContactForm draft={draft} update={update} />}
 
           {draft.kind === "scripture" && (
             <>
               <div className="grid grid-cols-[1fr_8rem] gap-2">
-                <Field label="Reference">
+                <Field label={t("scripture.reference")}>
                   <input
                     className="field"
                     value={draft.reference}
                     onChange={(e) => update({ reference: e.target.value })}
-                    placeholder="John 3:16-17"
+                    placeholder={t("scripture.referencePlaceholder")}
                     autoFocus
                   />
                 </Field>
-                <Field label="Version">
-                  <input className="field" value={draft.version ?? ""} onChange={(e) => update({ version: e.target.value })} placeholder="KJV" />
+                <Field label={t("scripture.version")}>
+                  <input className="field" value={draft.version ?? ""} onChange={(e) => update({ version: e.target.value })} placeholder={t("scripture.versionPlaceholder")} />
                 </Field>
               </div>
-              <Field label="Verse text (a blank line starts a new slide)">
+              <Field label={t("scripture.text")}>
                 <textarea className="field h-48" value={draft.text} onChange={(e) => update({ text: e.target.value })} />
               </Field>
-              <p className="text-xs text-ink-3">
-                Paste the passage from your Bible app. Long passages are split into several slides automatically.
-              </p>
+              <p className="text-xs text-ink-3">{t("scripture.hint")}</p>
             </>
           )}
 
           {(draft.kind === "image" || draft.kind === "video") && (
             <>
-              <Field label={draft.kind === "image" ? "Image" : "Video (MP4 / WebM work best)"}>
+              <Field label={draft.kind === "image" ? t("kind.image") : t("editor.videoLabel")}>
                 <MediaPicker
                   accept={draft.kind}
                   mediaId={draft.mediaId || undefined}
@@ -179,24 +219,24 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
                   onChange={(info) => update({ mediaId: info.id, name: info.name })}
                 />
               </Field>
-              <Field label="Fit">
+              <Field label={t("editor.fit")}>
                 <select className="field" value={draft.fit} onChange={(e) => update({ fit: e.target.value as "contain" | "cover" })}>
-                  <option value="contain">Show all of it (may leave black bars)</option>
-                  <option value="cover">Fill the screen (may crop the edges)</option>
+                  <option value="contain">{t("editor.fitContain")}</option>
+                  <option value="cover">{t("editor.fitCover")}</option>
                 </select>
               </Field>
               {draft.kind === "image" && (
-                <Field label="Caption (optional)">
+                <Field label={t("editor.caption")}>
                   <input className="field" value={draft.caption ?? ""} onChange={(e) => update({ caption: e.target.value })} />
                 </Field>
               )}
               {draft.kind === "video" && (
                 <div className="flex gap-5 text-sm text-ink">
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={draft.loop} onChange={(e) => update({ loop: e.target.checked })} /> Loop
+                    <input type="checkbox" checked={draft.loop} onChange={(e) => update({ loop: e.target.checked })} /> {t("editor.loop")}
                   </label>
                   <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={draft.muted} onChange={(e) => update({ muted: e.target.checked })} /> No sound
+                    <input type="checkbox" checked={draft.muted} onChange={(e) => update({ muted: e.target.checked })} /> {t("editor.muted")}
                   </label>
                 </div>
               )}
@@ -205,80 +245,30 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
 
           {draft.kind === "countdown" && (
             <>
-              <Field label="Title (optional)">
+              <Field label={t("editor.titleOptional")}>
                 <input className="field" value={draft.title ?? ""} onChange={(e) => update({ title: e.target.value })} autoFocus />
               </Field>
-              <div>
-                <span className="mb-1.5 block text-[13px] font-bold text-ink-2">Count down</span>
-                <Segmented
-                  ariaLabel="Count down"
-                  value={draft.countdown.mode}
-                  onChange={(mode) => update({ countdown: { ...draft.countdown, mode } })}
-                  options={[
-                    { value: "duration", label: "For some minutes", title: "Starts when the slide is shown" },
-                    { value: "until", label: "Until a time of day" },
-                  ]}
-                />
-              </div>
-              {draft.countdown.mode === "duration" ? (
-                <Field label="Minutes">
-                  <input
-                    className="field"
-                    type="number"
-                    min={0.5}
-                    max={180}
-                    step={0.5}
-                    value={draft.countdown.seconds / 60}
-                    onChange={(e) =>
-                      update({ countdown: { ...draft.countdown, seconds: Math.round(Number(e.target.value) * 60) || 0 } })
-                    }
-                  />
-                </Field>
-              ) : (
-                <Field label="Time">
-                  <input
-                    className="field"
-                    type="time"
-                    value={draft.countdown.until}
-                    onChange={(e) => update({ countdown: { ...draft.countdown, until: e.target.value } })}
-                  />
-                </Field>
-              )}
-              <Field label="Text when finished (optional, e.g. “Welcome!”)">
-                <input
-                  className="field"
-                  value={draft.countdown.endText ?? ""}
-                  onChange={(e) => update({ countdown: { ...draft.countdown, endText: e.target.value } })}
-                />
-              </Field>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  type="checkbox"
-                  checked={draft.countdown.advance !== false}
-                  onChange={(e) => update({ countdown: { ...draft.countdown, advance: e.target.checked } })}
-                />
-                Go to the next slide when it finishes (while presenting)
-              </label>
+              <CountdownFields value={draft.countdown} onChange={(countdown) => update({ countdown })} />
             </>
           )}
 
           {draft.kind === "blank" && (
-            <p className="text-sm text-ink-2">A blank slide shows only the background. Useful between songs or during prayer.</p>
+            <p className="text-sm text-ink-2">{t("editor.blankHelp")}</p>
           )}
 
-          <Field label="Theme for this slide">
+          <Field label={t("editor.slideTheme")}>
             <ThemeSelect
               themes={state.themes}
               value={draft.themeId}
               onChange={(themeId) => update({ themeId })}
-              inheritLabel="Same as the playlist"
+              inheritLabel={t("editor.samePlaylist")}
             />
           </Field>
         </div>
 
         <div className="md:sticky md:top-0 md:self-start">
           <div className="panel-title">
-            Preview {previews.length > 1 && <span className="font-normal text-ink-3">slide {shown + 1} of {previews.length}</span>}
+            {t("common.preview")} {previews.length > 1 && <span className="font-normal text-ink-3">{t("editor.slideOf", { n: shown + 1, total: previews.length })}</span>}
           </div>
           <div className="aspect-video overflow-hidden rounded-lg shadow-pop ring-1 ring-line">
             <SlideView slide={preview} theme={theme} logo={logo} />
@@ -290,7 +280,7 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
                   key={s.key}
                   onClick={() => setPage(i)}
                   className={`aspect-video overflow-hidden rounded-md transition ${i === shown ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : "ring-1 ring-line hover:ring-line-strong"}`}
-                  aria-label={`Show slide ${i + 1}`}
+                  aria-label={t("editor.showSlide", { n: i + 1 })}
                 >
                   <div className="pointer-events-none h-full w-full">
                     <SlideView slide={s} {...look(s)} />

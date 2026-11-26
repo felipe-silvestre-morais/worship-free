@@ -21,3 +21,9 @@ tokio = { version = "1", features = ["net", "sync"] }
 futures-util = "0.3"
 if-addrs = "0.13"
 rand = "0.9"
+# Save dialog for exported PDF and PowerPoint files (src/export.rs)
+tauri-plugin-dialog = "2"
+# Opens the donation page in the computer's web browser
+tauri-plugin-opener = "2"
+# A double-clicked .wfpack goes to the copy of the app already open (src/pack.rs)
+tauri-plugin-single-instance = "2"
