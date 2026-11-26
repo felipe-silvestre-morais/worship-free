@@ -1,5 +1,4 @@
 import {
-  Church,
   Heart,
   Keyboard,
   Maximize,
@@ -255,9 +254,7 @@ export function App() {
       )}
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-ink">
-            <Church size={18} strokeWidth={2.2} />
-          </span>
+          <img src="./icon-96.png" alt="" width={32} height={32} className="h-8 w-8 shrink-0" draggable={false} />
           <h1 className="font-serif text-[20px] font-semibold tracking-[-0.01em] text-ink">
             WorshipFree
           </h1>
