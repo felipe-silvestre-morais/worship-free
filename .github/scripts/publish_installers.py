@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 SITE = "felipe-silvestre-morais/worship-free-site"
 REPO = f"repos/{SITE}"
 LINKS_FILE = "links.js"
+STABLE_VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}")
 APP_CONFIG = Path(__file__).resolve().parents[2] / "src-tauri" / "tauri.conf.json"
 ASSETS = {
     "windows": ("WorshipFree-windows", ".exe", "WorshipFree-Windows-setup.exe"),
@@ -41,12 +42,18 @@ def github(endpoint, method="GET", payload=None, paginate=False):
 
 
 def release_tag(version, ref_type, ref_name):
-    if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
+    if not STABLE_VERSION.fullmatch(version):
         raise ValueError(f"Expected a stable app version such as 0.1.0. Found {version}.")
     tag = f"v{version}"
     if ref_type == "tag" and ref_name != tag:
         raise ValueError(f"Git tag {ref_name} must match the app version {tag}.")
     return tag
+
+
+def stable_tag_version(tag):
+    if tag.startswith("v") and STABLE_VERSION.fullmatch(tag[1:]):
+        return tuple(map(int, tag[1:].split(".")))
+    return None
 
 
 def stage_installers(artifacts, staging):
@@ -74,6 +81,16 @@ def completed_assets(release, tag, installers):
 
 def publish_release(tag, default_branch, installers):
     releases = github(f"{REPO}/releases?per_page=100", paginate=True)
+    current_version = stable_tag_version(tag)
+    latest_version = current_version
+    for item in releases:
+        if item["draft"] or item["prerelease"]:
+            continue
+        version = stable_tag_version(item["tag_name"])
+        if version is not None:
+            latest_version = max(latest_version, version)
+    update_website = latest_version == current_version
+
     release = next((item for item in releases if item["tag_name"] == tag), None)
     if release is None:
         release = github(f"{REPO}/releases", "POST", {
@@ -97,7 +114,10 @@ def publish_release(tag, default_branch, installers):
         ], check=True)
         endpoint = f"{REPO}/releases/{release['id']}"
         completed_assets(github(endpoint), tag, installers)
-        release = github(endpoint, "PATCH", {"draft": False})
+        release = github(endpoint, "PATCH", {
+            "draft": False,
+            "make_latest": "true" if update_website else "false",
+        })
     else:
         print(f"Reusing the published release for {tag}.")
 
@@ -112,7 +132,7 @@ def publish_release(tag, default_branch, installers):
         ], check=True)
         urls[key] = url
     print(f"Public release: {release['html_url']}")
-    return release["html_url"], urls
+    return release["html_url"], urls, update_website
 
 
 def update_links(source, urls):
@@ -196,8 +216,11 @@ def main():
             if site["visibility"] != "public":
                 raise ValueError(f"{SITE} must be public for visitors to download the installers.")
             base = site["default_branch"]
-            release_url, urls = publish_release(tag, base, installers)
-            open_website_pr(tag, base, release_url, urls)
+            release_url, urls, update_website = publish_release(tag, base, installers)
+            if update_website:
+                open_website_pr(tag, base, release_url, urls)
+            else:
+                print(f"Website PR skipped because a newer version than {tag} is already public.")
     except subprocess.CalledProcessError as error:
         raise SystemExit((error.stderr or str(error)).strip()) from error
     except ValueError as error:
