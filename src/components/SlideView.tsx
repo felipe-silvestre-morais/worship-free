@@ -7,6 +7,7 @@ import { AnnouncementsSlide, Fit, RichTextSlide, textStyle } from "./RichSlides"
 import { CanvasSlide } from "./CanvasSlide";
 import { ContactSlide, OfferingSlide } from "./InfoSlides";
 import { ServiceStartSlide } from "./ServiceStartSlide";
+import { SpotlightSlide } from "./SpotlightSlide";
 import { useMediaUrl } from "./useMediaUrl";
 import { useT } from "../i18n/react";
 
@@ -62,6 +63,8 @@ export function SlideView({ slide, screen = "normal", theme = BUILTIN_THEMES[0],
           <ContactSlide slide={slide!} theme={theme} logo={logo} />
         ) : kind === "servicestart" && slide!.carousel && slide!.countdown ? (
           <ServiceStartSlide slide={slide!} theme={theme} shownAt={shownAt} />
+        ) : kind === "spotlight" && slide!.spotlight ? (
+          <SpotlightSlide slide={slide!} theme={theme} shownAt={shownAt} />
         ) : kind === "announcements" && slide!.announcements ? (
           <AnnouncementsSlide slide={slide!} theme={theme} />
         ) : slide?.canvas ? (

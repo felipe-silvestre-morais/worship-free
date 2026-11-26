@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { announcementIcon } from "../components/announcementIcons";
 import { Field } from "../components/ui";
 import type { AnnouncementGroup, AnnouncementIcon, ServiceStartItem } from "../lib/types";
@@ -33,8 +33,9 @@ export function starterGroups(): AnnouncementGroup[] {
 }
 
 /** The form for the service start slide: countdown, timing, and the groups of notices. */
-export function ServiceStartForm({ draft, update }: { draft: Draft; update: (changes: Partial<Draft>) => void }) {
+export function ServiceStartForm({ draft, update, onFocus }: { draft: Draft; update: (changes: Partial<Draft>) => void; onFocus?: (id: string | null) => void }) {
   const [openId, setOpenId] = useState<string | null>(draft.groups[0]?.id ?? null);
+  useEffect(() => onFocus?.(openId), [openId]); // eslint-disable-line react-hooks/exhaustive-deps
   const setGroups = (groups: AnnouncementGroup[]) => update({ groups });
   const setGroup = (id: string, changes: Partial<AnnouncementGroup>) => setGroups(draft.groups.map((g) => (g.id === id ? { ...g, ...changes } : g)));
   const add = (name?: string, icon?: AnnouncementIcon) => {

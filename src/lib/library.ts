@@ -6,6 +6,35 @@ export interface SongFilter {
   tag: string;
 }
 
+/** "pt-BR" → "pt". Songs and the app both name languages this way. */
+export const languageBase = (code: string | undefined): string => (code || "en").toLowerCase().split(/[-_]/)[0];
+
+/** "auto": the songs in the app's language. "all": every song. Anything else: that exact language code. */
+export type LanguageFilter = string;
+
+/**
+ * Keep the songs in the language the person asked for ("auto" = the app's language, Portuguese from
+ * Brazil and from Portugal counting as one).
+ */
+export function filterByLanguage(songs: Song[], mode: LanguageFilter, appLanguage: string): { songs: Song[]; hidden: number } {
+  if (mode === "all") return { songs, hidden: 0 };
+  const keep =
+    mode === "auto"
+      ? songs.filter((s) => languageBase(s.language) === languageBase(appLanguage))
+      : songs.filter((s) => (s.language || "en").toLowerCase() === mode.toLowerCase());
+  return { songs: keep, hidden: songs.length - keep.length };
+}
+
+/** The languages songs are in, most songs first. */
+export function languagesIn(songs: Song[]): { code: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const s of songs) {
+    const code = s.language || "en";
+    counts.set(code, (counts.get(code) ?? 0) + 1);
+  }
+  return [...counts].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count || a.code.localeCompare(b.code));
+}
+
 /** First non-empty line of the first section, used for "search by first line". */
 export function firstLine(song: Song): string {
   return song.sections[0]?.lyrics.split("\n").find((l) => l.trim() !== "") ?? "";

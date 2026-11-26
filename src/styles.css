@@ -209,6 +209,25 @@ body {
   animation: wf-group-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+@keyframes wf-spot-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-6%) scale(0.97);
+    filter: blur(0.5cqh);
+  }
+}
+.wf-spot-in {
+  animation: wf-group-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.wf-spot-out {
+  animation: wf-spot-out 0.7s cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
 /* Service start reaching zero: the slide steps back and the end text takes its place. */
 @keyframes wf-finale-out {
   to {
@@ -264,6 +283,8 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .wf-group-in,
+  .wf-spot-in,
+  .wf-spot-out,
   .wf-finale-in,
   .wf-finale-line {
     animation: wf-fade-in 0.4s ease both;

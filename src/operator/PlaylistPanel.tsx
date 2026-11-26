@@ -27,6 +27,7 @@ import {
   GripVertical,
   HandCoins,
   Heading,
+  GalleryHorizontal,
   Hourglass,
   Image,
   LayoutDashboard,
@@ -72,7 +73,7 @@ interface Props {
   onTemplates: () => void;
 }
 
-const ADD_KINDS: EditableKind[] = ["text", "scripture", "announcements", "image", "video", "countdown", "servicestart", "offering", "contact"];
+const ADD_KINDS: EditableKind[] = ["text", "scripture", "announcements", "image", "video", "countdown", "servicestart", "spotlight", "offering", "contact"];
 
 const KIND_ICON: Record<PlaylistItem["kind"], LucideIcon> = {
   song: Music,
@@ -83,6 +84,7 @@ const KIND_ICON: Record<PlaylistItem["kind"], LucideIcon> = {
   countdown: Timer,
   announcements: Megaphone,
   servicestart: Hourglass,
+  spotlight: GalleryHorizontal,
   offering: HandCoins,
   contact: Contact,
   blank: Square,
@@ -701,6 +703,8 @@ export function describe(item: PlaylistItem, song: Song | undefined): string {
       return `${item.heading || t("kind.announcements")}, ${t("count.notice", { count: item.entries.length })}`;
     case "servicestart":
       return `${item.title || t("kind.servicestart")}, ${t("count.group", { count: item.groups.length })}`;
+    case "spotlight":
+      return `${item.title || t("kind.spotlight")}, ${t("count.block", { count: item.blocks.length })}`;
     case "offering":
       return item.title || t("kind.offering");
     case "contact":

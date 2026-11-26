@@ -932,5 +932,28 @@ export const en = {
   "library.collapse": "Hide the library",
   "library.expand": "Show the library",
 
+  "kind.spotlight": "Spotlight",
+  "slides.hintSpotlight": "Text and picture blocks that take turns",
+  "spotlight.titlePlaceholder": "e.g. Coming up",
+  "spotlight.seconds": { "one":"Each block stays on screen for {count} second", "other":"Each block stays on screen for {count} seconds" },
+  "spotlight.pictureSide": "Picture on the",
+  "spotlight.left": "Left",
+  "spotlight.right": "Right",
+  "spotlight.blocks": "Blocks, shown one after another",
+  "spotlight.newBlock": "New block",
+  "spotlight.noText": "No text yet",
+  "spotlight.text": "Text",
+  "spotlight.addBlock": "Add a block",
+  "spotlight.removeBlock": "Remove this block",
+  "count.block": { "one":"{count} block", "other":"{count} blocks" },
+
+  "library.language": "Language",
+  "library.langAuto": "Songs in {language}",
+  "library.langAll": "All languages",
+  "library.langHidden": { "one": "{count} song in another language hidden. Show all", "other": "{count} songs in other languages hidden. Show all" },
+  "song.language": "Language of the song",
+
+  "library.langNone": "No songs in {language} yet. Set a song's language when you create or edit it, or choose All languages to see every song.",
+
   // @@end
 } as const;

@@ -8,6 +8,7 @@ import { findTheme } from "../lib/themes";
 import { logoSettings } from "./useSlideLook";
 import { nextSectionHeader, parseSongText, sectionName, serializeSongText } from "../lib/songText";
 import { useT } from "../i18n/react";
+import { LANGUAGES, languageName } from "../i18n/core";
 import type { LicenseStatus, SectionType, Song } from "../lib/types";
 import { useAppStore } from "./appStore";
 import { SequenceEditor } from "./SequenceEditor";
@@ -33,6 +34,7 @@ export function SongEditor({ song, onClose }: Props) {
 
   const [title, setTitle] = useState(song?.title ?? "");
   const [author, setAuthor] = useState(song?.author ?? "");
+  const [language, setLanguage] = useState(song?.language ?? useAppStore.getState().language);
   const [copyright, setCopyright] = useState(song?.copyright ?? "");
   const [ccliNumber, setCcliNumber] = useState(song?.ccliNumber ?? "");
   const [license, setLicense] = useState<LicenseStatus>(song?.licenseStatus ?? "licensed");
@@ -58,7 +60,7 @@ export function SongEditor({ song, onClose }: Props) {
     copyright: copyright.trim() || undefined,
     ccliNumber: ccliNumber.trim() || undefined,
     licenseStatus: license,
-    language: song?.language ?? "en",
+    language,
     tags: tags
       .split(",")
       .map((tag) => tag.trim().toLowerCase())
@@ -157,6 +159,16 @@ export function SongEditor({ song, onClose }: Props) {
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("song.writtenBy")}>
                 <input className="field" value={author} onChange={(e) => setAuthor(e.target.value)} />
+              </Field>
+              <Field label={t("song.language")}>
+                <select className="field" value={language} onChange={(e) => setLanguage(e.target.value)}>
+                  {!LANGUAGES.some((l) => l.code === language) && <option value={language}>{languageName(language)}</option>}
+                  {LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
               </Field>
               <Field label={t("song.copyright")}>
                 <input className="field" value={copyright} onChange={(e) => setCopyright(e.target.value)} placeholder={t("song.copyrightPlaceholder")} />

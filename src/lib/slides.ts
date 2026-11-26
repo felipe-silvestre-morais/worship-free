@@ -254,6 +254,20 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
       }));
     }
 
+    case "spotlight": {
+      const blocks = item.blocks.filter((b) => b.title.trim() || b.text.trim() || b.imageId);
+      return [
+        {
+          key,
+          kind: "spotlight",
+          label: item.title || t("kind.spotlight"),
+          title: item.title || undefined,
+          lines: [],
+          spotlight: { blocks, seconds: Math.max(3, item.seconds || 8), accent: item.accent, imageSide: item.imageSide ?? "right" },
+        },
+      ];
+    }
+
     case "offering": {
       const { id: _id, kind: _kind, themeId: _theme, ...offering } = item;
       return [{ key, kind: "offering", label: item.title || t("kind.offering"), title: item.title || undefined, lines: [], offering }];

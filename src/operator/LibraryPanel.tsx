@@ -2,9 +2,9 @@ import { Check, ListPlus, Music, PanelLeftClose, Pencil, Plus, Search, Settings2
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmButton, EmptyState, Popup } from "../components/ui";
 import { daysSince, formatDate, songStats, sortSongs, sungAgo, type SongSort, type SongStats } from "../lib/history";
-import { formatList } from "../i18n/core";
+import { formatList, languageName } from "../i18n/core";
 import { useT } from "../i18n/react";
-import { allTags, firstLine, searchSongs } from "../lib/library";
+import { allTags, filterByLanguage, firstLine, languagesIn, searchSongs } from "../lib/library";
 import type { Song } from "../lib/types";
 import { useAppStore } from "./appStore";
 import type { ItemEditRequest } from "./ItemEditor";
@@ -74,6 +74,11 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
   const [tag, setTag] = useState("");
   const [listId, setListId] = useState("");
   const [sort, setSort] = useState<SongSort>("title");
+  const appLanguage = useAppStore((s) => s.language);
+  // The list starts on the app's language, and goes back to it whenever the language is changed in Settings.
+  const [langMode, setLangMode] = useState<string>("auto");
+  useEffect(() => setLangMode("auto"), [appLanguage]);
+  const chooseLang = setLangMode;
   const [justAdded, setJustAdded] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const t = useT();
@@ -85,10 +90,14 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
     return songs.filter((s) => ids.has(s.id));
   }, [songs, list]);
   const stats = useMemo(() => songStats(songUsage), [songUsage]);
-  const tags = useMemo(() => allTags(source), [source]);
+  const languages = useMemo(() => languagesIn(source), [source]);
+  // A language that no song has any more (a stale choice) falls back to "auto".
+  const mode = langMode === "auto" || langMode === "all" || languages.some((l) => l.code === langMode) ? langMode : "auto";
+  const { songs: inLanguage, hidden } = useMemo(() => filterByLanguage(source, mode, appLanguage), [source, mode, appLanguage]);
+  const tags = useMemo(() => allTags(inLanguage), [inLanguage]);
   const visible = useMemo(
-    () => sortSongs(searchSongs(source, { query, tag: tags.includes(tag) ? tag : "" }), sort, stats),
-    [source, query, tag, tags, sort, stats],
+    () => sortSongs(searchSongs(inLanguage, { query, tag: tags.includes(tag) ? tag : "" }), sort, stats),
+    [inLanguage, query, tag, tags, sort, stats],
   );
 
   // Draw the rows as the list scrolls, so a library of thousands of songs stays quick.
@@ -184,6 +193,32 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
       </div>
 
       {source.length > 0 && (
+        <div className="border-t border-line bg-surface-2/60 px-4 py-1.5 text-xs text-ink-3">
+          <label className="flex min-w-0 items-center gap-1.5">
+            <span className="shrink-0">{t("library.language")}</span>
+            <select
+              className="min-w-0 rounded border-none bg-transparent py-0.5 font-bold text-ink-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              value={mode}
+              onChange={(e) => chooseLang(e.target.value)}
+            >
+              <option value="auto">{t("library.langAuto", { language: languageName(appLanguage) })}</option>
+              <option value="all">{t("library.langAll")}</option>
+              {languages.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {languageName(l.code)} ({l.count})
+                </option>
+              ))}
+            </select>
+          </label>
+          {hidden > 0 && (
+            <button className="mt-0.5 block max-w-full truncate text-left text-accent-text hover:underline" onClick={() => chooseLang("all")}>
+              {t("library.langHidden", { count: hidden })}
+            </button>
+          )}
+        </div>
+      )}
+
+      {source.length > 0 && (
         <div className="flex items-center gap-2 border-y border-line bg-surface-2/60 px-4 py-1.5 text-xs text-ink-3">
           <label className="flex min-w-0 items-center gap-1.5">
             <span className="shrink-0">{t("library.sortBy")}</span>
@@ -264,7 +299,9 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
           </EmptyState>
         )}
         {source.length > 0 && visible.length === 0 && (
-          <li className="px-2 py-6 text-center text-sm text-ink-3">{t("library.noMatch", { query })}</li>
+          <li className="px-2 py-6 text-center text-sm text-ink-3">
+            {inLanguage.length === 0 && mode !== "all" ? t("library.langNone", { language: languageName(mode === "auto" ? appLanguage : mode) }) : t("library.noMatch", { query })}
+          </li>
         )}
       </ul>
     </>

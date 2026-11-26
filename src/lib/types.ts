@@ -56,6 +56,7 @@ export type SlideKind =
   | "countdown"
   | "announcements"
   | "servicestart"
+  | "spotlight"
   | "offering"
   | "contact"
   | "blank";
@@ -278,6 +279,10 @@ export interface ResolvedSlide {
   contact?: ContactContent;
   /** Service start slides: the groups to go round, and how long each is shown (the countdown is in `countdown`). */
   carousel?: { groups: AnnouncementGroup[]; seconds: number; accent: string };
+  /** Spotlight slides: the blocks to go round and how long each is shown. */
+  spotlight?: { blocks: SpotlightBlock[]; seconds: number; accent: string; imageSide: "left" | "right" };
+  /** Editor previews: show this group/block (by id) and hold it, instead of going round. */
+  focus?: string;
   /** Service start with no countdown: the slide after it that shows the end text. */
   finale?: boolean;
   /** Theme chosen for this slide (item → song → playlist → church default). */
@@ -404,6 +409,30 @@ export interface ServiceStartItem extends ItemBase {
   accent: string;
 }
 
+/** One block of a spotlight slide: a title, some text and, if wanted, a picture. */
+export interface SpotlightBlock {
+  id: string;
+  title: string;
+  text: string;
+  imageId?: string;
+  imageName?: string;
+}
+
+/**
+ * Text-and-picture blocks that take turns on one slide (each for `seconds`), the next one
+ * sliding in as the last slides out.
+ */
+export interface SpotlightItem extends ItemBase {
+  kind: "spotlight";
+  /** Small heading shown in the corner, e.g. "Coming up". */
+  title: string;
+  blocks: SpotlightBlock[];
+  seconds: number;
+  accent: string;
+  /** Which side the picture sits on. */
+  imageSide: "left" | "right";
+}
+
 export interface ScriptureItem extends ItemBase {
   kind: "scripture";
   /** e.g. "John 3:16-17" */
@@ -465,6 +494,7 @@ export type PlaylistItem =
   | CountdownItem
   | AnnouncementsItem
   | ServiceStartItem
+  | SpotlightItem
   | OfferingItem
   | ContactItem
   | BlankSlideItem

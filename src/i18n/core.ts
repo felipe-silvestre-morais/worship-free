@@ -54,6 +54,15 @@ export const LANGUAGES = [
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]["code"];
+
+/** A language's own name for a code like "pt-BR" (or just "pt"); the code itself if it is not one we know. */
+export function languageName(code: string): string {
+  const lower = code.toLowerCase();
+  const exact = LANGUAGES.find((l) => l.code.toLowerCase() === lower);
+  if (exact) return exact.name;
+  const base = lower.split(/[-_]/)[0];
+  return LANGUAGES.find((l) => l.code.toLowerCase().split("-")[0] === base)?.name ?? code;
+}
 export const DEFAULT_LANG: Lang = "en";
 
 // ---------------------------------------------------------------------------
@@ -105,7 +114,7 @@ export const isLang = (value: unknown): value is Lang => typeof value === "strin
  * Languages whose translation is finished. The others are listed in Settings as "Soon" and
  * can't be picked yet (their files still hold the English words).
  */
-const READY: ReadonlySet<Lang> = new Set<Lang>(["en", "de", "pt-BR", "es", "fr", "it"]);
+const READY: ReadonlySet<Lang> = new Set<Lang>(["en", "de", "pt-BR", "es", "fr", "it", "pt-PT", "nl", "pl", "ro", "ru", "uk"]);
 export const isReady = (lang: Lang): boolean => READY.has(lang);
 
 // ---------------------------------------------------------------------------

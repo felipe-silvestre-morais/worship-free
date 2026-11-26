@@ -7,6 +7,7 @@ import { DEFAULT_TEXT_LAYOUT, type CountdownConfig, type PlaylistItem, type Text
 import { activePlaylist, useAppStore, type NewItem } from "./appStore";
 import { AnnouncementsForm, newEntry } from "./AnnouncementsForm";
 import { ServiceStartForm, starterGroups } from "./ServiceStartForm";
+import { newBlock, SpotlightForm } from "./SpotlightForm";
 import { ContactForm, OfferingForm } from "./InfoForms";
 import { CanvasEditor } from "./CanvasEditor";
 import { CountdownFields } from "./CountdownFields";
@@ -25,6 +26,7 @@ const KIND_KEYS: Record<PlaylistItem["kind"], MessageKey> = {
   countdown: "kind.countdown",
   announcements: "kind.announcements",
   servicestart: "kind.servicestart",
+  spotlight: "kind.spotlight",
   offering: "kind.offering",
   contact: "kind.contact",
   blank: "kind.blank",
@@ -60,6 +62,8 @@ export function newItem(kind: EditableKind): NewItem {
         seconds: 8,
         accent: "#e0a526",
       };
+    case "spotlight":
+      return { kind, title: "", blocks: [newBlock()], seconds: 8, accent: "#e0a526", imageSide: "right" };
     case "offering":
       return {
         kind,
@@ -133,6 +137,8 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
           ? draft.entries.some((e) => e.title.trim())
           : draft.kind === "servicestart"
           ? draft.groups.length > 0
+          : draft.kind === "spotlight"
+          ? draft.blocks.some((b) => b.title.trim() || b.text.trim() || b.imageId)
           : draft.kind === "offering"
           ? !!(draft.title.trim() || draft.message.trim())
           : draft.kind === "contact"
@@ -158,8 +164,10 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
     themeIdFor: (i) => resolveThemeId({ item: i, playlist, church: state.church }, state.themes),
   }).slides;
   const [page, setPage] = useState(0);
+  // The group or block open in the form is the one the preview holds on.
+  const [focus, setFocus] = useState<string | null>(null);
   const shown = Math.min(page, Math.max(previews.length - 1, 0));
-  const preview = previews[shown];
+  const preview = previews[shown] && focus ? { ...previews[shown], focus } : previews[shown];
   const { theme, logo } = look(preview);
   const title = item ? t("editor.editTitle", { kind: kindName(draft.kind) }) : t("editor.newTitle", { kind: kindName(draft.kind) });
 
@@ -182,7 +190,8 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="space-y-4">
           {draft.kind === "announcements" && <AnnouncementsForm draft={draft} update={update} />}
-          {draft.kind === "servicestart" && <ServiceStartForm draft={draft} update={update} />}
+          {draft.kind === "servicestart" && <ServiceStartForm draft={draft} update={update} onFocus={setFocus} />}
+          {draft.kind === "spotlight" && <SpotlightForm draft={draft} update={update} onFocus={setFocus} />}
           {draft.kind === "offering" && <OfferingForm draft={draft} update={update} />}
           {draft.kind === "contact" && <ContactForm draft={draft} update={update} />}
 

@@ -30,8 +30,9 @@ export function ServiceStartSlide({ slide, theme, shownAt }: { slide: ResolvedSl
   const clock = formatClock(left);
   const period = seconds * 1000;
   const elapsed = Math.max(0, now - shownAt);
-  const round = Math.floor(elapsed / period);
-  const index = groups.length > 0 ? round % groups.length : -1;
+  const pinned = groups.findIndex((g) => g.id === slide.focus);
+  const round = pinned >= 0 ? 0 : Math.floor(elapsed / period);
+  const index = pinned >= 0 ? pinned : groups.length > 0 ? round % groups.length : -1;
   const group = groups[index];
   const style: CSSProperties = { ...textStyle(theme), textAlign: "left" };
   const soft = (pct: number) => `color-mix(in srgb, ${theme.text.color} ${pct}%, transparent)`;
@@ -111,7 +112,7 @@ export function ServiceStartSlide({ slide, theme, shownAt }: { slide: ResolvedSl
       </div>
 
       {/* What comes next, and how long until it does */}
-      {groups.length > 1 && (
+      {groups.length > 1 && pinned < 0 && (
         <div className="shrink-0 pt-[2cqh]">
           <div className="flex gap-[3cqh] overflow-hidden whitespace-nowrap" style={{ fontSize: "2.7cqh" }}>
             {groups.map((g, i) => (

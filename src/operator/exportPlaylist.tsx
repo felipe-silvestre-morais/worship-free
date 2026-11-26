@@ -55,6 +55,7 @@ export function slideText(slide: ResolvedSlide): string {
   if (slide.announcements) parts.push(...slide.announcements.entries.map(notice));
   if (slide.carousel)
     for (const g of slide.carousel.groups) parts.push([g.name, ...g.entries.filter((e) => e.title.trim()).map(notice)].join("\n"));
+  if (slide.spotlight) for (const b of slide.spotlight.blocks) parts.push([b.title, b.text].filter(Boolean).join("\n"));
   if (slide.offering) {
     const o = slide.offering;
     parts.push(...[o.message, o.reference, o.details, o.qr === "link" ? o.link : undefined].filter((p): p is string => !!p));

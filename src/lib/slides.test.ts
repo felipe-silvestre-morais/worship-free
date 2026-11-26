@@ -204,6 +204,25 @@ describe("text, scripture and announcement slides", () => {
     expect(many.map((s) => s.announcements?.entries.length)).toEqual([12, 1]);
   });
 
+  it("makes one spotlight slide from the blocks that have something in them", () => {
+    const block = (id: string, title = "", text = "", imageId?: string) => ({ id, title, text, imageId });
+    const item = {
+      kind: "spotlight" as const,
+      id: "sp",
+      title: "Coming up",
+      blocks: [block("a", "Picnic", "Saturday"), block("b"), block("c", "", "", "img1")],
+      seconds: 1,
+      accent: "#f00",
+      imageSide: "left" as const,
+    };
+    const { slides } = buildPlaylistSlides({ id: "p", name: "", items: [item] }, []);
+    expect(slides).toHaveLength(1);
+    expect(slides[0].kind).toBe("spotlight");
+    expect(slides[0].spotlight?.blocks.map((b) => b.id)).toEqual(["a", "c"]);
+    expect(slides[0].spotlight?.seconds).toBe(3);
+    expect(slides[0].spotlight?.imageSide).toBe("left");
+  });
+
   it("makes one service start slide with its countdown and groups", () => {
     const group = (name: string, title = "") => ({ id: name, name, icon: "bell" as const, entries: [{ id: `${name}-e`, icon: "bell" as const, title }] });
     const item = {

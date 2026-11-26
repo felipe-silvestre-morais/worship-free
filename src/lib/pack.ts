@@ -265,6 +265,7 @@ const ITEM_KINDS = new Set([
   "countdown",
   "announcements",
   "servicestart",
+  "spotlight",
   "offering",
   "contact",
   "blank",
