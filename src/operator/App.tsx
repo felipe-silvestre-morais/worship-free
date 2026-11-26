@@ -1,6 +1,7 @@
 import {
   CircleHelp,
   Heart,
+  PanelLeftOpen,
   Keyboard,
   Maximize,
   Monitor,
@@ -81,6 +82,22 @@ export function App() {
   const themes = useAppStore((s) => s.themes);
   const church = useAppStore((s) => s.church);
   const [presenting, setPresenting] = useState(false);
+  // The library column can be folded away once the service is built.
+  const [libraryOpen, setLibraryOpen] = useState(() => {
+    try {
+      return localStorage.getItem("worshipfree.library-open") !== "no";
+    } catch {
+      return true;
+    }
+  });
+  const showLibrary = (open: boolean) => {
+    setLibraryOpen(open);
+    try {
+      localStorage.setItem("worshipfree.library-open", open ? "yes" : "no");
+    } catch {
+      // Not remembered, that's all.
+    }
+  };
   /** Presenting full screen on this monitor instead of (or as well as) a projector window. */
   const [fullscreen, setFullscreen] = useState(false);
   const live = presenting || fullscreen;
@@ -369,11 +386,26 @@ export function App() {
         </div>
       </header>
 
-      <main className="grid min-h-0 flex-1 grid-cols-[minmax(240px,0.9fr)_minmax(340px,1.15fr)_minmax(380px,1.35fr)]">
-        <LibraryPanel
-          onEdit={(song) => setDialog({ type: "song", song })}
-          onEditItem={(request) => setDialog({ type: "item", request })}
-        />
+      <main
+        className={`grid min-h-0 flex-1 ${
+          libraryOpen
+            ? "grid-cols-[minmax(240px,0.9fr)_minmax(340px,1.15fr)_minmax(380px,1.35fr)]"
+            : "grid-cols-[44px_minmax(340px,1.15fr)_minmax(380px,1.35fr)]"
+        }`}
+      >
+        {libraryOpen ? (
+          <LibraryPanel
+            onEdit={(song) => setDialog({ type: "song", song })}
+            onEditItem={(request) => setDialog({ type: "item", request })}
+            onCollapse={() => showLibrary(false)}
+          />
+        ) : (
+          <div className="flex flex-col items-center border-r border-line bg-surface pt-3">
+            <button className="btn btn-ghost btn-icon" onClick={() => showLibrary(true)} title={t("library.expand")} aria-label={t("library.expand")}>
+              <PanelLeftOpen size={18} />
+            </button>
+          </div>
+        )}
         <PlaylistPanel
           songById={songById}
           onShowItem={showItem}

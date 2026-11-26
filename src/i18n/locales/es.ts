@@ -922,4 +922,6 @@ export const es: Messages = {
   "guide.backupText": "En Ajustes → Copia de seguridad y compartir, guarda una copia de todo, restáurala en otro equipo o comparte canciones y servicios con otra iglesia.",
   "guide.tip": "Consejo: el botón Atajos muestra todas las teclas que puedes usar al presentar.",
   "playlist.addUnderSection": "Añadir una diapositiva bajo esta sección",
+  "library.collapse": "Ocultar la biblioteca",
+  "library.expand": "Mostrar la biblioteca",
 };

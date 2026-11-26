@@ -1,103 +1,56 @@
 # WorshipFree
 
-A free, simple, offline worship-presentation app for Windows and macOS. See [PRODUCT_PLAN.md](PRODUCT_PLAN.md) for the full plan.
+**A free, simple worship presentation app for Windows and macOS.** Show song lyrics, scripture, announcements, pictures and videos on your projector. It works offline, and your church's library stays on your own computer.
 
-**Status:** early development. Working now:
+It is built for the volunteer who runs the slides on Sunday morning and has never been trained to use it.
 
-- **Song library:** search by title, first line, lyrics or CCLI number; filter by tag. The app ships with no songs; you add your own under your CCLI licence.
-- **Song lists:** named lists such as Christmas or Communion. Show all songs or one list.
-- **Song history:** a song counts as sung when it is shown while presenting. The library has a "last sung" column, and can sort by longest since sung, recently sung or most sung, to help rotate songs.
-- **Slides library:** make a slide once (welcome, offering, notices) and add a copy to any service. Any slide in a playlist can be saved to the library.
-- **Service templates:** the usual order of a service, with section headings and empty slots for songs, readings and slides. A default "Sunday service" template is included. Start a playlist from a template, then fill the slots; the + on a song fills the first empty song slot. A playlist can be saved as a template, with its songs and readings turned into slots.
-- **Song editor:** title, author, copyright, CCLI song number, licence, tags. Lyrics with section headers such as `[Verse 1]`, `[Chorus]`, `[Pre-chorus]` and `[Bridge]`, plus a live slide preview.
-- **Sequence:** the order the sections are sung (e.g. `V1 C V2 C B C`). It is worked out automatically, or you can set it by clicking, dragging chips or typing. Each playlist can override the order for one service.
-- **Playlists:** create, rename, duplicate and delete them, reorder items by drag and drop, and add custom slides or blank slides.
-- **Other slides:** custom slides made on a canvas (add text boxes, pictures, boxes, circles and icons; drag, resize, snap to guides, layer, undo; start from a layout; drop or paste pictures), scripture (paste the passage; long passages split automatically), announcements (notices with icons, date, place, details and pictures; up to 12 per slide as a list or in 2, 3 or 4 columns, or one per slide), image, video, countdown (for N minutes or until a time; moves to the next slide when it finishes) and blank.
-- **Service start slide:** for before the service. A countdown stays in the corner while groups of notices (Prayer, Bible study, Men's ministry, Ladies, Children…) take turns on screen, a few seconds each. When the countdown finishes it can move to the next slide by itself.
-- **Offering slide:** an encouragement or Bible verse, other ways to give (bank details, where the baskets are), and an optional QR code made from your online giving link or taken from a picture you already have.
-- **Backup and sharing (`.wfpack` files):** Settings → Backup & sharing. *Back up everything* saves songs, playlists, themes, saved slides, templates, song lists, history, church settings and the pictures and videos they use in one file. *Share* picks playlists (their songs, themes and pictures come along), all songs, themes, slides, templates or the church settings. Opening a pack (or double-clicking it in the desktop app) shows what is new and what is already here before anything changes. Songs are matched by id, CCLI number, title or words, so the same song typed in on two computers isn't duplicated; exact copies are skipped, and one choice covers every one that differs: *Keep both* or *Replace mine*. A progress bar covers the app while a pack opens and imports. The last import can be undone.
-- **Song packages:** Settings → Backup & sharing → *Make a song package* saves just songs (all of them, one song list, or the songs with a tag) to share with another church, without your themes or history. When it is installed, songs already there with the same title or CCLI number are skipped if they are exactly the same, and one choice (*Keep both* or *Replace mine*) covers the ones that differ; a song list that is already there gains the package's new songs. Matching uses lookup tables, so 10,000 songs install in well under a second, and the song list draws rows as you scroll.
-- **Donate:** the heart button at the top (and Settings → Donate) explains that WorshipFree was made by Felipe Silvestre and that gifts go to Calvary Church, Gorey, Co. Wexford, Ireland. Set the giving link in `DONATE_URL` in `src/operator/Donate.tsx`.
-- **Contact slide:** the church logo with the website, email, phone, WhatsApp, address, Instagram, Facebook, YouTube and TikTok (only the ones you fill in), and an optional QR code for the website.
-- **Export:** save a playlist as a PDF (one slide per page) or a PowerPoint file, which also opens in Google Slides and Keynote. Each slide is a picture of what the projector shows; in PowerPoint the words are in the speaker notes.
-- **Church profile:** name, logo with position, size and opacity, CCLI licence number (added to song credits), and default theme.
-- **Themes:** solid colour, gradient, image or looping-video background, with font, colour, size, shadow and logo options. A theme can be set per playlist, per song and per playlist item. There are 18 built-in themes, light and dark; Paper (light) is the default. Duplicate one to customise it.
-- **Presenting:**
-  - A "now showing" view and a "next" preview, with Black, White, Logo and Freeze buttons.
-  - Keyboard: 1–9 jumps to a verse, C to the next chorus, F freezes the projector. Press `?` for the full list.
-  - The projector window stays in sync, and keys or a clicker work there too. In a browser, double-click the projector window to go fullscreen.
-  - **Phone remote:** open Phone remote, turn it on and scan the QR code with a phone on the same Wi-Fi. The phone gets Back/Next, previous/next song, Black, Logo, Freeze and the service order. The phone must also enter a PIN (1111 to start with; change it in Settings > Phone remote, which disconnects phones until they enter the new one). After five wrong PINs, phones must wait 30 seconds. The link has a secret key; make a new link to disconnect phones. It works in the desktop app (a small server built into the app, port 7420, only while the remote is on) and in the browser with `npm run dev` / `npm run preview` (the dev server listens on the local network). The first time, the firewall may ask to allow WorshipFree (or Node.js) on private networks. In the browser version, with more than one WorshipFree window open, phones control the one used last.
+## What you can do
 
-Songs, playlists, themes and everything else are saved in an IndexedDB database (`src/lib/db.ts`), one row per song, playlist or theme, so only what changes is written and there is no 5 MB limit. Images and videos are in IndexedDB too. Data from older versions, which used local storage, is moved into the database the first time the new version opens (the old copy is kept as `worshipfree.app.before-database`). Each computer has its own library; move or share it with `.wfpack` files.
+- **Songs:** a searchable library (by title, first line, lyrics or CCLI number) with song lists, tags and "last sung" history. **1,036 public-domain hymns are installed the first time you open the app**, so you can start straight away. Add your own songs under your CCLI licence.
+- **Services:** build a playlist by adding songs and slides, then drag to reorder. Use section headings, and the **+** on a heading to add a slide right under it. The eye button hides an item without deleting it. Save the usual order of service as a template.
+- **Slides:** custom slides (text, pictures, shapes, icons, your church logo and a background colour), scripture (with an optional title), announcements, offering with QR code, contact, image, video, countdown, a "service starts soon" slide, and blank.
+- **Look:** 18 built-in themes, light and dark, with colour, gradient, picture or video backgrounds. Set a theme for the whole service, one song or one slide. Add your church logo.
+- **Presenting:** a projector window plus an operator view with "now showing" and "next". Use black, white, logo and freeze screens, keyboard shortcuts or a presentation clicker. Control the slides from your phone over Wi-Fi with the **Phone remote**.
+- **Backup and sharing:** save everything in one `.wfpack` file, or share songs and services with another church. Opening a pack shows what is new before anything changes, and the last import can be undone.
+- **Export:** save a service as a PDF or PowerPoint file.
+- **Languages:** English, German, Spanish, French, Italian and Portuguese (Brazil), with more coming.
 
-## Stack
+New to the app? Click **Guide** at the top for a short tour.
 
-Tauri 2 (Rust) · React 19 · TypeScript · Vite · Tailwind CSS 4 · Zustand · Vitest
+## Install
 
-## Landing page
+Download the installer for your computer from the [WorshipFree website](https://felipe-silvestre-morais.github.io/worship-free-site/).
 
-The [Worship Free landing page](docs/index.html) is a static site. Open `docs/index.html` to preview it. For [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site), set **Settings → Pages → Deploy from a branch** to `main` and `/docs`.
+The app isn't signed with a paid certificate yet, so your computer may warn you the first time:
 
-Set the final Windows, macOS and donation URLs in [`docs/links.js`](docs/links.js). The buttons lead visitors to a coming-soon message until their links are set.
+- **Windows:** click **More info → Run anyway**.
+- **macOS:** open the app once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
-## Run it
+## Your data
 
-### In a browser (no Rust needed)
+Everything is saved on your computer and kept when you update the app. Each computer has its own library. Move or share it with `.wfpack` files in **Settings → Backup & sharing**. Make a backup now and then.
 
-```powershell
-npm install
-npm run dev
-```
+## Keyboard shortcuts
 
-Open <http://localhost:1420>. Press **Present (F5)** to open the output window as a popup, or **This screen** to present full screen on the monitor you are using (Esc stops).
-
-### As a desktop app
-
-You also need:
-
-- **Rust** (<https://rustup.rs>)
-- **Windows:** Visual Studio Build Tools 2022 with the "Desktop development with C++" workload (WebView2 is already part of Windows 11)
-- **macOS:** Xcode Command Line Tools (`xcode-select --install`)
-
-```powershell
-npm run tauri:dev      # run the desktop app
-npm run tauri:build    # build an installer
-```
-
-### Other commands
-
-```powershell
-npm test               # unit tests
-npm run typecheck
-npm run build          # type-check and build the frontend
-```
-
-## Keyboard shortcuts (operator window)
+Press `?` in the app for the full list.
 
 | Key | Action |
 |---|---|
 | `→` `Space` `PageDown` | Next slide |
 | `←` `Backspace` `PageUp` | Previous slide |
-| `↓` `N` | Next song |
-| `↑` `P` | Previous song (first press: back to start of this song) |
-| `Home` | Start of current song |
+| `↓` `N` / `↑` `P` | Next / previous song |
+| `1`–`9`, `C` | Jump to a verse / the chorus |
 | `B` / `W` / `L` | Black / white / logo screen |
+| `F` | Freeze the projector |
 | `F5` / `Esc` | Start / stop presenting |
 
-## Layout
+## Phone remote
 
-```
-src/
-  lib/          types, slide building, presenter state, window bridge  (unit-tested)
-  components/   SlideView (shared by preview and output window)
-  operator/     operator window (index.html): library, playlist, song editor, sequence editor
-  output/       projector window (output.html)
-src-tauri/      Rust shell: config, capabilities, icons
-```
+Open **Phone remote**, turn it on and scan the QR code with a phone on the same Wi-Fi. The phone gets Back/Next, song skipping, Black, Logo, Freeze and the service order. Phones need a PIN (1111 to start with; change it in Settings). The first time, your firewall may ask you to allow WorshipFree on private networks.
 
 ## Song text format
 
-The editor uses plain text with a section header above each part. A blank line inside a part starts a new slide.
+Songs are plain text with a header above each part. A blank line inside a part starts a new slide.
 
 ```
 [Verse 1]
@@ -108,6 +61,45 @@ Second line
 ...
 ```
 
-Recognised headers: Verse, Chorus, Pre-chorus, Bridge, Refrain, Intro, Interlude, Ending/Outro and Tag, with or without a number. Any other name becomes an "other" section. Short forms such as `[V1]` and `[C]` also work.
+Headers: Verse, Chorus, Pre-chorus, Bridge, Refrain, Intro, Interlude, Ending/Outro and Tag, with or without a number. Short forms such as `[V1]` and `[C]` work too.
 
-The app icon in `src-tauri/icons/` is a generated placeholder.
+## For developers
+
+**Stack:** Tauri 2 (Rust) · React 19 · TypeScript · Vite · Tailwind CSS 4 · Zustand · Vitest
+
+**In a browser (no Rust needed):**
+
+```powershell
+npm install
+npm run dev
+```
+
+Open <http://localhost:1420>.
+
+**As a desktop app:** also install [Rust](https://rustup.rs). On Windows add Visual Studio Build Tools 2022 with the "Desktop development with C++" workload. On macOS run `xcode-select --install`.
+
+```powershell
+npm run tauri:dev      # run the desktop app
+npm run tauri:build    # build an installer
+npm test               # unit tests
+npm run typecheck
+```
+
+**Layout:**
+
+```
+src/
+  lib/          types, slide building, presenter state, database  (unit-tested)
+  components/   SlideView, shared by the preview and the projector window
+  operator/     the main window: library, playlist, editors, settings
+  output/       the projector window
+  i18n/         translations
+src-tauri/      Rust shell: config, capabilities, icons
+public/packs/   the bundled hymn package
+```
+
+**Good to know:**
+- Data is stored in IndexedDB (`src/lib/db.ts`). When saved data changes shape, bump `DATA_VERSION` in `src/operator/appStore.ts` and add a migration. Never change the app identifier in `src-tauri/tauri.conf.json`, or installed copies lose their data.
+- The giving link is `DONATE_URL` in `src/operator/Donate.tsx`.
+- Releasing installers is described in [.github/RELEASING.md](.github/RELEASING.md). The landing page lives in the [website repository](https://github.com/felipe-silvestre-morais/worship-free-site); `docs/` holds a local reference copy.
+- The full product plan is in [PRODUCT_PLAN.md](PRODUCT_PLAN.md).

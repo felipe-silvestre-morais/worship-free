@@ -922,4 +922,6 @@ export const de: Messages = {
   "guide.backupText": "Unter Einstellungen → Sicherung & Teilen sichern Sie alles, stellen es auf einem anderen Computer wieder her oder teilen Lieder und Gottesdienste mit einer anderen Gemeinde.",
   "guide.tip": "Tipp: Die Schaltfläche „Tastenkürzel“ listet alle Tasten auf, die Sie beim Präsentieren nutzen können.",
   "playlist.addUnderSection": "Folie unter diesem Abschnitt hinzufügen",
+  "library.collapse": "Bibliothek ausblenden",
+  "library.expand": "Bibliothek anzeigen",
 };

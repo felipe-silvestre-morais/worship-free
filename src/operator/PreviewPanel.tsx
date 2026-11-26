@@ -89,17 +89,17 @@ export function PreviewPanel() {
           </div>
 
           <div className="flex flex-col gap-2 pt-[22px]">
-            <div className="grid grid-cols-2 gap-2">
-              <button className="btn-stage" onClick={() => p().prevSlide()} disabled={index === 0} title={t("stage.backTitle")}>
-                <ChevronLeft size={17} /> {t("stage.back")}
+            <div className="grid min-h-14 flex-1 grid-cols-2 gap-2">
+              <button className="btn-stage !h-auto text-base" onClick={() => p().prevSlide()} disabled={index === 0} title={t("stage.backTitle")}>
+                <ChevronLeft size={20} /> {t("stage.back")}
               </button>
               <button
-                className="btn-stage !border-accent !bg-accent font-bold !text-accent-ink hover:!bg-accent-hover"
+                className="btn-stage !h-auto text-base !border-accent !bg-accent font-bold !text-accent-ink hover:!bg-accent-hover"
                 onClick={() => p().nextSlide()}
                 disabled={index >= slides.length - 1}
                 title={t("stage.nextTitle")}
               >
-                {t("stage.next")} <ChevronRight size={17} />
+                {t("stage.next")} <ChevronRight size={20} />
               </button>
             </div>
             <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t("stage.screen")}>

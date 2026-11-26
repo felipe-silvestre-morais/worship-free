@@ -922,4 +922,6 @@ export const ptBR: Messages = {
   "guide.backupText": "Em Configurações → Backup e compartilhamento, salve um backup de tudo, restaure em outro computador ou compartilhe músicas e cultos com outra igreja.",
   "guide.tip": "Dica: o botão Atalhos lista todas as teclas que você pode usar ao apresentar.",
   "playlist.addUnderSection": "Adicionar um slide abaixo desta seção",
+  "library.collapse": "Ocultar a biblioteca",
+  "library.expand": "Mostrar a biblioteca",
 };

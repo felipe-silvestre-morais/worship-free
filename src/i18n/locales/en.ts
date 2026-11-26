@@ -929,5 +929,8 @@ export const en = {
 
   "playlist.addUnderSection": "Add a slide under this section",
 
+  "library.collapse": "Hide the library",
+  "library.expand": "Show the library",
+
   // @@end
 } as const;

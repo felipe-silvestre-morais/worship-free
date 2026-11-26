@@ -922,4 +922,6 @@ export const it: Messages = {
   "guide.backupText": "In Impostazioni → Backup e condivisione, salva un backup di tutto, ripristinalo su un altro computer o condividi canti e culti con un'altra chiesa.",
   "guide.tip": "Suggerimento: il pulsante Scorciatoie elenca tutti i tasti utilizzabili durante la presentazione.",
   "playlist.addUnderSection": "Aggiungi una diapositiva sotto questa sezione",
+  "library.collapse": "Nascondi la libreria",
+  "library.expand": "Mostra la libreria",
 };

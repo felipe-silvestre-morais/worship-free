@@ -922,4 +922,6 @@ export const fr: Messages = {
   "guide.backupText": "Dans Réglages → Sauvegarde et partage, enregistrez une sauvegarde de tout, restaurez-la sur un autre ordinateur ou partagez des chants et des cultes avec une autre église.",
   "guide.tip": "Astuce : le bouton Raccourcis liste toutes les touches utilisables pendant la présentation.",
   "playlist.addUnderSection": "Ajouter une diapositive sous cette section",
+  "library.collapse": "Masquer la bibliothèque",
+  "library.expand": "Afficher la bibliothèque",
 };

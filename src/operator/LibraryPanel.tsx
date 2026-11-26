@@ -1,4 +1,4 @@
-import { Check, ListPlus, Music, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import { Check, ListPlus, Music, PanelLeftClose, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmButton, EmptyState, Popup } from "../components/ui";
 import { daysSince, formatDate, songStats, sortSongs, sungAgo, type SongSort, type SongStats } from "../lib/history";
@@ -13,10 +13,12 @@ import { SlideLibrary } from "./SlideLibrary";
 interface Props {
   onEdit: (song: Song | undefined) => void;
   onEditItem: (request: ItemEditRequest) => void;
+  /** Hide the whole panel (e.g. while running the service). */
+  onCollapse: () => void;
 }
 
 /** Left column: the song library and the slides library. */
-export function LibraryPanel({ onEdit, onEditItem }: Props) {
+export function LibraryPanel({ onEdit, onEditItem, onCollapse }: Props) {
   const songCount = useAppStore((s) => s.songs.length);
   const slideCount = useAppStore((s) => s.slideLibrary.length);
   const [tab, setTab] = useState<"songs" | "slides">("songs");
@@ -44,6 +46,9 @@ export function LibraryPanel({ onEdit, onEditItem }: Props) {
             <span className="ml-1.5 font-sans text-xs font-normal text-ink-3">{count}</span>
           </button>
         ))}
+        <button className="btn btn-ghost btn-icon mb-1.5 ml-auto self-center" onClick={onCollapse} title={t("library.collapse")} aria-label={t("library.collapse")}>
+          <PanelLeftClose size={17} />
+        </button>
       </div>
       {tab === "songs" ? <SongsTab onEdit={onEdit} /> : <SlideLibrary onEditItem={onEditItem} />}
     </section>
