@@ -1,4 +1,5 @@
 import {
+  CircleHelp,
   Heart,
   Keyboard,
   Maximize,
@@ -31,6 +32,7 @@ import {
   liveOutput,
 } from "./FullscreenOutput";
 import { HelpDialog } from "./HelpDialog";
+import { GuideDialog } from "./GuideDialog";
 import { ItemEditor, type ItemEditRequest } from "./ItemEditor";
 import { RemoteDialog } from "./RemoteDialog";
 import { remoteStatus, useRemoteLink } from "./remoteLink";
@@ -56,7 +58,8 @@ type Dialog =
   | { type: "templates" }
   | { type: "remote" }
   | { type: "settings"; tab?: SettingsTab }
-  | { type: "help" };
+  | { type: "help" }
+  | { type: "guide" };
 
 /** Snapshot of what the projector should show right now. */
 function outputState(): OutputState {
@@ -281,6 +284,9 @@ export function App() {
               },
             ]}
           />
+          <button className="btn btn-ghost" onClick={() => setDialog({ type: "guide" })} title={t("app.guideTitle")}>
+            <CircleHelp size={16} /> <span className="hidden md:inline">{t("app.guide")}</span>
+          </button>
           <button
             className="btn btn-ghost"
             onClick={() => setDialog({ type: "help" })}
@@ -385,6 +391,7 @@ export function App() {
       {dialog?.type === "remote" && <RemoteDialog onClose={close} />}
       {dialog?.type === "settings" && <SettingsDialog initialTab={dialog.tab} onClose={close} />}
       {dialog?.type === "help" && <HelpDialog onClose={close} />}
+      {dialog?.type === "guide" && <GuideDialog onClose={close} />}
       <ImportDialog />
       <BusyOverlay />
       {fullscreen && <FullscreenOutput onClose={() => setFullscreen(false)} />}

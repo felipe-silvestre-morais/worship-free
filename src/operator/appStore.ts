@@ -78,6 +78,8 @@ export interface AppState {
   addBlank: () => void;
   /** Add any kind of item; returns its new id. */
   addItem: (item: NewItem) => string;
+  /** Add an item right after another one (e.g. under a section heading). */
+  addItemAfter: (afterId: string, item: NewItem) => string;
   /** Replace an item (matched by id) in the active playlist. */
   updateItem: (item: PlaylistItem) => void;
   removeItem: (itemId: string) => void;
@@ -322,6 +324,15 @@ export const useAppStore = create<AppState>()(
         addItem: (item) => {
           const id = newId();
           updateItems((items) => [...items, { ...item, id } as PlaylistItem]);
+          return id;
+        },
+        addItemAfter: (afterId, item) => {
+          const id = newId();
+          updateItems((items) => {
+            const at = items.findIndex((i) => i.id === afterId);
+            const added = { ...item, id } as PlaylistItem;
+            return at < 0 ? [...items, added] : [...items.slice(0, at + 1), added, ...items.slice(at + 1)];
+          });
           return id;
         },
         updateItem: (item) => updateItems((items) => items.map((i) => (i.id === item.id ? item : i))),

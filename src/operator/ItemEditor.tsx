@@ -42,7 +42,7 @@ export function newItem(kind: EditableKind): NewItem {
     case "text":
       return { kind, title: "", body: "", layout: { ...DEFAULT_TEXT_LAYOUT } };
     case "scripture":
-      return { kind, reference: "", version: "", text: "" };
+      return { kind, reference: "", title: "", version: "", text: "" };
     case "image":
       return { kind, mediaId: "", fit: "contain", caption: "" };
     case "video":
@@ -202,6 +202,9 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
                   <input className="field" value={draft.version ?? ""} onChange={(e) => update({ version: e.target.value })} placeholder={t("scripture.versionPlaceholder")} />
                 </Field>
               </div>
+              <Field label={t("scripture.title")}>
+                <input className="field" value={draft.title ?? ""} onChange={(e) => update({ title: e.target.value })} placeholder={t("scripture.titlePlaceholder")} />
+              </Field>
               <Field label={t("scripture.text")}>
                 <textarea className="field h-48" value={draft.text} onChange={(e) => update({ text: e.target.value })} />
               </Field>

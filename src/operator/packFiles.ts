@@ -31,7 +31,7 @@ import {
 } from "../lib/packImport";
 import { useAppStore } from "./appStore";
 import { exportFileName, saveFile } from "./exportPlaylist";
-import { savedToDisk } from "./storage";
+import { savedToDisk, startedFresh } from "./storage";
 
 /** A pack waiting for the person to look at it and import it (or an error opening one). */
 export const packInbox = createStore<{ pack?: Pack; error?: string }>(() => ({}));
@@ -137,12 +137,57 @@ export const BUNDLED_PACKS = [
 export type BundledPack = (typeof BUNDLED_PACKS)[number];
 
 /** Open a package that comes with the app, and show what is in it, like any other pack. */
-export function openBundledPack(pack: BundledPack): Promise<void> {
-  return open(async () => {
-    const response = await fetch(new URL(pack.file, document.baseURI));
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
-  });
+export async function openBundledPack(pack: BundledPack): Promise<void> {
+  await open(() => fetchBundled(pack));
+  openedBundled = { id: pack.id, pack: packInbox.getState().pack };
+}
+
+async function fetchBundled(pack: BundledPack): Promise<Uint8Array> {
+  const response = await fetch(new URL(pack.file, document.baseURI));
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/** The bundled package last opened for import, so installing it can be remembered. */
+let openedBundled: { id: string; pack?: Pack } | undefined;
+
+const bundledKey = (id: string) => `bundled:${id}`;
+
+/** Which packages that come with the app are already installed here. */
+export const bundledStatus = createStore<{ installed: string[] }>(() => ({ installed: [] }));
+
+export async function loadBundledStatus(): Promise<void> {
+  const installed: string[] = [];
+  for (const pack of BUNDLED_PACKS) if (await getValue(bundledKey(pack.id)).catch(() => undefined)) installed.push(pack.id);
+  bundledStatus.setState({ installed });
+}
+
+async function markBundled(id: string): Promise<void> {
+  await setValue(bundledKey(id), { at: new Date().toISOString() }).catch(() => undefined);
+  bundledStatus.setState((s) => (s.installed.includes(id) ? s : { installed: [...s.installed, id] }));
+}
+
+/**
+ * The first time WorshipFree runs on a computer, install the packages that come with it, so
+ * nobody has to find the button in Settings. Computers that already had a library are left alone:
+ * the person may have removed songs on purpose.
+ */
+export async function installBundledOnFirstRun(): Promise<void> {
+  await loadBundledStatus();
+  if (!startedFresh()) return;
+  for (const bundled of BUNDLED_PACKS) {
+    if (bundledStatus.getState().installed.includes(bundled.id)) continue;
+    try {
+      await step(t("busy.installing", { title: t("bundled.hymnsTitle") }), t("busy.reading"), 0.1);
+      const pack = readPack(await fetchBundled(bundled));
+      await importPack(pack, { all: "keep", choices: {}, useChurch: false });
+      await markBundled(bundled.id);
+    } catch (e) {
+      // No harm done: the button in Settings still installs it.
+      console.warn("bundled install failed", e);
+      idle();
+    }
+  }
 }
 
 /** Ask for a .wfpack file and show what is in it. */
@@ -228,6 +273,7 @@ export async function importPack(pack: Pack, options: ImportOptions): Promise<st
     await savedToDisk();
     await step(title, t("busy.done"), 1);
 
+    if (openedBundled && openedBundled.pack === pack) await markBundled(openedBundled.id);
     const skipped = Object.values(planSkips(before, pack)).reduce((a, b) => a + b, 0);
     return importSummary(result, skipped, undoSaved);
   } finally {

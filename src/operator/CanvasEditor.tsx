@@ -1,5 +1,5 @@
 import { useT } from "../i18n/react";
-import { Circle, ImagePlus, LayoutTemplate, Redo2, Smile, Square, Type, Undo2, X } from "lucide-react";
+import { Church, Circle, ImagePlus, LayoutTemplate, Redo2, Smile, Square, Type, Undo2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { ANNOUNCEMENT_ICONS, iconName } from "../components/announcementIcons";
 import { boxStyle, CanvasElementView, CanvasSlide, textBoxPadding, textBoxStyle } from "../components/CanvasSlide";
@@ -83,6 +83,7 @@ export function CanvasEditor({
   const t = useT();
   const [name, setName] = useState(item?.title ?? "");
   const [themeId, setThemeId] = useState(item?.themeId);
+  const [background, setBackground] = useState<string | undefined>(item?.canvas?.background);
   const [elements, setElements] = useState<CanvasElement[]>(
     () => item?.canvas?.elements ?? (item ? legacyToCanvas(item) : LAYOUTS[0].make()),
   );
@@ -190,6 +191,15 @@ export function CanvasEditor({
     add(imageBox({ mediaId: info.id, name: info.name, w, h, x: Math.max(0, Math.min(cx - w / 2, 100 - w)), y: Math.max(0, Math.min(cy - h / 2, 100 - h)) }));
   };
 
+  /** Put the church logo (from Settings) on the slide, small and in the top right corner. */
+  const addLogo = async () => {
+    const id = state.church.logoMediaId;
+    if (!id) return;
+    const { w, h } = await pictureSize(id);
+    const k = Math.min(1, 18 / w);
+    add(imageBox({ mediaId: id, name: state.church.logoName, fit: "contain", w: w * k, h: h * k, x: 100 - w * k - 4, y: 5 }));
+  };
+
   // --- Stage size: the largest 16:9 that fits the middle area ---------------------
   useLayoutEffect(() => {
     const area = areaRef.current;
@@ -265,7 +275,7 @@ export function CanvasEditor({
       kind: "text",
       title: name.trim() || undefined,
       body: canvasText(elementsRef.current),
-      canvas: { elements: elementsRef.current },
+      canvas: { elements: elementsRef.current, background },
       themeId,
     };
     if (onSave) onSave(draft);
@@ -395,6 +405,14 @@ export function CanvasEditor({
             <Tool label={t("canvas.circle")} onClick={() => add(shapeBox("ellipse"))}>
               <Circle size={20} />
             </Tool>
+            <Tool
+              label={t("canvas.logo")}
+              onClick={() => void addLogo()}
+              disabled={!state.church.logoMediaId}
+              title={state.church.logoMediaId ? undefined : t("canvas.logoMissing")}
+            >
+              <Church size={20} />
+            </Tool>
             <Tool label={t("notices.icon")} active={menu === "icon"} onClick={() => setMenu(menu === "icon" ? null : "icon")}>
               <Smile size={20} />
             </Tool>
@@ -478,7 +496,7 @@ export function CanvasEditor({
               }}
             >
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                <SlideView slide={BLANK} theme={theme} logo={logo} />
+                <SlideView slide={{ ...BLANK, canvasBackground: background }} theme={theme} logo={logo} />
               </div>
 
               {elements.map((el) => {
@@ -558,6 +576,8 @@ export function CanvasEditor({
               themes={state.themes}
               themeId={themeId}
               onTheme={setThemeId}
+              background={background}
+              onBackground={setBackground}
               onChange={(changes, key) => selected && update(selected.id, changes, key)}
               onLayer={(to) => selected && change(moveLayer(elementsRef.current, selected.id, to))}
               onAlign={(to) => selected && alignTo(selected.id, to)}
@@ -572,10 +592,12 @@ export function CanvasEditor({
   );
 }
 
-function Tool({ label, onClick, active, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
+function Tool({ label, onClick, active, disabled, title, children }: { label: string; onClick: () => void; active?: boolean; disabled?: boolean; title?: string; children: ReactNode }) {
   return (
     <button
-      className={`flex w-[4.5rem] flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center text-[11px] leading-tight break-words transition-colors ${
+      disabled={disabled}
+      title={title}
+      className={`flex disabled:opacity-40 disabled:hover:bg-transparent w-[4.5rem] flex-col items-center gap-1 rounded-lg px-0.5 py-2 text-center text-[11px] leading-tight break-words transition-colors ${
         active ? "bg-accent-soft text-accent-text" : "text-ink-2 hover:bg-surface-2 hover:text-ink"
       }`}
       onClick={onClick}

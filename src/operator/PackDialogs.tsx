@@ -1,14 +1,14 @@
-import { Archive, Download, FolderOpen, Library, Music, PackageOpen, Share2, Undo2 } from "lucide-react";
+import { Archive, Check as Tick, Download, FolderOpen, Library, Music, PackageOpen, Share2, Undo2 } from "lucide-react";
 import { allTags } from "../lib/library";
 import { formatDate, formatList, t } from "../i18n/core";
 import { bold, rich, useT } from "../i18n/react";
 import { useEffect, useMemo, useState } from "react";
-import { useStore } from "zustand";
 import { ConfirmButton, Modal } from "../components/ui";
 import type { Pack } from "../lib/pack";
 import { planImport, selectSongPackage, type Choice, type ConflictKind, type SongPackageSource } from "../lib/packImport";
 import { useAppStore } from "./appStore";
-import { BUNDLED_PACKS, backupName, choosePackFile, openBundledPack, exportPack, exportSongPackage, importPack, lastUndo, libraryOf, packInbox, undoImport, undoVersion, busyStore, type UndoCopy } from "./packFiles";
+import { useStore } from "zustand";
+import { BUNDLED_PACKS, bundledStatus, backupName, choosePackFile, openBundledPack, exportPack, exportSongPackage, importPack, lastUndo, libraryOf, packInbox, undoImport, undoVersion, busyStore, type UndoCopy } from "./packFiles";
 
 const KINDS: ConflictKind[] = ["song", "theme", "playlist", "slide", "template", "list"];
 
@@ -48,6 +48,7 @@ export function BackupPanel() {
   const [status, setStatus] = useState<string>();
   const [busy, setBusy] = useState(false);
   const undoRevision = useStore(undoVersion, (s) => s.n);
+  const installedPacks = useStore(bundledStatus, (s) => s.installed);
   const [undo, setUndo] = useState<UndoCopy>();
   useEffect(() => {
     let alive = true;
@@ -122,7 +123,9 @@ export function BackupPanel() {
             <Library size={16} /> {t("bundled.heading")}
           </h3>
           <p className="text-sm text-ink-2">{t("bundled.text")}</p>
-          {BUNDLED_PACKS.map((pack) => (
+          {BUNDLED_PACKS.map((pack) => {
+            const installed = installedPacks.includes(pack.id);
+            return (
             <div key={pack.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-text">
                 <Music size={17} />
@@ -131,11 +134,18 @@ export function BackupPanel() {
                 <span className="block text-sm font-bold text-ink">{t("bundled.hymnsTitle")}</span>
                 <span className="block text-xs text-ink-3">{t("bundled.hymnsText", { count: pack.songs })}</span>
               </span>
-              <button className="btn btn-primary" onClick={() => void openBundledPack(pack)} disabled={busy}>
-                <Download size={15} /> {t("import.install")}
-              </button>
+              {installed ? (
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-accent-text">
+                  <Tick size={15} /> {t("bundled.installed")}
+                </span>
+              ) : (
+                <button className="btn btn-primary" onClick={() => void openBundledPack(pack)} disabled={busy}>
+                  <Download size={15} /> {t("import.install")}
+                </button>
+              )}
             </div>
-          ))}
+            );
+          })}
         </section>
 
         <section className="space-y-2">

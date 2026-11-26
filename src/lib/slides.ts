@@ -169,6 +169,7 @@ export function buildPlaylistSlides(playlist: Playlist, songs: Song[], options: 
   const itemStarts: number[] = [];
 
   for (const item of playlist.items) {
+    if (item.hidden) continue;
     const song = item.kind === "song" ? songById.get(item.songId) : undefined;
     const itemSlides = buildItemSlides(item, song, options);
     const themeId = options.themeIdFor?.(item, song);
@@ -203,6 +204,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
             label: item.title || firstWords(canvasText(item.canvas.elements)) || t("templates.slide"),
             lines: [],
             canvas: item.canvas.elements,
+            canvasBackground: item.canvas.background,
           },
         ];
       const pages = splitPages(item.body);
@@ -226,6 +228,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
         kind: "scripture",
         label: pages.length > 1 ? `${item.reference || t("kind.scripture")} (${i + 1}/${pages.length})` : item.reference || t("kind.scripture"),
         lines: body.split("\n"),
+        title: item.title?.trim() || undefined,
         rich: { body, layout: DEFAULT_TEXT_LAYOUT },
         footer: reference || undefined,
       }));

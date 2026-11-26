@@ -21,6 +21,8 @@ import {
   CircleDashed,
   Contact,
   Copy,
+  Eye,
+  EyeOff,
   Film,
   GripVertical,
   HandCoins,
@@ -230,7 +232,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
               if (item.kind === "section")
                 return (
                   <SortableRow key={item.id} id={item.id} current={false} plain>
-                    <SectionRow item={item} />
+                    <SectionRow item={item} onEditItem={onEditItem} />
                   </SortableRow>
                 );
               if (item.kind === "placeholder")
@@ -248,7 +250,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
               const arrangement = item.kind === "song" ? item.arrangement : undefined;
               const sequence = song ? effectiveSequence(song, arrangement) : [];
               return (
-                <SortableRow key={item.id} id={item.id} current={current}>
+                <SortableRow key={item.id} id={item.id} current={current} dimmed={item.hidden}>
                   <span
                     className={`w-5 shrink-0 text-right font-serif text-[15px] tabular-nums ${current ? "font-semibold text-accent-text" : "text-ink-3"}`}
                     aria-hidden
@@ -263,9 +265,10 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                   </span>
 
                   <button className="min-w-0 flex-1 py-0.5 text-left" onClick={() => onShowItem(item.id)} title={t("playlist.showOnScreen")}>
-                    <div className={`truncate ${item.kind === "song" ? "font-serif text-[15.5px] font-semibold" : "text-[14px]"} text-ink`}>
+                    <div className={`truncate ${item.kind === "song" ? "font-serif text-[15.5px] font-semibold" : "text-[14px]"} text-ink ${item.hidden ? "line-through decoration-ink-3" : ""}`}>
                       {describe(item, song)}
                     </div>
+                    {item.hidden && <div className="text-xs font-semibold text-ink-3">{t("playlist.hiddenNote")}</div>}
                     {item.kind === "song" && !song && <div className="text-xs text-danger">{t("playlist.songDeleted")}</div>}
                     {(sequence.length > 0 || themeName) && (
                       <div className="mt-1 flex flex-wrap items-center gap-1">
@@ -315,6 +318,15 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                         ariaLabel={t("playlist.blankTheme")}
                       />
                     )}
+                    <button
+                      className={`btn btn-ghost btn-icon ${item.hidden ? "!text-accent-text" : ""}`}
+                      onClick={() => state.updateItem({ ...item, hidden: item.hidden ? undefined : true })}
+                      title={item.hidden ? t("playlist.show") : t("playlist.hide")}
+                      aria-label={item.hidden ? t("playlist.show") : t("playlist.hide")}
+                      aria-pressed={!!item.hidden}
+                    >
+                      {item.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
                     <button
                       className="btn btn-ghost btn-icon hover:!text-danger"
                       onClick={() => state.removeItem(item.id)}
@@ -393,9 +405,11 @@ function SeqChip({ code, song }: { code: string; song: Song }) {
 }
 
 /** A heading in the service order, typed in place. */
-function SectionRow({ item }: { item: SectionItem }) {
+function SectionRow({ item, onEditItem }: { item: SectionItem; onEditItem: (request: ItemEditRequest) => void }) {
   const updateItem = useAppStore((s) => s.updateItem);
   const removeItem = useAppStore((s) => s.removeItem);
+  const addItemAfter = useAppStore((s) => s.addItemAfter);
+  const [open, setOpen] = useState(false);
   const t = useT();
   return (
     <>
@@ -408,6 +422,42 @@ function SectionRow({ item }: { item: SectionItem }) {
         autoFocus={!item.title}
         data-no-nav
       />
+      <div className="relative shrink-0">
+        <button
+          className="btn btn-ghost btn-icon opacity-60 group-focus-within:opacity-100 group-hover:opacity-100"
+          onClick={() => setOpen(!open)}
+          title={t("playlist.addUnderSection")}
+          aria-label={t("playlist.addUnderSection")}
+          aria-expanded={open}
+        >
+          <Plus size={16} />
+        </button>
+        {open && (
+          <Popup onClose={() => setOpen(false)} className="w-64">
+            <div className="px-1.5 pt-0.5 pb-1 text-[13px] font-bold text-ink-2">{t("playlist.addUnderSection")}</div>
+            <div className="flex flex-wrap gap-1 px-1 pb-1">
+              {ADD_KINDS.map((kind) => {
+                const Icon = KIND_ICON[kind];
+                return (
+                  <button
+                    key={kind}
+                    className="btn !h-7 !px-2 !text-xs"
+                    onClick={() => {
+                      setOpen(false);
+                      onEditItem({ kind, saveLabel: t("editor.addToPlaylist"), onSave: (data) => addItemAfter(item.id, data) });
+                    }}
+                  >
+                    <Icon size={12} className="text-ink-3" /> {kindName(kind)}
+                  </button>
+                );
+              })}
+              <button className="btn !h-7 !px-2 !text-xs" onClick={() => { setOpen(false); addItemAfter(item.id, { kind: "blank" }); }}>
+                <Square size={12} className="text-ink-3" /> {t("kind.blank")}
+              </button>
+            </div>
+          </Popup>
+        )}
+      </div>
       <button
         className="btn btn-ghost btn-icon opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 hover:!text-danger"
         onClick={() => removeItem(item.id)}
@@ -581,6 +631,7 @@ function SortableRow({
   children,
   plain,
   dashed,
+  dimmed,
 }: {
   id: string;
   current: boolean;
@@ -589,6 +640,8 @@ function SortableRow({
   plain?: boolean;
   /** Empty slots: dashed box. */
   dashed?: boolean;
+  /** Hidden from the presentation. */
+  dimmed?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const t = useT();
@@ -604,7 +657,7 @@ function SortableRow({
             : current
               ? "border-accent/50 bg-accent-soft"
               : "border-line bg-surface hover:border-line-strong"
-      } ${isDragging ? "z-10 bg-surface shadow-pop" : ""}`}
+      } ${dimmed ? "opacity-60" : ""} ${isDragging ? "z-10 bg-surface shadow-pop" : ""}`}
       aria-current={current ? "step" : undefined}
     >
       <span

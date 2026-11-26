@@ -39,7 +39,13 @@ export function SlideView({ slide, screen = "normal", theme = BUILTIN_THEMES[0],
   return (
     <div className="relative h-full w-full overflow-hidden select-none" style={{ containerType: "size" }}>
       {/* Media slides cover the theme background with black so letterboxing looks clean. */}
-      {isMedia && screen === "normal" ? <div className="absolute inset-0 bg-black" /> : <Background theme={theme} />}
+      {isMedia && screen === "normal" ? (
+        <div className="absolute inset-0 bg-black" />
+      ) : slide?.canvasBackground && screen !== "logo" ? (
+        <div className="absolute inset-0" style={{ background: slide.canvasBackground }} />
+      ) : (
+        <Background theme={theme} />
+      )}
 
       <div className="absolute inset-0">
         {screen === "logo" ? (

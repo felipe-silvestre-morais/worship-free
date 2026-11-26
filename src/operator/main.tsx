@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "../styles.css";
 import { App } from "./App";
 import { openLibrary } from "./storage";
+import { installBundledOnFirstRun } from "./packFiles";
 import { applyStoredUiTheme } from "./uiTheme";
 import { t } from "../i18n/core";
 
@@ -11,12 +12,15 @@ applyStoredUiTheme();
 const root = createRoot(document.getElementById("root")!);
 
 openLibrary().then(
-  () =>
+  () => {
     root.render(
       <StrictMode>
         <App />
       </StrictMode>,
-    ),
+    );
+    // On a brand-new computer, add the song packages that come with the app.
+    void installBundledOnFirstRun();
+  },
   (error: unknown) => {
     // Don't run without saving: anything typed would be lost.
     console.error(error);

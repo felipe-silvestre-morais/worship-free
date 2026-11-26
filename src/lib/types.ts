@@ -268,6 +268,8 @@ export interface ResolvedSlide {
   rich?: { body: string; layout: TextLayout };
   /** Canvas slides: the boxes to draw. */
   canvas?: CanvasElement[];
+  /** Canvas slides: a colour used instead of the theme's background. */
+  canvasBackground?: string;
   /** Announcement slides: one or more entries, and the accent colour for their icons. */
   announcements?: { heading?: string; entries: AnnouncementEntry[]; accent: string; single: boolean; columns?: number };
   /** Offering slides. */
@@ -286,6 +288,8 @@ interface ItemBase {
   id: string;
   /** Theme override for this item only. */
   themeId?: string;
+  /** Kept in the playlist but left out of the presentation. */
+  hidden?: boolean;
 }
 
 export interface SongItem extends ItemBase {
@@ -309,7 +313,11 @@ export interface TextSlideItem extends ItemBase {
    * Free-form slide made in the canvas editor. When present it replaces title/body/layout on
    * screen (body then only holds the plain text, for searching and naming).
    */
-  canvas?: { elements: CanvasElement[] };
+  canvas?: {
+    elements: CanvasElement[];
+    /** Solid colour behind the boxes, instead of the theme's background. */
+    background?: string;
+  };
 }
 
 export interface AnnouncementsItem extends ItemBase {
@@ -400,6 +408,8 @@ export interface ScriptureItem extends ItemBase {
   kind: "scripture";
   /** e.g. "John 3:16-17" */
   reference: string;
+  /** Optional heading shown above the verses, e.g. "The Lord is my shepherd". */
+  title?: string;
   /** e.g. "KJV" */
   version?: string;
   /** Verse text; a blank line starts a new slide. */

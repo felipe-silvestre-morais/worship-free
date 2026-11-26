@@ -37,6 +37,9 @@ interface Props {
   themes: Theme[];
   themeId: string | undefined;
   onTheme: (id: string | undefined) => void;
+  /** Solid colour behind the whole slide; undefined = the theme's background. */
+  background: string | undefined;
+  onBackground: (colour: string | undefined) => void;
   /** `key` groups quick changes (e.g. dragging a slider) into one undo step. */
   onChange: (changes: Partial<CanvasElement>, key?: string) => void;
   onLayer: (to: "front" | "back" | "forward" | "backward") => void;
@@ -47,7 +50,7 @@ interface Props {
 }
 
 /** Settings for the selected box, or for the whole slide when nothing is selected. */
-export function CanvasInspector({ el, theme, themes, themeId, onTheme, onChange, onLayer, onAlign, onDuplicate, onDelete, onEditText }: Props) {
+export function CanvasInspector({ el, theme, themes, themeId, onTheme, background, onBackground, onChange, onLayer, onAlign, onDuplicate, onDelete, onEditText }: Props) {
   useT();
   if (!el)
     return (
@@ -56,6 +59,19 @@ export function CanvasInspector({ el, theme, themes, themeId, onTheme, onChange,
         <Row label={t("inspector.backgroundStyle")}>
           <ThemeSelect themes={themes} value={themeId} onChange={onTheme} inheritLabel={t("editor.samePlaylist")} />
           <p className="mt-1.5 text-xs text-ink-3">{t("inspector.themeHelp")}</p>
+        </Row>
+        <Row label={t("inspector.backgroundColour")}>
+          <div className="flex items-center gap-2">
+            <label className="flex items-center gap-1.5 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={background !== undefined}
+                onChange={(e) => onBackground(e.target.checked ? (/^#[0-9a-f]{6}$/i.test(theme.background.color) ? theme.background.color : "#000000") : undefined)}
+              />{" "}
+              {t("inspector.ownColour")}
+            </label>
+            {background !== undefined && <ColorInput value={background} onChange={onBackground} />}
+          </div>
         </Row>
         <div className="rounded-lg bg-surface-2 p-3 text-sm text-ink-2">
           <p className="mb-2 font-bold text-ink">{t("inspector.howItWorks")}</p>

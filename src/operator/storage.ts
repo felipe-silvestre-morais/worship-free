@@ -35,6 +35,7 @@ export async function openLibrary(): Promise<void> {
   const stored = await loadData();
   const legacy = stored ? undefined : readLegacy();
   const loaded = stored ?? legacy;
+  freshStart = !loaded;
 
   if (loaded) {
     const data = loaded.version < DATA_VERSION ? migrateSaved(loaded.data, loaded.version) : loaded.data;
@@ -78,6 +79,10 @@ export async function openLibrary(): Promise<void> {
 }
 
 let flush: () => Promise<void> = async () => undefined;
+
+let freshStart = false;
+/** True when this run of the app created the library: nothing was saved on this computer before. */
+export const startedFresh = () => freshStart;
 
 /** Resolves once everything changed so far is in the database (or failed: see saveStatus). */
 export function savedToDisk(): Promise<void> {

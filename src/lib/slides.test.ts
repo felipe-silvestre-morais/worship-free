@@ -271,3 +271,40 @@ describe("offering and contact slides", () => {
     expect(slides[1].contact).not.toHaveProperty("kind");
   });
 });
+
+describe("hidden items, scripture titles and canvas colours", () => {
+  const playlist = (items: Playlist["items"]): Playlist => ({ id: "p", name: "P", items });
+
+  it("leaves hidden items out of the presentation", () => {
+    const { slides, itemStarts } = buildPlaylistSlides(
+      playlist([
+        { kind: "text", id: "a", title: "A", body: "one" },
+        { kind: "text", id: "b", title: "B", body: "two", hidden: true },
+        { kind: "text", id: "c", title: "C", body: "three" },
+      ]),
+      [],
+    );
+    expect(slides.map((s) => s.key.split(":")[0])).toEqual(["a", "c"]);
+    expect(itemStarts).toEqual([0, 1]);
+  });
+
+  it("shows an optional title on scripture slides", () => {
+    const { slides } = buildPlaylistSlides(
+      playlist([
+        { kind: "scripture", id: "x", reference: "Psalm 23:1", title: " The Lord is my shepherd ", text: "I shall not want." },
+        { kind: "scripture", id: "y", reference: "John 3:16", text: "For God so loved" },
+      ]),
+      [],
+    );
+    expect(slides[0].title).toBe("The Lord is my shepherd");
+    expect(slides[1].title).toBeUndefined();
+  });
+
+  it("passes the canvas background colour to the slide", () => {
+    const { slides } = buildPlaylistSlides(
+      playlist([{ kind: "text", id: "t", body: "", canvas: { elements: [], background: "#123456" } }]),
+      [],
+    );
+    expect(slides[0].canvasBackground).toBe("#123456");
+  });
+});
