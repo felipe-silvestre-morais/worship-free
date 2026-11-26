@@ -1,7 +1,7 @@
 # Builds the WorshipFree installers on GitHub's machines:
 #   macOS   - one .dmg that runs on Apple Silicon and Intel Macs (universal)
 #   Windows - .msi and setup .exe
-# Run it from the Actions tab ("Run workflow"), or push a tag like v0.1.0.
+# Run it from the Actions tab ("Run workflow"), or push a matching version tag.
 # Successful release runs publish the artifacts on the public website repo and
 # open a PR there to update the download buttons.
 # See .github/RELEASING.md for the token and version setup.
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish a public release and open a website download PR
+        description: Bump the patch version, publish installers and open a website PR
         type: boolean
         default: true
   push:
@@ -21,8 +21,39 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ (github.event_name == 'push' || inputs.publish) && 'worship-free-public-release' || format('installer-build-{0}', github.run_id) }}
+  queue: max
+
 jobs:
+  prepare:
+    name: Prepare release version
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Bump and tag the release
+        id: version
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          HAS_WEBSITE_TOKEN: ${{ secrets.WORSHIP_FREE_SITE_TOKEN != '' }}
+        run: |
+          if [ "$HAS_WEBSITE_TOKEN" != "true" ]; then
+            echo "::error::Add the WORSHIP_FREE_SITE_TOKEN Actions secret before starting a release."
+            exit 1
+          fi
+          python3 .github/scripts/prepare_release.py
+
   build:
+    needs: prepare
+    if: ${{ !cancelled() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
@@ -43,6 +74,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.commit || github.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-node@v4
         with:
@@ -72,18 +106,17 @@ jobs:
           name: WorshipFree-${{ matrix.name }}
           path: ${{ matrix.bundles }}
           if-no-files-found: error
+          overwrite: true
 
   publish:
     name: Publish installers and open website PR
-    needs: build
-    if: github.event_name == 'push' || inputs.publish
+    needs: [prepare, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (github.event_name == 'push' || inputs.publish) }}
     runs-on: ubuntu-latest
-    concurrency:
-      group: worship-free-public-release
-      queue: max
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.prepare.outputs.commit || github.sha }}
           persist-credentials: false
 
       - uses: actions/download-artifact@v4

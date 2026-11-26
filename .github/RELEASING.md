@@ -8,9 +8,10 @@ Create a [fine-grained GitHub token](https://github.com/settings/personal-access
 
 ## Publish a version
 
-1. Set the version in `src-tauri/tauri.conf.json` and merge the change to the app’s default branch. Each installer release needs a new stable version such as `0.1.1`.
-2. Run **Build installers** with **Publish a public release and open a website download PR** selected, or push the matching app tag such as `v0.1.1`. Unselect the option for an artifact-only manual build.
-3. After both builds pass, the workflow uploads all three installers to a draft, publishes it, and checks the asset URLs without signing in. It opens a website PR that points the Windows button to the EXE and the macOS button to the DMG. The MSI is also downloadable from the release page.
-4. Review and merge the website PR to update the GitHub Pages download buttons.
+1. Run **Build installers** from the default branch with **Bump the patch version, publish installers and open a website PR** selected. GitHub commits and tags the next patch version automatically, for example `0.1.1` to `0.1.2`.
+2. After both builds pass, the workflow uploads the EXE, MSI and DMG to a draft, publishes it, and checks that all three URLs are publicly accessible. It opens a website PR for the EXE and DMG download buttons. The MSI is also available on the release page.
+3. Review and merge the website PR to update the GitHub Pages download buttons.
 
-If publishing or PR creation fails, rerun the failed jobs from the Actions run. Reruns reuse the published assets and any existing website PR for the same version. A closed website PR can be reopened on GitHub.
+Unselect the publishing option to build artifacts without changing the version. To choose a specific version, update the npm, Cargo and Tauri version files together, merge that change, and push the matching stable tag, such as `v0.2.0`.
+
+If a build or publication fails, use **Re-run failed jobs** or **Re-run all jobs** on the same run. Either option keeps the reserved version and reuses any release or website PR already created for it. A fresh manual publishing run reserves a new version. An older release that finishes after a newer one can still publish installers, and the newer release keeps its latest status and website links. A closed website PR can be reopened on GitHub.
