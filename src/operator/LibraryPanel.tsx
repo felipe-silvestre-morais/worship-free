@@ -9,6 +9,7 @@ import type { Song } from "../lib/types";
 import { useAppStore } from "./appStore";
 import type { ItemEditRequest } from "./ItemEditor";
 import { SlideLibrary } from "./SlideLibrary";
+import { tourUi, useTour } from "./tour/tourStore";
 
 interface Props {
   onEdit: (song: Song | undefined) => void;
@@ -24,8 +25,20 @@ export function LibraryPanel({ onEdit, onEditItem, onCollapse }: Props) {
   const [tab, setTab] = useState<"songs" | "slides">("songs");
   const t = useT();
 
+  // The guided tour can switch tabs to show each one, and puts it back afterwards.
+  const tourTab = useTour((s) => tourUi(s)?.libraryTab);
+  const touring = useTour((s) => s.active);
+  const wasTouring = useRef(false);
+  useEffect(() => {
+    if (tourTab) setTab(tourTab);
+  }, [tourTab]);
+  useEffect(() => {
+    if (wasTouring.current && !touring) setTab("songs");
+    wasTouring.current = touring;
+  }, [touring]);
+
   return (
-    <section className="flex min-h-0 flex-col border-r border-line bg-surface">
+    <section className="flex min-h-0 flex-col border-r border-line bg-surface" data-tour="library">
       <div className="flex gap-5 border-b border-line px-4 pt-3" role="tablist" aria-label={t("library.label")}>
         {(
           [
@@ -36,6 +49,7 @@ export function LibraryPanel({ onEdit, onEditItem, onCollapse }: Props) {
           <button
             key={id}
             role="tab"
+            data-tour={id === "slides" ? "slides-tab" : undefined}
             aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={`-mb-px border-b-2 pb-2.5 font-serif text-[17px] font-semibold transition-colors ${
@@ -155,13 +169,13 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
               />
             )}
           </div>
-          <button className="btn btn-primary" onClick={() => onEdit(undefined)}>
+          <button className="btn btn-primary" onClick={() => onEdit(undefined)} data-tour="new-song">
             <Plus size={15} strokeWidth={2.5} /> <span className="hidden xl:inline">{t("library.newSong")}</span>
             <span className="xl:hidden">{t("library.new")}</span>
           </button>
         </div>
 
-        <div className="relative">
+        <div className="relative" data-tour="song-search">
           <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-3" />
           <input
             className="field pl-9"

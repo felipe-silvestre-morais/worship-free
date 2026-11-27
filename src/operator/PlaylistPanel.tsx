@@ -147,9 +147,9 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
   const churchDefault = nameOfTheme(findTheme(state.church.defaultThemeId, state.themes));
 
   return (
-    <section className="flex min-h-0 flex-col border-r border-line bg-bg">
+    <section className="flex min-h-0 flex-col border-r border-line bg-bg" data-tour="playlist">
       {/* Playlist name, picker and actions */}
-      <div className="border-b border-line px-4 pt-4 pb-3">
+      <div className="border-b border-line px-4 pt-4 pb-3" data-tour="playlist-head">
         <div className="flex items-center gap-1">
           <input
             className="heading min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 -ml-1.5 text-ink outline-none hover:border-line focus:border-accent focus:bg-surface"
@@ -161,7 +161,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
           <button className="btn btn-ghost btn-icon" onClick={() => state.createPlaylist(t("playlist.newName"))} title={t("playlist.newEmpty")} aria-label={t("playlist.newEmpty")}>
             <Plus size={17} />
           </button>
-          <div className="relative">
+          <div className="relative" data-tour="templates">
             <button
               className={`btn btn-ghost btn-icon ${menu === "templates" ? "!bg-accent-soft !text-accent-text" : ""}`}
               onClick={() => setMenu(menu === "templates" ? null : "templates")}
@@ -239,6 +239,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
               ))}
             </select>
           </label>
+          <div data-tour="playlist-theme">
           <ThemeSelect
             themes={state.themes}
             value={playlist.themeId}
@@ -246,13 +247,14 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
             inheritLabel={t("playlist.churchDefault", { theme: churchDefault })}
             ariaLabel={t("playlist.theme")}
           />
+          </div>
         </div>
       </div>
 
       {/* Items */}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={playlist.items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-          <ol className="scroll-quiet min-h-0 flex-1 space-y-1.5 overflow-auto px-3 py-3">
+          <ol className="scroll-quiet min-h-0 flex-1 space-y-1.5 overflow-auto px-3 py-3" data-tour="playlist-list">
             {playlist.items.map((item) => {
               if (item.kind === "section")
                 return (
@@ -417,7 +419,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
       </DndContext>
 
       {/* Add other slides */}
-      <div className="border-t border-line bg-surface px-3 py-2.5">
+      <div className="border-t border-line bg-surface px-3 py-2.5" data-tour="add-slides">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[13px] font-bold text-ink-2">{t("common.add")}</span>
           {ADD_KINDS.map((kind) => {

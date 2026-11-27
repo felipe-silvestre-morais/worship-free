@@ -12,7 +12,7 @@ import {
   Square,
   Sun,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Segmented } from "../components/ui";
 import { useT } from "../i18n/react";
 import { useUiTheme } from "./uiTheme";
@@ -45,7 +45,9 @@ import { PreviewPanel } from "./PreviewPanel";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog";
 import { BusyOverlay, ImportDialog } from "./PackDialogs";
 import { watchOpenedPacks } from "./packFiles";
-import { saveStatus } from "./storage";
+import { saveStatus, startedFresh } from "./storage";
+import { TourOverlay } from "./tour/TourOverlay";
+import { tourSeen, tourUi, useTour } from "./tour/tourStore";
 import { SongEditor } from "./SongEditor";
 import { useKeyboardNav } from "./useKeyboardNav";
 import { lookFor } from "./useSlideLook";
@@ -265,6 +267,27 @@ export function App() {
 
   const close = () => setDialog(null);
 
+  // The guided tour: it starts by itself the first time the app is opened, and the steps can
+  // ask for a dialog or the library to be shown (nothing is saved while it does).
+  const startTour = useTour((s) => s.start);
+  const tourStep = useTour(tourUi);
+  const tourOpened = useRef(false);
+  useEffect(() => {
+    if (!startedFresh() || tourSeen()) return;
+    const timer = setTimeout(() => startTour(), 700);
+    return () => clearTimeout(timer);
+  }, [startTour]);
+  useEffect(() => {
+    if (tourStep?.dialog === "song") {
+      tourOpened.current = true;
+      setDialog({ type: "song", song: undefined });
+    } else if (tourOpened.current) {
+      tourOpened.current = false;
+      setDialog((d) => (d?.type === "song" ? null : d));
+    }
+    if (tourStep?.showLibrary) setLibraryOpen(true);
+  }, [tourStep]);
+
   return (
     <div className="flex h-full flex-col">
       {saveError && (
@@ -301,7 +324,7 @@ export function App() {
               },
             ]}
           />
-          <button className="btn btn-ghost" onClick={() => setDialog({ type: "guide" })} title={t("app.guideTitle")}>
+          <button className="btn btn-ghost" onClick={() => setDialog({ type: "guide" })} title={t("app.guideTitle")} data-tour="guide">
             <CircleHelp size={16} /> <span className="hidden md:inline">{t("app.guide")}</span>
           </button>
           <button
@@ -314,6 +337,7 @@ export function App() {
           </button>
           <button
             className="btn btn-ghost relative"
+            data-tour="remote"
             onClick={() => setDialog({ type: "remote" })}
             title={phones > 0 ? t("app.phonesConnected", { count: phones }) : t("app.remoteTitle")}
           >
@@ -327,6 +351,7 @@ export function App() {
           </button>
           <button
             className="btn btn-ghost"
+            data-tour="settings"
             onClick={() => setDialog({ type: "settings" })}
           >
             <Settings2 size={16} />{" "}
@@ -342,7 +367,7 @@ export function App() {
           </button>
           <span className="mx-1 h-6 w-px bg-line" aria-hidden />
           {live ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" data-tour="present">
               <span className="flex h-8 items-center gap-2 rounded-md bg-live/12 px-3 text-sm font-bold text-live">
                 <span
                   className="tally h-2 w-2 rounded-full bg-live"
@@ -359,7 +384,7 @@ export function App() {
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" data-tour="present">
               <button
                 className="btn h-9"
                 onClick={presentHere}
@@ -424,7 +449,16 @@ export function App() {
       {dialog?.type === "remote" && <RemoteDialog onClose={close} />}
       {dialog?.type === "settings" && <SettingsDialog initialTab={dialog.tab} onClose={close} />}
       {dialog?.type === "help" && <HelpDialog onClose={close} />}
-      {dialog?.type === "guide" && <GuideDialog onClose={close} />}
+      {dialog?.type === "guide" && (
+        <GuideDialog
+          onClose={close}
+          onTour={() => {
+            close();
+            startTour();
+          }}
+        />
+      )}
+      <TourOverlay />
       <ImportDialog />
       <BusyOverlay />
       {fullscreen && <FullscreenOutput onClose={() => setFullscreen(false)} />}

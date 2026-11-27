@@ -44,7 +44,7 @@ export function PreviewPanel() {
   const groups = groupByItem(slides, itemStarts, itemTitle);
 
   return (
-    <section className="flex min-h-0 flex-col bg-stage text-stage-ink">
+    <section className="flex min-h-0 flex-col bg-stage text-stage-ink" data-tour="preview">
       <div className="px-4 pt-4">
         <div className="mb-2 flex h-6 items-center gap-2">
           <h2 className="font-serif text-[17px] font-semibold">{t("stage.onScreen")}</h2>
@@ -88,7 +88,7 @@ export function PreviewPanel() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 pt-[22px]">
+          <div className="flex flex-col gap-2 pt-[22px]" data-tour="screen-controls">
             <div className="grid min-h-14 flex-1 grid-cols-2 gap-2">
               <button className="btn-stage !h-auto text-base" onClick={() => p().prevSlide()} disabled={index === 0} title={t("stage.backTitle")}>
                 <ChevronLeft size={20} /> {t("stage.back")}

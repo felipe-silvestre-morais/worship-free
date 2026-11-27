@@ -199,7 +199,7 @@ export function SongEditor({ song, onClose }: Props) {
               </Field>
             </div>
 
-            <div className="flex min-h-72 flex-1 flex-col">
+            <div className="flex min-h-72 flex-1 flex-col" data-tour="song-lyrics">
               <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-[13px] font-bold text-ink-2">{t("song.lyrics")}</span>
                 <span className="mr-auto text-xs text-ink-3">{t("song.insertHeading")}</span>
