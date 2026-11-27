@@ -1,5 +1,5 @@
-import { ImagePlus, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ImagePlus, Trash2, X } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { formatBytes, putMedia, type MediaInfo } from "../lib/media";
 import { allThemes, themeName } from "../lib/themes";
@@ -70,12 +70,105 @@ export function Modal({
 }
 
 /**
- * A button that asks for a second click before acting (no blocking browser dialogs,
- * which the desktop webviews don't support well).
+ * A small dialog that stops and asks before something that can't be taken back.
+ * "danger" is red (deleting); "accent" is for a plain choice. Escape or a click outside cancels,
+ * and the focus starts on Cancel, so a stray Enter or Space never confirms.
+ */
+export function AlertDialog({
+  tone = "danger",
+  icon,
+  title,
+  children,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+}: {
+  tone?: "danger" | "accent";
+  icon?: ReactNode;
+  title: string;
+  children?: ReactNode;
+  confirmLabel: string;
+  cancelLabel?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const t = useT();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+  const titleId = useId();
+  useEffect(() => {
+    cancelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onCancelRef.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+
+  const danger = tone === "danger";
+  // Events here still bubble to React parents (a song row, a popup); keep them from acting.
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  return createPortal(
+    <div
+      className="wf-dialog-backdrop fixed inset-0 z-[70] flex items-center justify-center bg-[#0b100e]/60 p-4 backdrop-blur-[2px]"
+      role="alertdialog"
+      aria-modal
+      aria-labelledby={titleId}
+      data-no-nav
+      onMouseDown={(e) => {
+        stop(e);
+        if (e.target === e.currentTarget) onCancel();
+      }}
+      onPointerDown={stop}
+      onClick={stop}
+      onDoubleClick={stop}
+    >
+      <div className="wf-dialog w-full max-w-md overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
+        <div className="flex gap-4 px-6 pt-6 pb-5">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${danger ? "bg-danger/12 text-danger" : "bg-accent-soft text-accent-text"}`}
+            aria-hidden
+          >
+            {icon ?? <Trash2 size={20} />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} className="font-serif text-[19px] leading-snug font-semibold text-ink [overflow-wrap:anywhere]">
+              {title}
+            </h2>
+            {children && <div className="mt-1.5 space-y-2 text-sm leading-relaxed text-ink-2">{children}</div>}
+          </div>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-surface-2 px-6 py-3.5">
+          <button ref={cancelRef} className="btn h-9 px-4" onClick={onCancel}>
+            {cancelLabel ?? t("common.cancel")}
+          </button>
+          <button
+            className={`btn h-9 px-4 font-bold ${danger ? "!border-danger !bg-danger !text-white hover:!opacity-90" : "btn-primary"}`}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * A button that opens a dialog asking "are you sure?" before it acts. Use it for anything
+ * that deletes: `heading` says what is about to go, `message` what else it takes with it.
  */
 export function ConfirmButton({
   onConfirm,
   children,
+  heading,
+  message,
   confirmLabel,
   className = "btn",
   disabled,
@@ -83,38 +176,38 @@ export function ConfirmButton({
 }: {
   onConfirm: () => void;
   children: ReactNode;
+  /** The question at the top of the dialog, e.g. "Delete “Amazing Grace”?" */
+  heading: string;
+  /** Under the heading: what happens, and what stays. "This can't be undone." is added after it. */
+  message?: ReactNode;
+  /** Text of the red button (default: Delete). */
   confirmLabel?: string;
   className?: string;
   disabled?: boolean;
   title?: string;
 }) {
-  const [armed, setArmed] = useState(false);
-  useT();
-  confirmLabel ??= t("common.confirmAgain");
-
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(timer);
-  }, [armed]);
-
+  const [asking, setAsking] = useState(false);
+  const t = useT();
   return (
-    <button
-      className={`${className} ${armed ? "!w-auto !border-danger !bg-danger !px-3 !text-white" : ""}`}
-      disabled={disabled}
-      title={title}
-      aria-label={armed ? confirmLabel : title}
-      onClick={() => {
-        if (armed) {
-          setArmed(false);
-          onConfirm();
-        } else {
-          setArmed(true);
-        }
-      }}
-    >
-      {armed ? confirmLabel : children}
-    </button>
+    <>
+      <button className={className} disabled={disabled} title={title} aria-label={title} aria-haspopup="dialog" onClick={() => setAsking(true)}>
+        {children}
+      </button>
+      {asking && (
+        <AlertDialog
+          title={heading}
+          confirmLabel={confirmLabel ?? t("common.delete")}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => {
+            setAsking(false);
+            onConfirm();
+          }}
+        >
+          {message && <p>{message}</p>}
+          <p className="font-semibold text-ink">{t("confirm.cannotUndo")}</p>
+        </AlertDialog>
+      )}
+    </>
   );
 }
 

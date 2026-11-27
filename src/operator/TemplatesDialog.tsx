@@ -118,7 +118,8 @@ export function TemplatesDialog({ onClose }: { onClose: () => void }) {
               />
               <ConfirmButton
                 className="btn btn-ghost btn-icon hover:!text-danger"
-                confirmLabel={t("common.deleteQ")}
+                heading={t("confirm.deleteNamed", { name: selected.name || t("templates.untitled") })}
+                message={t("confirm.templateText")}
                 title={t("templates.deleteTitle")}
                 onConfirm={() => {
                   deleteTemplate(selected.id);

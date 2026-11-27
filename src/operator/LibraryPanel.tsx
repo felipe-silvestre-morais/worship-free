@@ -415,7 +415,8 @@ function ListsMenu({ listId, onSelect, onClose }: { listId?: string; onSelect: (
             <input id="list-name" className="field !h-8 min-w-0 flex-1 !text-sm" value={current.name} onChange={(e) => rename(current.id, e.target.value)} />
             <ConfirmButton
               className="btn btn-ghost btn-icon !h-8 hover:!text-danger"
-              confirmLabel={t("common.deleteQ")}
+              heading={t("confirm.deleteNamed", { name: current.name || t("common.untitled") })}
+              message={t("confirm.listText")}
               title={t("lists.deleteTitle")}
               onConfirm={() => {
                 remove(current.id);

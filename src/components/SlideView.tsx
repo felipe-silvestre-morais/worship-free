@@ -3,7 +3,7 @@ import { formatClock, remainingSeconds } from "../lib/countdown";
 import type { ScreenMode } from "../lib/presenter";
 import { backgroundCss, BUILTIN_THEMES, FONT_STACKS } from "../lib/themes";
 import type { CountdownConfig, ImageFit, LogoSettings, ResolvedSlide, Theme } from "../lib/types";
-import { AnnouncementsSlide, Fit, RichTextSlide, textStyle } from "./RichSlides";
+import { AnnouncementsSlide, Fit, RichTextSlide, textStyle, WithPicture } from "./RichSlides";
 import { CanvasSlide } from "./CanvasSlide";
 import { ContactSlide, OfferingSlide } from "./InfoSlides";
 import { ServiceStartSlide } from "./ServiceStartSlide";
@@ -27,7 +27,15 @@ interface Props {
  * output window, so what you see is what the congregation sees. Sizes use container units, so
  * a thumbnail and a 4K projector look the same.
  */
-export function SlideView({ slide, screen = "normal", theme = BUILTIN_THEMES[0], logo, shownAt = Date.now(), live = false }: Props) {
+/** Words over a darkened background picture are always light, whatever the theme says. */
+function overPicture(theme: Theme, slide: ResolvedSlide | undefined): Theme {
+  return slide?.picture?.position === "background" && slide.picture.mediaId
+    ? { ...theme, text: { ...theme.text, color: "#ffffff", shadow: true } }
+    : theme;
+}
+
+export function SlideView({ slide, screen = "normal", theme: themeProp = BUILTIN_THEMES[0], logo, shownAt = Date.now(), live = false }: Props) {
+  const theme = overPicture(themeProp, slide);
   if (screen === "black") return <div className="h-full w-full bg-black" />;
   if (screen === "white") return <div className="h-full w-full bg-white" />;
 
@@ -49,31 +57,33 @@ export function SlideView({ slide, screen = "normal", theme = BUILTIN_THEMES[0],
       )}
 
       <div className="absolute inset-0">
-        {screen === "logo" ? (
-          <BigLogo logo={logo} theme={theme} />
-        ) : kind === "image" ? (
-          <MediaImage id={slide!.mediaRef} fit={slide!.fit ?? "contain"} />
-        ) : kind === "video" ? (
-          <MediaVideo id={slide!.mediaRef} fit={slide!.fit ?? "contain"} loop={!!slide!.loop} muted={!live || !!slide!.muted} />
-        ) : kind === "countdown" ? (
-          <Countdown title={slide!.title} config={slide!.countdown!} shownAt={shownAt} theme={theme} />
-        ) : kind === "offering" && slide!.offering ? (
-          <OfferingSlide slide={slide!} theme={theme} />
-        ) : kind === "contact" && slide!.contact ? (
-          <ContactSlide slide={slide!} theme={theme} logo={logo} />
-        ) : kind === "servicestart" && slide!.carousel && slide!.countdown ? (
-          <ServiceStartSlide slide={slide!} theme={theme} shownAt={shownAt} />
-        ) : kind === "spotlight" && slide!.spotlight ? (
-          <SpotlightSlide slide={slide!} theme={theme} shownAt={shownAt} />
-        ) : kind === "announcements" && slide!.announcements ? (
-          <AnnouncementsSlide slide={slide!} theme={theme} />
-        ) : slide?.canvas ? (
-          <CanvasSlide elements={slide.canvas} theme={theme} />
-        ) : slide?.rich ? (
-          <RichTextSlide slide={slide} theme={theme} />
-        ) : kind === "blank" || !slide ? null : (
-          <FitText title={slide.title} lines={slide.lines} theme={theme} />
-        )}
+        <WithPicture picture={screen === "normal" ? slide?.picture : undefined}>
+          {screen === "logo" ? (
+            <BigLogo logo={logo} theme={theme} />
+          ) : kind === "image" ? (
+            <MediaImage id={slide!.mediaRef} fit={slide!.fit ?? "contain"} />
+          ) : kind === "video" ? (
+            <MediaVideo id={slide!.mediaRef} fit={slide!.fit ?? "contain"} loop={!!slide!.loop} muted={!live || !!slide!.muted} />
+          ) : kind === "countdown" ? (
+            <Countdown title={slide!.title} config={slide!.countdown!} shownAt={shownAt} theme={theme} />
+          ) : kind === "offering" && slide!.offering ? (
+            <OfferingSlide slide={slide!} theme={theme} />
+          ) : kind === "contact" && slide!.contact ? (
+            <ContactSlide slide={slide!} theme={theme} logo={logo} />
+          ) : kind === "servicestart" && slide!.carousel && slide!.countdown ? (
+            <ServiceStartSlide slide={slide!} theme={theme} shownAt={shownAt} />
+          ) : kind === "spotlight" && slide!.spotlight ? (
+            <SpotlightSlide slide={slide!} theme={theme} shownAt={shownAt} />
+          ) : kind === "announcements" && slide!.announcements ? (
+            <AnnouncementsSlide slide={slide!} theme={theme} />
+          ) : slide?.canvas ? (
+            <CanvasSlide elements={slide.canvas} theme={theme} />
+          ) : slide?.rich ? (
+            <RichTextSlide slide={slide} theme={theme} />
+          ) : kind === "blank" || !slide ? null : (
+            <FitText title={slide.title} lines={slide.lines} theme={theme} />
+          )}
+        </WithPicture>
       </div>
 
       {showCornerLogo && <CornerLogo logo={logo!} />}
@@ -82,6 +92,9 @@ export function SlideView({ slide, screen = "normal", theme = BUILTIN_THEMES[0],
         <div
           className="absolute inset-x-0 bottom-0 truncate px-[3%] pb-[1.5%] text-center"
           style={{
+            // Beside a picture, the credit sits under the words, not over the picture.
+            left: slide.picture?.mediaId && slide.picture.position === "left" ? "42%" : undefined,
+            right: slide.picture?.mediaId && slide.picture.position === "right" ? "42%" : undefined,
             fontSize: "max(7px, 2.6cqh)",
             color: isMedia ? "rgba(255,255,255,0.85)" : theme.text.color,
             opacity: isMedia ? 1 : 0.75,

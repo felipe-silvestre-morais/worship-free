@@ -955,5 +955,34 @@ export const en = {
 
   "library.langNone": "No songs in {language} yet. Set a song's language when you create or edit it, or choose All languages to see every song.",
 
+  // ---- Confirmations, pictures and library sync ----
+  "confirm.deleteNamed": "Delete “{name}”?",
+  "confirm.cannotUndo": "This can't be undone.",
+  "confirm.songText": "It will be removed from the library, from every song list and from every playlist that uses it.",
+  "confirm.playlistText": "The playlist and everything in it will be deleted. The songs stay in your library.",
+  "confirm.listText": "The list will be deleted. The songs stay in your library.",
+  "confirm.slideText": "It will be removed from the library. Playlists that already use it keep their copy.",
+  "confirm.templateText": "Playlists made from it are not changed.",
+  "confirm.themeText": "Songs, slides and playlists that used it go back to the default look.",
+  "confirm.undoText": "Your library goes back to how it was before the last import.",
+  "picture.label": "Picture (optional)",
+  "picture.position": "Where the picture goes",
+  "picture.background": "Behind the text",
+  "picture.left": "Left",
+  "picture.right": "Right",
+  "picture.top": "Top",
+  "picture.dim": "Darken the picture",
+  "sync.libraryTitle": "Update the library too?",
+  "sync.libraryText": "This slide came from your slides library. Do you want to bring these changes to the slide in the library?",
+  "sync.libraryYes": "Update the library",
+  "sync.libraryNo": "Only this playlist",
+  "sync.playlistsTitle": "Update the playlists too?",
+  "sync.playlistsText": "This library slide is also used in playlists. Do you want to override those slides with this version?",
+  "sync.playlistsYes": "Override them",
+  "sync.playlistsNo": "Keep them as they are",
+  "playlist.editSong": "Edit song",
+  "playlist.doubleClickEdit": "double-click to edit",
+  "playlist.linkedToLibrary": "Linked to the slides library. Click to update the library with this slide.",
+
   // @@end
 } as const;

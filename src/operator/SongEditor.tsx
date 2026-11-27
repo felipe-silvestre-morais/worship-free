@@ -122,7 +122,8 @@ export function SongEditor({ song, onClose }: Props) {
                   deleteSong(song.id);
                   onClose();
                 }}
-                confirmLabel={t("song.deleteConfirm")}
+                heading={t("confirm.deleteNamed", { name: song.title || t("common.untitled") })}
+                message={t("confirm.songText")}
               >
                 <Trash2 size={15} /> {t("common.delete")}
               </ConfirmButton>

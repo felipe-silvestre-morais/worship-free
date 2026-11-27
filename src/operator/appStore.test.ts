@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BUILTIN_THEMES, DEFAULT_THEME_ID } from "../lib/themes";
-import type { Song } from "../lib/types";
-import { activePlaylist, DEFAULT_REMOTE_PIN, isValidPin, migrateSaved, moveInArray, useAppStore, type AppState } from "./appStore";
+import type { PlaylistItem, Song } from "../lib/types";
+import { activePlaylist, DEFAULT_REMOTE_PIN, isValidPin, migrateSaved, moveInArray, playlistsLinkedTo, useAppStore, type AppState } from "./appStore";
 
 const initial = useAppStore.getState();
 const store = () => useAppStore.getState();
@@ -120,6 +120,57 @@ describe("other slides", () => {
     expect(active().items[0]).toMatchObject({ id, kind: "image", mediaId: "m1" });
     store().updateItem({ id, kind: "image", mediaId: "m1", fit: "cover", caption: "Hi", themeId: "t" });
     expect(active().items[0]).toMatchObject({ fit: "cover", caption: "Hi", themeId: "t" });
+  });
+});
+
+describe("slides library links", () => {
+  const welcome = { kind: "scripture", reference: "John 1:1", text: "In the beginning" } as const;
+
+  it("a slide taken from the library remembers where it came from", () => {
+    const slideId = store().saveLibrarySlide({ name: "Welcome", item: welcome });
+    store().useLibrarySlide(slideId);
+    expect(active().items[0].libraryId).toBe(slideId);
+    expect(store().slideLibrary[0].item).not.toHaveProperty("libraryId");
+  });
+
+  it("saving to the library never stores the link or the hidden flag", () => {
+    const slideId = store().saveLibrarySlide({ name: "Welcome", item: { ...welcome, libraryId: "x", hidden: true } });
+    expect(store().slideLibrary.find((s) => s.id === slideId)!.item).toEqual(welcome);
+  });
+
+  it("applying a library slide overwrites every linked slide, in every playlist, and keeps ids and hidden", () => {
+    const slideId = store().saveLibrarySlide({ name: "Welcome", item: welcome });
+    store().useLibrarySlide(slideId);
+    const first = active().items[0];
+    store().updateItem({ ...first, hidden: true } as PlaylistItem);
+    store().createPlaylist("Other");
+    store().useLibrarySlide(slideId);
+    store().addItem({ ...welcome }); // not linked: stays as it is
+
+    store().saveLibrarySlide({ id: slideId, name: "Welcome", item: { ...welcome, text: "New words" } });
+    expect(playlistsLinkedTo(store().playlists, slideId).map((x) => x.slides)).toEqual([1, 1]);
+    expect(store().applyLibrarySlide(slideId)).toBe(2);
+
+    const [a, b] = store().playlists;
+    expect(a.items[0]).toMatchObject({ id: first.id, text: "New words", hidden: true, libraryId: slideId });
+    expect(b.items[0]).toMatchObject({ text: "New words", libraryId: slideId });
+    expect(b.items[1]).toMatchObject({ text: "In the beginning" });
+  });
+
+  it("deleting a library slide unlinks the slides that came from it", () => {
+    const slideId = store().saveLibrarySlide({ name: "Welcome", item: welcome });
+    store().useLibrarySlide(slideId);
+    store().deleteLibrarySlide(slideId);
+    expect(active().items[0].libraryId).toBeUndefined();
+    expect(active().items[0]).toMatchObject({ text: "In the beginning" });
+  });
+
+  it("linkItemToLibrary links and unlinks an item", () => {
+    const id = store().addItem(welcome);
+    store().linkItemToLibrary(id, "lib");
+    expect(active().items[0].libraryId).toBe("lib");
+    store().linkItemToLibrary(id, undefined);
+    expect(active().items[0].libraryId).toBeUndefined();
   });
 });
 

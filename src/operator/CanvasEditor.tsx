@@ -279,7 +279,7 @@ export function CanvasEditor({
       themeId,
     };
     if (onSave) onSave(draft);
-    else if (item) state.updateItem({ ...draft, id: item.id });
+    else if (item) state.updateItem({ ...draft, id: item.id, hidden: item.hidden, libraryId: item.libraryId });
     else state.addItem(draft);
     onClose();
   };

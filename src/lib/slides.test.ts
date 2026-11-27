@@ -326,4 +326,19 @@ describe("hidden items, scripture titles and canvas colours", () => {
     );
     expect(slides[0].canvasBackground).toBe("#123456");
   });
+
+  it("carries an optional picture on scripture and offering slides, and ignores an empty one", () => {
+    const picture = { mediaId: "m1", position: "left" as const, fit: "cover" as const, dim: 0.5 };
+    const { slides } = buildPlaylistSlides(
+      playlist([
+        { kind: "scripture", id: "a", reference: "John 3:16", text: "For God so loved", picture },
+        { kind: "scripture", id: "b", reference: "John 3:17", text: "For God sent", picture: { ...picture, mediaId: "" } },
+        { kind: "offering", id: "c", title: "Offering", message: "Give", qr: "none", accent: "#fff", picture },
+      ]),
+      [],
+    );
+    expect(slides[0].picture).toEqual(picture);
+    expect(slides[1].picture).toBeUndefined();
+    expect(slides[2].picture).toEqual(picture);
+  });
 });

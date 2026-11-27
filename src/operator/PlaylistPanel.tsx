@@ -48,7 +48,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
-import { ConfirmButton, EmptyState, Field, Popup, SECTION_CHIP, ThemeSelect } from "../components/ui";
+import { AlertDialog, ConfirmButton, EmptyState, Field, Popup, SECTION_CHIP, ThemeSelect } from "../components/ui";
 import { searchSongs } from "../lib/library";
 import { presenter } from "../lib/presenter";
 import { effectiveSequence } from "../lib/songText";
@@ -56,7 +56,7 @@ import { datedName, toData } from "../lib/templates";
 import { findTheme, themeName as nameOfTheme } from "../lib/themes";
 import { formatNumber, t, tk, type MessageKey } from "../i18n/core";
 import { useT } from "../i18n/react";
-import type { PlaceholderItem, PlaylistItem, SectionItem, Song } from "../lib/types";
+import type { ItemData, PlaceholderItem, PlaylistItem, SectionItem, Song } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
 import { kindName, type EditableKind, type ItemEditRequest } from "./ItemEditor";
 import { ExportMenu } from "./ExportMenu";
@@ -69,6 +69,8 @@ interface Props {
   onShowItem: (itemId: string) => void;
   /** Open the slide editor for a new item of some kind, or for an existing item. */
   onEditItem: (request: ItemEditRequest) => void;
+  /** Open the song editor for a song. */
+  onEditSong: (song: Song) => void;
   /** Open the service templates dialog. */
   onTemplates: () => void;
 }
@@ -92,7 +94,7 @@ const KIND_ICON: Record<PlaylistItem["kind"], LucideIcon> = {
   placeholder: CircleDashed,
 };
 
-export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }: Props) {
+export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, onTemplates }: Props) {
   const state = useAppStore();
   const playlist = activePlaylist(state);
   const [openOptions, setOpenOptions] = useState<string | null>(null);
@@ -100,11 +102,31 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
   const [savedToLibrary, setSavedToLibrary] = useState<string | null>(null);
   const t = useT();
 
+  /** A slide just edited that came from the library: waiting for "update the library too?". */
+  const [libraryPrompt, setLibraryPrompt] = useState<{ slideId: string; data: ItemData } | null>(null);
+  const inLibrary = (item: PlaylistItem) => !!item.libraryId && state.slideLibrary.some((x) => x.id === item.libraryId);
+
+  /** The bookmark: save the slide to the library, or (if it is already there) update that copy. */
   const saveToLibrary = (item: PlaylistItem) => {
-    const data = toData(item);
-    state.saveLibrarySlide({ name: slideName(data), item: structuredClone(data) });
+    const data = structuredClone(toData(item));
+    const linked = inLibrary(item) ? item.libraryId : undefined;
+    const slideId = state.saveLibrarySlide({ id: linked, name: slideName(data), item: data });
+    if (!linked) state.linkItemToLibrary(item.id, slideId);
     setSavedToLibrary(item.id);
     setTimeout(() => setSavedToLibrary((id) => (id === item.id ? null : id)), 1500);
+  };
+
+  /** Edit a slide. If it is linked to the library, ask afterwards whether the library should follow. */
+  const editSlide = (item: PlaylistItem) => {
+    const slideId = inLibrary(item) ? item.libraryId : undefined;
+    if (!slideId) return onEditItem({ item });
+    onEditItem({
+      item,
+      onSave: (data) => {
+        state.updateItem({ ...data, id: item.id, hidden: item.hidden, libraryId: slideId } as PlaylistItem);
+        setLibraryPrompt({ slideId, data });
+      },
+    });
   };
 
   // Numbers count songs and slides, not headings or empty slots.
@@ -193,7 +215,8 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
           <ConfirmButton
             className="btn btn-ghost btn-icon"
             onConfirm={() => state.deletePlaylist(playlist.id)}
-            confirmLabel={t("common.deleteQ")}
+            heading={t("confirm.deleteNamed", { name: playlist.name || t("common.untitled") })}
+            message={t("confirm.playlistText")}
             title={t("playlist.delete")}
           >
             <Trash2 size={15} />
@@ -266,7 +289,12 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                     <Icon size={14} />
                   </span>
 
-                  <button className="min-w-0 flex-1 py-0.5 text-left" onClick={() => onShowItem(item.id)} title={t("playlist.showOnScreen")}>
+                  <button
+                    className="min-w-0 flex-1 py-0.5 text-left"
+                    onClick={() => onShowItem(item.id)}
+                    onDoubleClick={song ? () => onEditSong(song) : undefined}
+                    title={song ? `${t("playlist.showOnScreen")} · ${t("playlist.doubleClickEdit")}` : t("playlist.showOnScreen")}
+                  >
                     <div className={`truncate ${item.kind === "song" ? "font-serif text-[15.5px] font-semibold" : "text-[14px]"} text-ink ${item.hidden ? "line-through decoration-ink-3" : ""}`}>
                       {describe(item, song)}
                     </div>
@@ -286,27 +314,43 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
                   <div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     {item.kind === "song" ? (
                       song && (
-                        <button
-                          className={`btn btn-ghost btn-icon ${optionsOpen ? "!bg-accent-soft !text-accent-text" : ""}`}
-                          onClick={() => setOpenOptions(optionsOpen ? null : item.id)}
-                          title={t("playlist.songOptions")}
-                          aria-label={t("playlist.songOptions")}
-                          aria-expanded={optionsOpen}
-                        >
-                          <SlidersHorizontal size={15} />
-                        </button>
+                        <>
+                          <button
+                            className="btn btn-ghost btn-icon"
+                            onClick={() => onEditSong(song)}
+                            title={t("playlist.editSong")}
+                            aria-label={t("library.editNamed", { title: song.title })}
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            className={`btn btn-ghost btn-icon ${optionsOpen ? "!bg-accent-soft !text-accent-text" : ""}`}
+                            onClick={() => setOpenOptions(optionsOpen ? null : item.id)}
+                            title={t("playlist.songOptions")}
+                            aria-label={t("playlist.songOptions")}
+                            aria-expanded={optionsOpen}
+                          >
+                            <SlidersHorizontal size={15} />
+                          </button>
+                        </>
                       )
                     ) : item.kind !== "blank" ? (
                       <>
                         <button
-                          className={`btn btn-ghost btn-icon ${savedToLibrary === item.id ? "!text-accent-text" : ""}`}
+                          className={`btn btn-ghost btn-icon ${savedToLibrary === item.id || inLibrary(item) ? "!text-accent-text" : ""}`}
                           onClick={() => saveToLibrary(item)}
-                          title={savedToLibrary === item.id ? t("playlist.savedToLibrary") : t("playlist.saveToLibrary")}
+                          title={
+                            savedToLibrary === item.id
+                              ? t("playlist.savedToLibrary")
+                              : inLibrary(item)
+                                ? t("playlist.linkedToLibrary")
+                                : t("playlist.saveToLibrary")
+                          }
                           aria-label={t("playlist.saveToLibrary")}
                         >
-                          {savedToLibrary === item.id ? <BookmarkCheck size={15} /> : <BookmarkPlus size={15} />}
+                          {savedToLibrary === item.id || inLibrary(item) ? <BookmarkCheck size={15} /> : <BookmarkPlus size={15} />}
                         </button>
-                        <button className="btn btn-ghost btn-icon" onClick={() => onEditItem({ item })} title={t("common.edit")} aria-label={t("common.edit")}>
+                        <button className="btn btn-ghost btn-icon" onClick={() => editSlide(item)} title={t("common.edit")} aria-label={t("common.edit")}>
                           <Pencil size={15} />
                         </button>
                       </>
@@ -392,6 +436,23 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onTemplates }:
           </button>
         </div>
       </div>
+      {libraryPrompt && (
+        <AlertDialog
+          tone="accent"
+          icon={<BookmarkCheck size={20} />}
+          title={t("sync.libraryTitle")}
+          confirmLabel={t("sync.libraryYes")}
+          cancelLabel={t("sync.libraryNo")}
+          onCancel={() => setLibraryPrompt(null)}
+          onConfirm={() => {
+            const { slideId, data } = libraryPrompt;
+            state.saveLibrarySlide({ id: slideId, name: slideName(data), item: structuredClone(data) });
+            setLibraryPrompt(null);
+          }}
+        >
+          <p>{t("sync.libraryText")}</p>
+        </AlertDialog>
+      )}
     </section>
   );
 }

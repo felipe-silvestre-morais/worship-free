@@ -278,7 +278,8 @@ function ThemesTab() {
                 deleteTheme(theme.id);
                 setSelectedId(church.defaultThemeId);
               }}
-              confirmLabel={t("settings.deleteTheme")}
+              heading={t("confirm.deleteNamed", { name: theme.name || t("common.untitled") })}
+              message={t("confirm.themeText")}
             >
               {t("common.delete")}
             </ConfirmButton>

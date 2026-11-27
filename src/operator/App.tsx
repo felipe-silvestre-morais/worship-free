@@ -410,6 +410,7 @@ export function App() {
           songById={songById}
           onShowItem={showItem}
           onEditItem={(request) => setDialog({ type: "item", request })}
+          onEditSong={(song) => setDialog({ type: "song", song })}
           onTemplates={() => setDialog({ type: "templates" })}
         />
         <PreviewPanel />

@@ -273,6 +273,8 @@ export interface ResolvedSlide {
   canvasBackground?: string;
   /** Announcement slides: one or more entries, and the accent colour for their icons. */
   announcements?: { heading?: string; entries: AnnouncementEntry[]; accent: string; single: boolean; columns?: number };
+  /** Scripture and offering slides: the picture beside or behind the words. */
+  picture?: SlidePicture;
   /** Offering slides. */
   offering?: OfferingContent;
   /** Contact slides. */
@@ -295,7 +297,23 @@ interface ItemBase {
   themeId?: string;
   /** Kept in the playlist but left out of the presentation. */
   hidden?: boolean;
+  /** The slides-library entry this slide was saved to or taken from (see appStore.ts). */
+  libraryId?: string;
 }
+
+/** An optional picture on a scripture or offering slide. */
+export interface SlidePicture {
+  /** Picture in the media store. */
+  mediaId: string;
+  name?: string;
+  /** "background" puts the picture behind the text, darkened by `dim`. */
+  position: "left" | "right" | "top" | "background";
+  fit: ImageFit;
+  /** 0–0.9, only for a background picture. */
+  dim: number;
+}
+
+export const DEFAULT_SLIDE_PICTURE: Omit<SlidePicture, "mediaId"> = { position: "background", fit: "cover", dim: 0.5 };
 
 export interface SongItem extends ItemBase {
   kind: "song";
@@ -358,6 +376,8 @@ export interface OfferingContent {
   /** Under the QR code, e.g. "Scan to give online". */
   qrLabel?: string;
   accent: string;
+  /** Optional picture next to or behind the text. */
+  picture?: SlidePicture;
 }
 
 export interface OfferingItem extends ItemBase, OfferingContent {
@@ -443,6 +463,8 @@ export interface ScriptureItem extends ItemBase {
   version?: string;
   /** Verse text; a blank line starts a new slide. */
   text: string;
+  /** Optional picture next to or behind the verses. */
+  picture?: SlidePicture;
 }
 
 export interface ImageItem extends ItemBase {

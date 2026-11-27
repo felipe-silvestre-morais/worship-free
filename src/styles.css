@@ -192,6 +192,24 @@ body {
     transform: none;
   }
 }
+@keyframes wf-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+.wf-dialog {
+  animation: wf-dialog-in 0.16s ease-out;
+}
+.wf-dialog-backdrop {
+  animation: wf-fade-in 0.14s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-dialog,
+  .wf-dialog-backdrop {
+    animation: none;
+  }
+}
 @keyframes wf-fade-in {
   from {
     opacity: 0;

@@ -8,7 +8,7 @@ import { activePlaylist, useAppStore, type NewItem } from "./appStore";
 import { AnnouncementsForm, newEntry } from "./AnnouncementsForm";
 import { ServiceStartForm, starterGroups } from "./ServiceStartForm";
 import { newBlock, SpotlightForm } from "./SpotlightForm";
-import { ContactForm, OfferingForm } from "./InfoForms";
+import { ContactForm, OfferingForm, PictureFields } from "./InfoForms";
 import { CanvasEditor } from "./CanvasEditor";
 import { CountdownFields } from "./CountdownFields";
 import { useSlideLook } from "./useSlideLook";
@@ -218,6 +218,7 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
                 <textarea className="field h-48" value={draft.text} onChange={(e) => update({ text: e.target.value })} />
               </Field>
               <p className="text-xs text-ink-3">{t("scripture.hint")}</p>
+              <PictureFields value={draft.picture} onChange={(picture) => update({ picture })} />
             </>
           )}
 

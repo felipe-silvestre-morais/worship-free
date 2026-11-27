@@ -1,12 +1,69 @@
 import { CHANNELS } from "../components/InfoSlides";
 import { Field, MediaPicker, Segmented } from "../components/ui";
-import { CONTACT_CHANNELS, type ContactItem, type OfferingItem } from "../lib/types";
+import { CONTACT_CHANNELS, DEFAULT_SLIDE_PICTURE, type ContactItem, type OfferingItem, type SlidePicture } from "../lib/types";
 import { AccentPicker } from "./AnnouncementsForm";
 import { useT } from "../i18n/react";
 import { tk } from "../i18n/core";
 
 type OfferingDraft = Omit<OfferingItem, "id">;
 type ContactDraft = Omit<ContactItem, "id">;
+
+/** An optional picture for a scripture or offering slide: pick one, then say where it goes. */
+export function PictureFields({ value, onChange }: { value?: SlidePicture; onChange: (picture: SlidePicture | undefined) => void }) {
+  const t = useT();
+  const set = (changes: Partial<SlidePicture>) => value && onChange({ ...value, ...changes });
+  return (
+    <div className="space-y-3">
+      <Field label={t("picture.label")}>
+        <MediaPicker
+          accept="image"
+          mediaId={value?.mediaId}
+          name={value?.name}
+          onChange={(info) => onChange({ ...DEFAULT_SLIDE_PICTURE, ...value, mediaId: info.id, name: info.name })}
+          onClear={() => onChange(undefined)}
+        />
+      </Field>
+      {value?.mediaId && (
+        <>
+          <div>
+            <span className="mb-1.5 block text-[13px] font-bold text-ink-2">{t("picture.position")}</span>
+            <Segmented
+              ariaLabel={t("picture.position")}
+              value={value.position}
+              onChange={(position) => set({ position })}
+              options={[
+                { value: "background", label: t("picture.background") },
+                { value: "left", label: t("picture.left") },
+                { value: "right", label: t("picture.right") },
+                { value: "top", label: t("picture.top") },
+              ]}
+            />
+          </div>
+          {value.position === "background" ? (
+            <Field label={t("picture.dim")}>
+              <input
+                type="range"
+                min={0}
+                max={0.9}
+                step={0.05}
+                value={value.dim}
+                onChange={(e) => set({ dim: Number(e.target.value) })}
+                className="w-full"
+              />
+            </Field>
+          ) : (
+            <Field label={t("editor.fit")}>
+              <select className="field" value={value.fit} onChange={(e) => set({ fit: e.target.value as SlidePicture["fit"] })}>
+                <option value="cover">{t("editor.fitCover")}</option>
+                <option value="contain">{t("editor.fitContain")}</option>
+              </select>
+            </Field>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 /** Offering slide: the encouragement, other ways to give, and an optional QR code. */
 export function OfferingForm({ draft, update }: { draft: OfferingDraft; update: (changes: Partial<OfferingDraft>) => void }) {
@@ -63,6 +120,7 @@ export function OfferingForm({ draft, update }: { draft: OfferingDraft; update: 
           <input className="field" value={draft.qrLabel ?? ""} onChange={(e) => update({ qrLabel: e.target.value })} placeholder={t("offering.qrLabelPlaceholder")} />
         </Field>
       )}
+      <PictureFields value={draft.picture} onChange={(picture) => update({ picture })} />
       <AccentPicker label={t("form.accent")} value={draft.accent} onChange={(accent) => update({ accent })} />
     </div>
   );

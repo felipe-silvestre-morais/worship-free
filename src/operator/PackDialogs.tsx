@@ -160,7 +160,9 @@ export function BackupPanel() {
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-ink-3">
               <ConfirmButton
                 className="btn btn-ghost h-8 text-xs"
-                confirmLabel={t("backup.undoConfirm")}
+                heading={t("backup.undoConfirm")}
+                message={t("confirm.undoText")}
+                confirmLabel={t("backup.undoButton")}
                 onConfirm={() =>
                   void undoImport().then((ok) => setStatus(ok ? t("backup.undone") : t("backup.nothingToUndo")))
                 }

@@ -3,7 +3,7 @@ import { Fragment, useLayoutEffect, useMemo, useRef, type CSSProperties, type Re
 import { parseRich, type Block, type Span } from "../lib/richText";
 import { announcementColumns } from "../lib/slides";
 import { FONT_STACKS } from "../lib/themes";
-import type { AnnouncementEntry, AnnouncementIcon, ResolvedSlide, Theme } from "../lib/types";
+import type { AnnouncementEntry, AnnouncementIcon, ResolvedSlide, SlidePicture, Theme } from "../lib/types";
 import { announcementIcon } from "./announcementIcons";
 import { useMediaUrl } from "./useMediaUrl";
 
@@ -194,6 +194,37 @@ export function RichTextSlide({ slide, theme }: { slide: ResolvedSlide; theme: T
     );
 
   return <div className="h-full w-full p-[6%]">{text}</div>;
+}
+
+/**
+ * Puts a slide's picture beside, above or behind whatever is drawn (`children`). With no picture
+ * (or one that is not in the media store) the children are drawn as they are.
+ */
+export function WithPicture({ picture, children }: { picture?: SlidePicture; children: ReactNode }) {
+  const url = useMediaUrl(picture?.mediaId);
+  if (!picture || !url) return <>{children}</>;
+  const { position, fit, dim } = picture;
+  if (position === "background")
+    return (
+      <div className="relative h-full w-full">
+        <img src={url} alt="" className="absolute inset-0 h-full w-full" style={{ objectFit: fit }} />
+        <div className="absolute inset-0" style={{ background: `rgba(0,0,0,${dim})` }} />
+        <div className="absolute inset-0">{children}</div>
+      </div>
+    );
+  if (position === "top")
+    return (
+      <div className="flex h-full w-full flex-col">
+        <Picture url={url} fit={fit} className="h-[42%] w-full" />
+        <div className="relative min-h-0 flex-1">{children}</div>
+      </div>
+    );
+  return (
+    <div className={`flex h-full w-full ${position === "left" ? "flex-row" : "flex-row-reverse"}`}>
+      <Picture url={url} fit={fit} className="h-full w-[42%]" />
+      <div className="relative min-w-0 flex-1">{children}</div>
+    </div>
+  );
 }
 
 function Picture({ url, fit, className }: { url: string; fit: "contain" | "cover"; className: string }) {

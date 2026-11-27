@@ -230,6 +230,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
         lines: body.split("\n"),
         title: item.title?.trim() || undefined,
         rich: { body, layout: DEFAULT_TEXT_LAYOUT },
+        picture: item.picture?.mediaId ? item.picture : undefined,
         footer: reference || undefined,
       }));
     }
@@ -270,7 +271,7 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
 
     case "offering": {
       const { id: _id, kind: _kind, themeId: _theme, ...offering } = item;
-      return [{ key, kind: "offering", label: item.title || t("kind.offering"), title: item.title || undefined, lines: [], offering }];
+      return [{ key, kind: "offering", label: item.title || t("kind.offering"), title: item.title || undefined, lines: [], offering, picture: offering.picture?.mediaId ? offering.picture : undefined }];
     }
 
     case "contact": {

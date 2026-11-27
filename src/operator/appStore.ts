@@ -101,6 +101,10 @@ export interface AppState {
   /** Save a new library slide (no id) or replace one; returns its id. */
   saveLibrarySlide: (slide: { id?: string; name: string; item: NewItem }) => string;
   deleteLibrarySlide: (slideId: string) => void;
+  /** Remember that an item of the active playlist belongs to a library slide (or forget it). */
+  linkItemToLibrary: (itemId: string, slideId: string | undefined) => void;
+  /** Overwrite every playlist slide linked to a library slide with the library's version; returns how many. */
+  applyLibrarySlide: (slideId: string) => number;
   /** Copy a library slide into the active playlist (into `slotId` if given). */
   useLibrarySlide: (slideId: string, slotId?: string) => void;
 
@@ -123,6 +127,13 @@ const emptyPlaylist = (name = t("playlist.newName")): Playlist => ({ id: newId()
 
 export function activePlaylist(state: Pick<AppState, "playlists" | "activePlaylistId">): Playlist {
   return state.playlists.find((p) => p.id === state.activePlaylistId) ?? state.playlists[0];
+}
+
+/** The playlists that have slides linked to a library slide, and how many slides in each. */
+export function playlistsLinkedTo(playlists: Playlist[], slideId: string): { playlist: Playlist; slides: number }[] {
+  return playlists
+    .map((playlist) => ({ playlist, slides: playlist.items.filter((i) => i.libraryId === slideId).length }))
+    .filter((x) => x.slides > 0);
 }
 
 export function moveInArray<T>(items: T[], from: number, to: number): T[] {
@@ -378,7 +389,9 @@ export const useAppStore = create<AppState>()(
           })),
 
         saveLibrarySlide: ({ id, name, item }) => {
-          const slide: LibrarySlide = { id: id ?? newId(), name, item, updatedAt: new Date().toISOString() };
+          // The library keeps the slide itself, not where it was used.
+          const { libraryId: _link, hidden: _hidden, ...clean } = item;
+          const slide: LibrarySlide = { id: id ?? newId(), name, item: clean as ItemData, updatedAt: new Date().toISOString() };
           set((s) => ({
             slideLibrary: s.slideLibrary.some((x) => x.id === slide.id)
               ? s.slideLibrary.map((x) => (x.id === slide.id ? slide : x))
@@ -386,11 +399,38 @@ export const useAppStore = create<AppState>()(
           }));
           return slide.id;
         },
-        deleteLibrarySlide: (slideId) => set((s) => ({ slideLibrary: s.slideLibrary.filter((x) => x.id !== slideId) })),
+        deleteLibrarySlide: (slideId) =>
+          set((s) => ({
+            slideLibrary: s.slideLibrary.filter((x) => x.id !== slideId),
+            // Slides that came from it are on their own now.
+            playlists: s.playlists.map((p) =>
+              p.items.some((i) => i.libraryId === slideId)
+                ? { ...p, items: p.items.map((i) => (i.libraryId === slideId ? { ...i, libraryId: undefined } : i)) }
+                : p,
+            ),
+          })),
+        linkItemToLibrary: (itemId, slideId) =>
+          updateItems((items) => items.map((i) => (i.id === itemId ? { ...i, libraryId: slideId } : i))),
+        applyLibrarySlide: (slideId) => {
+          const slide = get().slideLibrary.find((x) => x.id === slideId);
+          if (!slide) return 0;
+          let count = 0;
+          set((s) => ({
+            playlists: s.playlists.map((p) => ({
+              ...p,
+              items: p.items.map((i) => {
+                if (i.libraryId !== slideId) return i;
+                count++;
+                return { ...structuredClone(slide.item), id: i.id, libraryId: slideId, hidden: i.hidden } as PlaylistItem;
+              }),
+            })),
+          }));
+          return count;
+        },
         useLibrarySlide: (slideId, slotId) => {
           const slide = get().slideLibrary.find((x) => x.id === slideId);
           if (!slide) return;
-          const item = { ...structuredClone(slide.item), id: newId() } as PlaylistItem;
+          const item = { ...structuredClone(slide.item), id: newId(), libraryId: slideId } as PlaylistItem;
           updateItems((items) =>
             slotId && items.some((i) => i.id === slotId)
               ? items.map((i) => (i.id === slotId ? item : i))

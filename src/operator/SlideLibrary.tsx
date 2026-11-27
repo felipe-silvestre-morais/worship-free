@@ -1,11 +1,11 @@
-import { BookOpen, Contact, Film, GalleryHorizontal, HandCoins, Hourglass, Image, LayoutDashboard, LayoutTemplate, Megaphone, Pencil, Plus, Timer, Trash2, type LucideIcon } from "lucide-react";
+import { BookmarkCheck, BookOpen, Contact, Film, GalleryHorizontal, HandCoins, Hourglass, Image, LayoutDashboard, LayoutTemplate, Megaphone, Pencil, Plus, Timer, Trash2, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SlideView } from "../components/SlideView";
-import { ConfirmButton, EmptyState, Popup } from "../components/ui";
+import { AlertDialog, ConfirmButton, EmptyState, Popup } from "../components/ui";
 import { buildPlaylistSlides } from "../lib/slides";
 import { resolveThemeId } from "../lib/themes";
 import type { ItemData, LibrarySlide, PlaylistItem } from "../lib/types";
-import { activePlaylist, useAppStore } from "./appStore";
+import { activePlaylist, playlistsLinkedTo, useAppStore } from "./appStore";
 import { kindName, type EditableKind, type ItemEditRequest } from "./ItemEditor";
 import { useSlideLook } from "./useSlideLook";
 import { t } from "../i18n/core";
@@ -54,7 +54,10 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
   const save = useAppStore((s) => s.saveLibrarySlide);
   const remove = useAppStore((s) => s.deleteLibrarySlide);
   const use = useAppStore((s) => s.useLibrarySlide);
+  const apply = useAppStore((s) => s.applyLibrarySlide);
   const [choosing, setChoosing] = useState(false);
+  /** A library slide just edited that playlists also use: waiting for "override them?". */
+  const [applyTo, setApplyTo] = useState<{ slideId: string; names: string[] } | null>(null);
   const [justAdded, setJustAdded] = useState<string | null>(null);
   const t = useT();
 
@@ -71,7 +74,11 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
     onEditItem({
       item: { ...slide.item, id: slide.id } as PlaylistItem,
       saveLabel: t("slides.saveToLibrary"),
-      onSave: (item) => save({ id: slide.id, name: slideName(item), item }),
+      onSave: (item) => {
+        save({ id: slide.id, name: slideName(item), item });
+        const used = playlistsLinkedTo(useAppStore.getState().playlists, slide.id);
+        if (used.length > 0) setApplyTo({ slideId: slide.id, names: used.map((u) => u.playlist.name || t("common.untitled")) });
+      },
     });
 
   const add = (slide: LibrarySlide) => {
@@ -129,7 +136,8 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
               </button>
               <ConfirmButton
                 className="btn btn-icon !h-7 !w-7 shadow-pop hover:!text-danger"
-                confirmLabel={t("common.deleteQ")}
+                heading={t("confirm.deleteNamed", { name: slide.name })}
+                message={t("confirm.slideText")}
                 title={t("slides.deleteTitle")}
                 onConfirm={() => remove(slide.id)}
               >
@@ -149,6 +157,30 @@ export function SlideLibrary({ onEditItem }: { onEditItem: (request: ItemEditReq
           </li>
         )}
       </ul>
+
+      {applyTo && (
+        <AlertDialog
+          tone="accent"
+          icon={<BookmarkCheck size={20} />}
+          title={t("sync.playlistsTitle")}
+          confirmLabel={t("sync.playlistsYes")}
+          cancelLabel={t("sync.playlistsNo")}
+          onCancel={() => setApplyTo(null)}
+          onConfirm={() => {
+            apply(applyTo.slideId);
+            setApplyTo(null);
+          }}
+        >
+          <p>{t("sync.playlistsText")}</p>
+          <div className="rounded-lg border border-line bg-surface-2 px-3 py-2">
+            <div className="text-xs font-bold text-ink-3">{t("count.playlist", { count: applyTo.names.length })}</div>
+            <div className="mt-0.5 text-[13px] text-ink">
+              {applyTo.names.slice(0, 5).join(", ")}
+              {applyTo.names.length > 5 ? "…" : ""}
+            </div>
+          </div>
+        </AlertDialog>
+      )}
     </>
   );
 }
