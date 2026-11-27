@@ -63,6 +63,10 @@ Second line
 
 Headers: Verse, Chorus, Pre-chorus, Bridge, Refrain, Intro, Interlude, Ending/Outro and Tag, with or without a number. Short forms such as `[V1]` and `[C]` work too.
 
+## About this project
+
+WorshipFree was built by Felipe Silvestre, using Claude AI models (Anthropic) and OpenAI models as coding assistants.
+
 ## For developers
 
 **Stack:** Tauri 2 (Rust) · React 19 · TypeScript · Vite · Tailwind CSS 4 · Zustand · Vitest
