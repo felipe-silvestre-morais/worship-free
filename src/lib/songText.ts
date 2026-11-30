@@ -105,7 +105,7 @@ function aliases(): Record<string, SectionType> {
   return allAliases.names;
 }
 
-const HEADER_LINE = /^\s*\[([^\]]+)\]\s*$/;
+export const HEADER_LINE = /^\s*\[([^\]]+)\]\s*$/;
 
 /** "Verse 2" → { type: "verse", number: 2 }. Returns null for names that aren't a known type. */
 export function parseSectionName(name: string): { type: SectionType; number?: number } | null {

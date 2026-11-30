@@ -1,12 +1,13 @@
-import { Printer, Trash2, TriangleAlert } from "lucide-react";
+import { Printer, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { printSongs } from "./songPdf";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { SlideView } from "../components/SlideView";
 import { ConfirmButton, Field, SECTION_CHIP, ThemeSelect } from "../components/ui";
 import { buildSongSlides } from "../lib/slides";
 import { findTheme } from "../lib/themes";
 import { logoSettings } from "./useSlideLook";
-import { nextSectionHeader, parseSongText, sectionName, serializeSongText } from "../lib/songText";
+import { parseSongText, sectionName, serializeSongText } from "../lib/songText";
+import { detectParts, insertHeaderAt, pastedLyrics, tagBlockAt } from "../lib/songParts";
 import { useT } from "../i18n/react";
 import { LANGUAGES, languageName } from "../i18n/core";
 import type { LicenseStatus, SectionType, Song } from "../lib/types";
@@ -48,6 +49,8 @@ export function SongEditor({ song, onClose }: Props) {
   const logo = logoSettings(church);
   const lyricsRef = useRef<HTMLTextAreaElement>(null);
   const cursorPlaced = useRef(false);
+  /** After "Detect parts": what it found, and the lyrics and sequence to go back to. */
+  const [detectNote, setDetectNote] = useState<{ found: boolean; undo?: { lyrics: string; sequence: string[] } } | null>(null);
 
   const { sections, warnings } = useMemo(() => parseSongText(lyrics), [lyrics]);
   const sectionIds = new Set(sections.map((s) => s.id));
@@ -92,21 +95,58 @@ export function SongEditor({ song, onClose }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /** Insert a section header at the cursor, numbering verses automatically. */
-  const insertSection = (type: SectionType) => {
+  /** Replace the lyrics through the browser's own editing, so Ctrl+Z can undo it. */
+  const replaceLyrics = (next: string, caret: number) => {
     const el = lyricsRef.current;
-    // Until the lyrics box has been clicked into, add at the end.
-    const pos = el && cursorPlaced.current ? el.selectionStart : lyrics.length;
-    const before = lyrics.slice(0, pos);
-    const header = `${nextSectionHeader(before, type)}\n`;
-    const prefix = before === "" || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
-    const next = before + prefix + header + lyrics.slice(pos);
-    setLyrics(next);
+    if (next === lyrics) {
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+      return;
+    }
+    if (el) {
+      el.focus();
+      el.select();
+      if (!document.execCommand("insertText", false, next)) setLyrics(next);
+    } else setLyrics(next);
     requestAnimationFrame(() => {
-      const caret = (before + prefix + header).length;
       el?.focus();
       el?.setSelectionRange(caret, caret);
     });
+  };
+
+  /**
+   * A part chip: give the block of lyrics under the cursor that heading (replacing the one it
+   * has), numbering verses automatically. Until the lyrics box has been clicked into, add at the end.
+   */
+  const tagSection = (type: SectionType) => {
+    const el = lyricsRef.current;
+    const edit = el && cursorPlaced.current ? tagBlockAt(lyrics, el.selectionStart, type) : insertHeaderAt(lyrics, lyrics.length, type);
+    replaceLyrics(edit.text, edit.caret);
+  };
+
+  const detect = () => {
+    const found = detectParts(lyrics);
+    const undo = { lyrics, sequence };
+    if (found.text === lyrics.trim() && found.sequence.length === 0) {
+      setDetectNote({ found: false });
+      return;
+    }
+    replaceLyrics(found.text, 0);
+    setSequence(found.sequence);
+    setDetectNote({ found: true, undo });
+  };
+
+  const paste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const plain = e.clipboardData.getData("text/plain");
+    const text = pastedLyrics(plain, e.clipboardData.getData("text/html") || undefined);
+    if (text === plain) return;
+    e.preventDefault();
+    if (!document.execCommand("insertText", false, text)) {
+      const el = e.currentTarget;
+      const { selectionStart: start, selectionEnd: end } = el;
+      setLyrics(lyrics.slice(0, start) + text + lyrics.slice(end));
+      requestAnimationFrame(() => el.setSelectionRange(start + text.length, start + text.length));
+    }
   };
 
   return (
@@ -202,12 +242,22 @@ export function SongEditor({ song, onClose }: Props) {
             <div className="flex min-h-72 flex-1 flex-col" data-tour="song-lyrics">
               <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-[13px] font-bold text-ink-2">{t("song.lyrics")}</span>
-                <span className="mr-auto text-xs text-ink-3">{t("song.insertHeading")}</span>
+                <button
+                  className="mr-auto inline-flex h-6 items-center gap-1 rounded border border-line bg-surface px-2 text-xs text-ink-2 transition hover:border-accent hover:text-ink disabled:opacity-50"
+                  onClick={detect}
+                  disabled={lyrics.trim() === ""}
+                  title={t("song.detectPartsTitle")}
+                >
+                  <Sparkles size={13} /> {t("song.detectParts")}
+                </button>
+                <span className="text-xs text-ink-3">{t("song.insertHeading")}</span>
                 {INSERT_TYPES.map((type) => (
                   <button
                     key={type}
                     className={`h-6 rounded border px-2 text-xs transition hover:brightness-95 dark:hover:brightness-125 ${SECTION_CHIP[type]}`}
-                    onClick={() => insertSection(type)}
+                    // Keep the cursor in the lyrics box, so the chip knows which part it is in.
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => tagSection(type)}
                   >
                     {sectionName(type)}
                   </button>
@@ -217,12 +267,34 @@ export function SongEditor({ song, onClose }: Props) {
                 ref={lyricsRef}
                 className="field min-h-64 flex-1 resize-none font-serif text-[15px] leading-relaxed"
                 value={lyrics}
-                onChange={(e) => setLyrics(e.target.value)}
+                onChange={(e) => {
+                  setLyrics(e.target.value);
+                  setDetectNote(null);
+                }}
+                onPaste={paste}
                 onFocus={() => (cursorPlaced.current = true)}
                 spellCheck
                 placeholder={t("song.lyricsPlaceholder", { verse: `${sectionName("verse")} 1`, chorus: sectionName("chorus") })}
                 aria-label={t("song.lyrics")}
               />
+              {detectNote && (
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-2" role="status">
+                  <Sparkles size={13} className="shrink-0" /> {detectNote.found ? t("song.detected") : t("song.detectedNothing")}
+                  {detectNote.undo && (
+                    <button
+                      className="ml-1 font-semibold text-accent underline-offset-2 hover:underline"
+                      onClick={() => {
+                        const { undo } = detectNote;
+                        replaceLyrics(undo!.lyrics, 0);
+                        setSequence(undo!.sequence);
+                        setDetectNote(null);
+                      }}
+                    >
+                      {t("common.undo")}
+                    </button>
+                  )}
+                </p>
+              )}
               {warnings.length > 0 && (
                 <ul className="mt-2 space-y-1 text-xs text-amber-800 dark:text-amber-300">
                   {warnings.map((w) => (
