@@ -1,6 +1,6 @@
 [package]
 name = "worship-free"
-version = "0.1.4"
+version = "0.1.5"
 description = "Free, simple, offline worship presentation app"
 edition = "2021"
 
