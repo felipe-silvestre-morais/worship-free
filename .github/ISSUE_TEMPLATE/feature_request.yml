@@ -1,0 +1,31 @@
+name: Idea or feature request
+description: Suggest something that would make Sunday mornings easier
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: WorshipFree aims to stay simple enough for an untrained volunteer. Ideas that make common tasks easier are the most likely to be accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      placeholder: During the service I often need to ... but right now I have to ...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: How do you handle this today?
+      description: A workaround, or how another app does it.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I'd like to help build this.

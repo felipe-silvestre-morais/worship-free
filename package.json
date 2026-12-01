@@ -1,6 +1,8 @@
 {
   "name": "worship-free",
   "private": true,
+  "license": "GPL-3.0-or-later",
+  "repository": "github:felipe-silvestre-morais/worship-free",
   "version": "0.1.5",
   "type": "module",
   "description": "Free, simple, offline worship presentation app for Windows and macOS",

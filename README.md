@@ -1,5 +1,11 @@
 # WorshipFree
 
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![CI](https://github.com/felipe-silvestre-morais/worship-free/actions/workflows/ci.yml/badge.svg)](https://github.com/felipe-silvestre-morais/worship-free/actions/workflows/ci.yml)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+> **WorshipFree is now open source!** The code is free for anyone to use, study, improve and share under the GPL-3.0. Developers, translators, testers and church volunteers are all welcome. See [how to contribute](#contributing).
+
 **A free, simple worship presentation app for Windows and macOS.** Show song lyrics, scripture, announcements, pictures and videos on your projector. It works offline, and your church's library stays on your own computer.
 
 It is built for the volunteer who runs the slides on Sunday morning and has never been trained to use it.
@@ -67,6 +73,17 @@ Headers: Verse, Chorus, Pre-chorus, Bridge, Refrain, Intro, Interlude, Ending/Ou
 
 WorshipFree was built by Felipe Silvestre, using Claude AI models (Anthropic) and OpenAI models as coding assistants.
 
+## Contributing
+
+WorshipFree is a community project, and you don't need to be a programmer to help:
+
+- **Found a bug or have an idea?** [Open an issue](https://github.com/felipe-silvestre-morais/worship-free/issues/new/choose).
+- **Questions?** Ask in [Discussions](https://github.com/felipe-silvestre-morais/worship-free/discussions).
+- **Speak another language?** Help translate the app.
+- **Write code?** Pick an issue labelled [`good first issue`](https://github.com/felipe-silvestre-morais/worship-free/labels/good%20first%20issue) and send a pull request.
+
+Read the [contributing guide](CONTRIBUTING.md) to get started, and please follow our [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go to [SECURITY.md](SECURITY.md), not public issues.
+
 ## For developers
 
 **Stack:** Tauri 2 (Rust) · React 19 · TypeScript · Vite · Tailwind CSS 4 · Zustand · Vitest
@@ -107,3 +124,7 @@ public/packs/   the bundled hymn package
 - The giving link is `DONATE_URL` in `src/operator/Donate.tsx`.
 - Releasing installers is described in [.github/RELEASING.md](.github/RELEASING.md). The landing page lives in the [website repository](https://github.com/felipe-silvestre-morais/worship-free-site); `docs/` holds a local reference copy.
 - The full product plan is in [PRODUCT_PLAN.md](PRODUCT_PLAN.md).
+
+## License
+
+WorshipFree is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License v3.0](LICENSE) or (at your option) any later version. The bundled hymns are in the public domain, and the bundled fonts keep their own open licences.

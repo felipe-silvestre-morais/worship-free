@@ -1,10 +1,10 @@
 # Releasing Worship Free
 
-The **Build installers** workflow builds and tests the Windows and macOS installers. It publishes the EXE, MSI and universal DMG as assets on the [public website repository](https://github.com/felipe-silvestre-morais/worship-free-site/releases). The private app repository keeps the workflow artifacts.
+The **Build installers** workflow builds and tests the Windows and macOS installers. It publishes the EXE, MSI and universal DMG as assets on the [public website repository](https://github.com/felipe-silvestre-morais/worship-free-site/releases). The app repository keeps the workflow artifacts.
 
 ## Configure the workflow
 
-Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for the public `worship-free-site` repository only. Give it **Contents** and **Pull requests** read/write access. Save it as `WORSHIP_FREE_SITE_TOKEN` in the [private app repository’s Actions secrets](https://github.com/felipe-silvestre-morais/worship-free/settings/secrets/actions). Renew the secret when the token expires.
+Create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for the public `worship-free-site` repository only. Give it **Contents** and **Pull requests** read/write access. Save it as `WORSHIP_FREE_SITE_TOKEN` in the [app repository’s Actions secrets](https://github.com/felipe-silvestre-morais/worship-free/settings/secrets/actions). Renew the secret when the token expires.
 
 ## Publish a version
 
