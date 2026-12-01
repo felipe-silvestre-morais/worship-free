@@ -1,7 +1,7 @@
-import { Check, ListPlus, Music, PanelLeftClose, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import { CalendarPlus, Check, ListPlus, Music, PanelLeftClose, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmButton, EmptyState, Popup } from "../components/ui";
-import { daysSince, formatDate, songStats, sortSongs, sungAgo, type SongSort, type SongStats } from "../lib/history";
+import { daysSince, formatDate, isRecentlyAdded, pinNewSongs, songStats, sortSongs, sungAgo, type SongSort, type SongStats } from "../lib/history";
 import { formatList, languageName } from "../i18n/core";
 import { useT } from "../i18n/react";
 import { allTags, filterByLanguage, firstLine, languagesIn, searchSongs } from "../lib/library";
@@ -88,6 +88,8 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
   const [tag, setTag] = useState("");
   const [listId, setListId] = useState("");
   const [sort, setSort] = useState<SongSort>("title");
+  // "day" shows only the songs added in the last 24 hours.
+  const [added, setAdded] = useState<"any" | "day">("any");
   const appLanguage = useAppStore((s) => s.language);
   // The list starts on the app's language, and goes back to it whenever the language is changed in Settings.
   const [langMode, setLangMode] = useState<string>("auto");
@@ -109,10 +111,13 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
   const mode = langMode === "auto" || langMode === "all" || languages.some((l) => l.code === langMode) ? langMode : "auto";
   const { songs: inLanguage, hidden } = useMemo(() => filterByLanguage(source, mode, appLanguage), [source, mode, appLanguage]);
   const tags = useMemo(() => allTags(inLanguage), [inLanguage]);
-  const visible = useMemo(
-    () => sortSongs(searchSongs(inLanguage, { query, tag: tags.includes(tag) ? tag : "" }), sort, stats),
-    [inLanguage, query, tag, tags, sort, stats],
-  );
+  const visible = useMemo(() => {
+    const now = Date.now();
+    const found = searchSongs(inLanguage, { query, tag: tags.includes(tag) ? tag : "" });
+    const sorted = sortSongs(added === "day" ? found.filter((s) => isRecentlyAdded(s, now)) : found, sort, stats);
+    // Songs added today go to the top so they are easy to put in the playlist (not while searching).
+    return added === "any" && query.trim() === "" ? pinNewSongs(sorted, now) : sorted;
+  }, [inLanguage, query, tag, tags, sort, stats, added]);
 
   // Draw the rows as the list scrolls, so a library of thousands of songs stays quick.
   const [limit, setLimit] = useState(PAGE);
@@ -233,11 +238,11 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
       )}
 
       {source.length > 0 && (
-        <div className="flex items-center gap-2 border-y border-line bg-surface-2/60 px-4 py-1.5 text-xs text-ink-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-y border-line bg-surface-2/60 px-4 py-1.5 text-xs text-ink-3">
           <label className="flex min-w-0 items-center gap-1.5">
             <span className="shrink-0">{t("library.sortBy")}</span>
             <select
-              className="min-w-0 rounded border-none bg-transparent py-0.5 font-bold text-ink-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="min-w-[5rem] rounded border-none bg-transparent py-0.5 font-bold text-ink-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
               value={sort}
               onChange={(e) => setSort(e.target.value as SongSort)}
             >
@@ -246,6 +251,20 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
                   {t(s.label)}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="flex shrink-0 items-center gap-1" title={t("library.filterAdded")}>
+            <CalendarPlus size={13} className="shrink-0" aria-hidden />
+            <select
+              aria-label={t("library.filterAdded")}
+              className={`rounded border-none bg-transparent py-0.5 font-bold outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                added === "day" ? "text-accent-text" : "text-ink-2"
+              }`}
+              value={added}
+              onChange={(e) => setAdded(e.target.value as "any" | "day")}
+            >
+              <option value="any">{t("library.addedAny")}</option>
+              <option value="day">{t("library.addedDay")}</option>
             </select>
           </label>
           <span className="ml-auto w-[5.5rem] shrink-0 truncate text-right">{t("library.lastSung")}</span>
@@ -261,7 +280,14 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
             title={t("library.doubleClick")}
           >
             <div className="min-w-0 flex-1">
-              <div className="truncate font-serif text-[15.5px] font-semibold text-ink">{song.title}</div>
+              <div className="flex items-center gap-1.5">
+                <span className="truncate font-serif text-[15.5px] font-semibold text-ink">{song.title}</span>
+                {isRecentlyAdded(song) && (
+                  <span className="shrink-0 rounded bg-accent-soft px-1.5 py-px text-[10px] font-bold tracking-wide text-accent-text uppercase">
+                    {t("library.new")}
+                  </span>
+                )}
+              </div>
               <div className="truncate text-[13px] text-ink-3">{song.author || firstLine(song)}</div>
             </div>
             <div
@@ -314,7 +340,11 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
         )}
         {source.length > 0 && visible.length === 0 && (
           <li className="px-2 py-6 text-center text-sm text-ink-3">
-            {inLanguage.length === 0 && mode !== "all" ? t("library.langNone", { language: languageName(mode === "auto" ? appLanguage : mode) }) : t("library.noMatch", { query })}
+            {inLanguage.length === 0 && mode !== "all"
+              ? t("library.langNone", { language: languageName(mode === "auto" ? appLanguage : mode) })
+              : added === "day" && query.trim() === ""
+                ? t("library.noRecent")
+                : t("library.noMatch", { query })}
           </li>
         )}
       </ul>

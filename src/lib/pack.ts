@@ -251,6 +251,7 @@ function cleanSong(v: Obj): Song | undefined {
     arrangement: strings(v.arrangement),
     tags: strings(v.tags),
     language: isString(v.language) ? v.language : "en",
+    addedAt: isString(v.addedAt) ? v.addedAt : undefined,
     licenseStatus: (LICENCES.has(v.licenseStatus as string) ? v.licenseStatus : "licensed") as Song["licenseStatus"],
   };
 }

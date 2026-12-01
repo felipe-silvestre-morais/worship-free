@@ -80,6 +80,8 @@ export interface AppState {
   addItem: (item: NewItem) => string;
   /** Add an item right after another one (e.g. under a section heading). */
   addItemAfter: (afterId: string, item: NewItem) => string;
+  /** Put a copy of an item right after it; returns the copy's id (or undefined if there is no such item). */
+  duplicateItem: (itemId: string) => string | undefined;
   /** Replace an item (matched by id) in the active playlist. */
   updateItem: (item: PlaylistItem) => void;
   removeItem: (itemId: string) => void;
@@ -262,9 +264,11 @@ export const useAppStore = create<AppState>()(
 
         saveSong: (song) =>
           set((s) => {
-            const saved = { ...song, updatedAt: new Date().toISOString() };
-            const exists = s.songs.some((x) => x.id === song.id);
-            return { songs: exists ? s.songs.map((x) => (x.id === song.id ? saved : x)) : [...s.songs, saved] };
+            const now = new Date().toISOString();
+            const before = s.songs.find((x) => x.id === song.id);
+            // A song keeps the day it was added through every edit; one with no date stays "old".
+            const saved = { ...song, updatedAt: now, addedAt: before ? before.addedAt : (song.addedAt ?? now) };
+            return { songs: before ? s.songs.map((x) => (x.id === song.id ? saved : x)) : [...s.songs, saved] };
           }),
 
         deleteSong: (songId) =>
@@ -343,6 +347,18 @@ export const useAppStore = create<AppState>()(
             const at = items.findIndex((i) => i.id === afterId);
             const added = { ...item, id } as PlaylistItem;
             return at < 0 ? [...items, added] : [...items.slice(0, at + 1), added, ...items.slice(at + 1)];
+          });
+          return id;
+        },
+        duplicateItem: (itemId) => {
+          const source = activePlaylist(get()).items.find((i) => i.id === itemId);
+          if (!source) return undefined;
+          const id = newId();
+          // A deep copy, so changing one never changes the other. It starts out unlinked from the slides library.
+          const copy = { ...structuredClone(source), id, libraryId: undefined } as PlaylistItem;
+          updateItems((items) => {
+            const at = items.findIndex((i) => i.id === itemId);
+            return [...items.slice(0, at + 1), copy, ...items.slice(at + 1)];
           });
           return id;
         },

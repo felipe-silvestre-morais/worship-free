@@ -102,6 +102,20 @@ describe("songs", () => {
     expect(store().songs[0].updatedAt).toBeTruthy();
   });
 
+  it("remembers when a song was added, and keeps that through edits", () => {
+    store().saveSong(song("s1"));
+    const added = store().songs[0].addedAt;
+    expect(added).toBeTruthy();
+    store().saveSong({ ...song("s1"), title: "Renamed" });
+    expect(store().songs[0].addedAt).toBe(added);
+  });
+
+  it("does not make an older song with no date look new when it is edited", () => {
+    useAppStore.setState({ songs: [song("old")] });
+    store().saveSong({ ...song("old"), title: "Edited" });
+    expect(store().songs[0].addedAt).toBeUndefined();
+  });
+
   it("deleting a song removes it from every playlist", () => {
     store().saveSong(song("s1"));
     store().addSong("s1");
@@ -111,6 +125,32 @@ describe("songs", () => {
     store().deleteSong("s1");
     expect(store().songs).toEqual([]);
     expect(store().playlists.map((p) => p.items.length)).toEqual([1, 0]);
+  });
+});
+
+describe("duplicating a slide", () => {
+  it("puts an independent copy right after the slide", () => {
+    const id = store().addItem({ kind: "text", title: "Welcome", body: "Hello", canvas: { elements: [] } } as never);
+    store().addBlank();
+    const copyId = store().duplicateItem(id);
+    const items = active().items;
+    expect(items.map((i) => i.kind)).toEqual(["text", "text", "blank"]);
+    expect(items[1].id).toBe(copyId);
+    expect(copyId).not.toBe(id);
+    // Changing the copy leaves the original alone.
+    store().updateItem({ ...items[1], title: "Changed" } as never);
+    expect((active().items[0] as { title: string }).title).toBe("Welcome");
+  });
+
+  it("starts the copy unlinked from the slides library", () => {
+    const id = store().addItem({ kind: "blank", libraryId: "lib-1" } as never);
+    const copyId = store().duplicateItem(id)!;
+    expect(active().items.find((i) => i.id === id)?.libraryId).toBe("lib-1");
+    expect(active().items.find((i) => i.id === copyId)?.libraryId).toBeUndefined();
+  });
+
+  it("does nothing for a slide that isn't there", () => {
+    expect(store().duplicateItem("nope")).toBeUndefined();
   });
 });
 

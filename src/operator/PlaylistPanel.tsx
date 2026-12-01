@@ -54,11 +54,12 @@ import { presenter } from "../lib/presenter";
 import { effectiveSequence } from "../lib/songText";
 import { datedName, toData } from "../lib/templates";
 import { findTheme, themeName as nameOfTheme } from "../lib/themes";
-import { formatNumber, t, tk, type MessageKey } from "../i18n/core";
+import { t, tk, type MessageKey } from "../i18n/core";
 import { useT } from "../i18n/react";
 import type { ItemData, PlaceholderItem, PlaylistItem, SectionItem, Song } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
 import { kindName, type EditableKind, type ItemEditRequest } from "./ItemEditor";
+import { describe } from "./describeItem";
 import { ExportMenu } from "./ExportMenu";
 import { SequenceEditor } from "./SequenceEditor";
 import { slideName } from "./SlideLibrary";
@@ -99,6 +100,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
   const playlist = activePlaylist(state);
   const [openOptions, setOpenOptions] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
   const [savedToLibrary, setSavedToLibrary] = useState<string | null>(null);
   const t = useT();
 
@@ -367,6 +369,14 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
                       />
                     )}
                     <button
+                      className="btn btn-ghost btn-icon"
+                      onClick={() => state.duplicateItem(item.id)}
+                      title={t("playlist.duplicateSlide")}
+                      aria-label={t("playlist.duplicateSlide")}
+                    >
+                      <Copy size={15} />
+                    </button>
+                    <button
                       className={`btn btn-ghost btn-icon ${item.hidden ? "!text-accent-text" : ""}`}
                       onClick={() => state.updateItem({ ...item, hidden: item.hidden ? undefined : true })}
                       title={item.hidden ? t("playlist.show") : t("playlist.hide")}
@@ -418,24 +428,60 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
         </SortableContext>
       </DndContext>
 
-      {/* Add other slides */}
+      {/* Add other slides: one button, so the list can grow without crowding the panel */}
       <div className="border-t border-line bg-surface px-3 py-2.5" data-tour="add-slides">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[13px] font-bold text-ink-2">{t("common.add")}</span>
-          {ADD_KINDS.map((kind) => {
-            const Icon = KIND_ICON[kind];
-            return (
-              <button key={kind} className="btn" onClick={() => onEditItem({ kind })}>
-                <Icon size={14} className="text-ink-3" /> {kindName(kind)}
-              </button>
-            );
-          })}
-          <button className="btn" onClick={state.addBlank}>
-            <Square size={14} className="text-ink-3" /> {t("kind.blank")}
+        <div className="relative">
+          <button
+            className={`btn w-full justify-center ${addOpen ? "!bg-accent-soft !text-accent-text" : ""}`}
+            onClick={() => setAddOpen(!addOpen)}
+            aria-haspopup="menu"
+            aria-expanded={addOpen}
+          >
+            <Plus size={15} strokeWidth={2.5} /> {t("common.add")}
           </button>
-          <button className="btn" onClick={() => state.addItem({ kind: "section", title: "" })} title={t("playlist.sectionTitle")}>
-            <Heading size={14} className="text-ink-3" /> {t("kind.section")}
-          </button>
+          {addOpen && (
+            <Popup onClose={() => setAddOpen(false)} align="left" className="w-[min(24rem,calc(100vw-1rem))]">
+              <div className="grid max-h-[70vh] grid-cols-2 gap-1 overflow-auto p-0.5" role="menu">
+                {ADD_KINDS.map((kind) => {
+                  const Icon = KIND_ICON[kind];
+                  return (
+                    <button
+                      key={kind}
+                      role="menuitem"
+                      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-ink hover:bg-surface-2"
+                      onClick={() => {
+                        setAddOpen(false);
+                        onEditItem({ kind });
+                      }}
+                    >
+                      <Icon size={15} className="shrink-0 text-ink-3" /> <span className="truncate">{kindName(kind)}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  role="menuitem"
+                  className="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-ink hover:bg-surface-2"
+                  onClick={() => {
+                    setAddOpen(false);
+                    state.addBlank();
+                  }}
+                >
+                  <Square size={15} className="shrink-0 text-ink-3" /> <span className="truncate">{t("kind.blank")}</span>
+                </button>
+                <button
+                  role="menuitem"
+                  className="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm text-ink hover:bg-surface-2"
+                  title={t("playlist.sectionTitle")}
+                  onClick={() => {
+                    setAddOpen(false);
+                    state.addItem({ kind: "section", title: "" });
+                  }}
+                >
+                  <Heading size={15} className="shrink-0 text-ink-3" /> <span className="truncate">{t("kind.section")}</span>
+                </button>
+              </div>
+            </Popup>
+          )}
         </div>
       </div>
       {libraryPrompt && (
@@ -739,44 +785,5 @@ function SortableRow({
   );
 }
 
-/** Short name for a playlist item, as shown in the service order and on the stage. */
-export function describe(item: PlaylistItem, song: Song | undefined): string {
-  switch (item.kind) {
-    case "song":
-      return song?.title ?? t("playlist.deletedSong");
-    case "text":
-      return item.title || item.body.split("\n")[0] || t("kind.text");
-    case "scripture":
-      return [item.reference || t("kind.scripture"), item.version].filter(Boolean).join(" ");
-    case "image":
-      return item.caption || item.name || t("kind.image");
-    case "video":
-      return item.name || t("kind.video");
-    case "countdown": {
-      const unit = (n: number, u: "second" | "minute") => formatNumber(n, { style: "unit", unit: u, unitDisplay: "short" });
-      const length =
-        item.countdown.mode === "duration"
-          ? item.countdown.seconds < 60
-            ? unit(item.countdown.seconds, "second")
-            : unit(Math.round(item.countdown.seconds / 60), "minute")
-          : t("playlist.until", { time: item.countdown.until });
-      return `${item.title || t("kind.countdown")}, ${length}`;
-    }
-    case "announcements":
-      return `${item.heading || t("kind.announcements")}, ${t("count.notice", { count: item.entries.length })}`;
-    case "servicestart":
-      return `${item.title || t("kind.servicestart")}, ${t("count.group", { count: item.groups.length })}`;
-    case "spotlight":
-      return `${item.title || t("kind.spotlight")}, ${t("count.block", { count: item.blocks.length })}`;
-    case "offering":
-      return item.title || t("kind.offering");
-    case "contact":
-      return item.title || t("kind.contact");
-    case "blank":
-      return t("playlist.blankSlide");
-    case "section":
-      return item.title || t("kind.section");
-    case "placeholder":
-      return item.label || t("kind.placeholder");
-  }
-}
+// Other files take this from here; it lives in describeItem.ts so the service plan can use it too.
+export { describe };

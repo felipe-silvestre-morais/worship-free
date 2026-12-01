@@ -54,6 +54,30 @@ export function sortSongs<T extends { id: string; title: string }>(songs: T[], s
   return [...songs].sort(compare[sort]);
 }
 
+const DAY_MS = 86_400_000;
+/** How many just-added songs are lifted to the top of the library. */
+export const PINNED_NEW_SONGS = 5;
+
+/** Was the song added to this library in the last 24 hours? */
+export function isRecentlyAdded(song: { addedAt?: string }, now = Date.now()): boolean {
+  const added = song.addedAt ? Date.parse(song.addedAt) : NaN;
+  return !Number.isNaN(added) && now - added >= 0 && now - added < DAY_MS;
+}
+
+/**
+ * Lift the songs added in the last 24 hours (newest first, at most `max`) to the top, so a song
+ * that was just made is right there to put in the playlist. The rest keep their order.
+ */
+export function pinNewSongs<T extends { addedAt?: string }>(songs: T[], now = Date.now(), max = PINNED_NEW_SONGS): T[] {
+  const fresh = songs
+    .filter((s) => isRecentlyAdded(s, now))
+    .sort((a, b) => Date.parse(b.addedAt!) - Date.parse(a.addedAt!))
+    .slice(0, max);
+  if (fresh.length === 0) return songs;
+  const pinned = new Set(fresh);
+  return [...fresh, ...songs.filter((s) => !pinned.has(s))];
+}
+
 function daysBetween(a: string, b: string): number {
   const [ay, am, ad] = a.split("-").map(Number);
   const [by, bm, bd] = b.split("-").map(Number);

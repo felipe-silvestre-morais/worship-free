@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addUse, songStats, sortSongs, sungAgo } from "./history";
+import { addUse, isRecentlyAdded, pinNewSongs, songStats, sortSongs, sungAgo } from "./history";
 
 describe("sorting songs by history", () => {
   const songs = [
@@ -52,5 +52,40 @@ describe("song history", () => {
     expect(sungAgo("2026-10-28", today)).toBe("4 weeks ago");
     expect(sungAgo("2026-07-01", today)).toBe("4 months ago");
     expect(sungAgo("2025-01-01", today)).toBe("Over a year ago");
+  });
+});
+
+describe("recently added songs", () => {
+  const now = Date.parse("2026-11-30T12:00:00Z");
+  const hoursAgo = (h: number) => new Date(now - h * 3_600_000).toISOString();
+
+  it("counts songs added in the last 24 hours", () => {
+    expect(isRecentlyAdded({ addedAt: hoursAgo(2) }, now)).toBe(true);
+    expect(isRecentlyAdded({ addedAt: hoursAgo(23.9) }, now)).toBe(true);
+    expect(isRecentlyAdded({ addedAt: hoursAgo(25) }, now)).toBe(false);
+  });
+  it("treats songs with no date, or a date in the future or garbage, as not new", () => {
+    expect(isRecentlyAdded({}, now)).toBe(false);
+    expect(isRecentlyAdded({ addedAt: "nonsense" }, now)).toBe(false);
+  });
+
+  type Item = { id: string; title: string; addedAt?: string };
+  const songs: Item[] = [
+    { id: "a", title: "A" },
+    { id: "b", title: "B", addedAt: hoursAgo(5) },
+    { id: "c", title: "C" },
+    { id: "d", title: "D", addedAt: hoursAgo(1) },
+    { id: "e", title: "E", addedAt: hoursAgo(80) },
+  ];
+  const ids = (list: { id: string }[]) => list.map((s) => s.id);
+
+  it("moves new songs to the top, newest first, and leaves the rest in order", () => {
+    expect(ids(pinNewSongs(songs, now))).toEqual(["d", "b", "a", "c", "e"]);
+  });
+  it("pins only the newest few, so a big import does not bury the list", () => {
+    const many: Item[] = Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, title: `N${i}`, addedAt: hoursAgo(i + 1) }));
+    const out = pinNewSongs<Item>([{ id: "z", title: "Z" }, ...many], now, 3);
+    expect(ids(out).slice(0, 3)).toEqual(["n0", "n1", "n2"]);
+    expect(ids(out).slice(3)).toEqual(["z", "n3", "n4", "n5", "n6", "n7", "n8"]);
   });
 });

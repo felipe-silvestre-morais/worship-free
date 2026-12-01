@@ -106,6 +106,24 @@ describe("importing without duplicates", () => {
     expect(after.playlists.find((p) => p.id === "p")?.items[0]).toMatchObject({ songId: "a-1" });
   });
 
+  it("dates imported songs from the day they arrived here, and keeps the date of ones replaced", () => {
+    const mine = library({ songs: [song("a-1", "ABC", "My words", { addedAt: "2026-01-01T00:00:00Z" }), song("a-2", "Old", "Old words")] });
+    const theirs = {
+      ...EMPTY_PACK_DATA,
+      songs: [
+        song("b-1", "ABC", "Their words", { addedAt: "2020-01-01T00:00:00Z" }),
+        song("b-2", "Old", "Different words", { addedAt: "2020-01-01T00:00:00Z" }),
+        song("b-3", "Brand new", "New words", { addedAt: "2020-01-01T00:00:00Z" }),
+      ],
+    };
+    const { library: after } = applyImport(mine, theirs, { all: "replace", choices: {}, useChurch: false });
+    const byTitle = (title: string) => after.songs.find((s) => s.title === title)!;
+    expect(byTitle("ABC").addedAt).toBe("2026-01-01T00:00:00Z");
+    expect(byTitle("Old").addedAt).toBeUndefined();
+    const added = Date.parse(byTitle("Brand new").addedAt!);
+    expect(Math.abs(Date.now() - added)).toBeLessThan(60_000);
+  });
+
   it("asks when a song of the same title has different words, and does what was chosen", () => {
     const mine = library({ songs: [song("a-1", "ABC", "My words")] });
     const theirs = { ...EMPTY_PACK_DATA, songs: [song("b-1", "ABC", "Their words")] };

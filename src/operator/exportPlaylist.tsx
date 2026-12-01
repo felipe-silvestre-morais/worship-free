@@ -6,7 +6,9 @@ import { addBrandFooter, loadBrandIcon } from "./pdfFooter";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { SlideView } from "../components/SlideView";
+import { mediaLoading } from "../components/useMediaUrl";
 import { isTauri } from "../lib/bridge";
+import { richToPlain } from "../lib/richText";
 import { t } from "../i18n/core";
 import type { ResolvedSlide } from "../lib/types";
 import type { lookFor } from "./useSlideLook";
@@ -29,15 +31,16 @@ export interface ExportProgress {
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
 
-/** Waits until the slide's pictures have loaded and nothing is changing any more (at most ~4 s). */
+/** Waits until the slide's pictures have loaded and nothing is changing any more (at most ~10 s). */
 async function settled(node: HTMLElement) {
   await frame();
   await frame();
   let last = "";
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 100; i++) {
     await delay(100);
     const images = [...node.querySelectorAll("img")];
-    const loading = images.some((img) => !img.complete) || node.querySelector("[data-loading-media]") !== null;
+    const loading =
+      mediaLoading() || images.some((img) => !img.complete) || node.querySelector("[data-loading-media]") !== null;
     const now = `${images.length}:${node.innerHTML.length}`;
     if (!loading && now === last) return;
     last = now;
@@ -49,7 +52,7 @@ export function slideText(slide: ResolvedSlide): string {
   const parts: string[] = [];
   if (slide.title) parts.push(slide.title);
   if (slide.lines.length > 0 && !slide.rich) parts.push(slide.lines.join("\n"));
-  if (slide.rich) parts.push(slide.rich.body.replace(/^#+\s*/gm, "").replace(/\*\*|\*/g, ""));
+  if (slide.rich) parts.push(richToPlain(slide.rich.body));
   const notice = (e: { title: string; when?: string; where?: string; details?: string }) =>
     [e.title, [e.when, e.where].filter(Boolean).join(", "), e.details].filter(Boolean).join("\n");
   if (slide.announcements) parts.push(...slide.announcements.entries.map(notice));

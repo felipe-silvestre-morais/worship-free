@@ -332,7 +332,7 @@ export function applyImport(current: Library, incoming: PackData, options: Impor
    * Merge one kind. Returns the new list and where each incoming id now lives on this computer.
    * `prepare` fixes up an incoming item (e.g. song and theme ids) before it is stored.
    */
-  function merge<T extends { id: string }>(kind: ConflictKind, list: T[], matches: Match<T>[], prepare: (x: T) => T = (x) => x) {
+  function merge<T extends { id: string }>(kind: ConflictKind, list: T[], matches: Match<T>[], prepare: (x: T, existing?: T) => T = (x) => x) {
     const ids = new Map<string, string>();
     const taken = new Set(list.map((x) => x.id));
     const replaced = new Map<string, T>();
@@ -352,7 +352,7 @@ export function applyImport(current: Library, incoming: PackData, options: Impor
         }
         if (choice === "replace") {
           const id = m.existing.id;
-          replaced.set(id, { ...prepare(inc), id });
+          replaced.set(id, { ...prepare(inc, m.existing), id });
           ids.set(inc.id, id);
           counts.replaced += 1;
           continue;
@@ -372,7 +372,9 @@ export function applyImport(current: Library, incoming: PackData, options: Impor
   // Themes first: songs and playlists point at them.
   const themes = merge("theme", current.themes, a.themes);
   const noMap = new Map<string, string>();
-  const songs = merge("song", current.songs, a.songs, (s) => remap(s, noMap, themes.ids));
+  // A song's "added" date is when it reached this computer, not when it was made on another one.
+  const now = new Date().toISOString();
+  const songs = merge("song", current.songs, a.songs, (s, existing) => ({ ...remap(s, noMap, themes.ids), addedAt: existing ? existing.addedAt : now }));
 
   // Everything else from the file again, now pointing at the songs and themes as merged.
   const rest = remap(restOf(incoming), songs.ids, themes.ids);

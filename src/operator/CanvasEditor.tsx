@@ -23,11 +23,13 @@ import {
   type Rect,
 } from "../lib/canvas";
 import { getMediaUrl, putMedia } from "../lib/media";
+import type { Look } from "../lib/richEdit";
 import { findTheme, resolveThemeId } from "../lib/themes";
 import type { AnnouncementIcon, CanvasElement, ResolvedSlide, TextSlideItem, Theme } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
 import { tk } from "../i18n/core";
 import { CanvasInspector, type AlignTo } from "./CanvasInspector";
+import { NO_LOOK, RichTextEditor, RichToolbar, type RichEditorHandle } from "./RichTextEditor";
 import { logoSettings } from "./useSlideLook";
 
 const BLANK: ResolvedSlide = { key: "canvas-bg", kind: "blank", label: "", lines: [] };
@@ -93,6 +95,11 @@ export function CanvasEditor({
   const [menu, setMenu] = useState<"icon" | "layout" | null>(null);
   const [stageWidth, setStageWidth] = useState(800);
 
+  // The look of the selected words, and the controls to change it, while typing on the slide.
+  const [look, setLook] = useState<Look>(NO_LOOK);
+  const richRef = useRef<RichEditorHandle>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
   const areaRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -102,6 +109,7 @@ export function CanvasEditor({
   const theme: Theme = findTheme(resolveThemeId({ item: { kind: "blank", id: "x", themeId }, playlist, church: state.church }, state.themes), state.themes);
   const logo = logoSettings(state.church);
   const selected = elements.find((e) => e.id === selectedId);
+  const editingText = elements.find((e) => e.id === editingId && e.type === "text") as Extract<CanvasElement, { type: "text" }> | undefined;
 
   // --- History ----------------------------------------------------------------
   const past = useRef<CanvasElement[][]>([]);
@@ -286,7 +294,7 @@ export function CanvasEditor({
 
   const onKey = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement;
-    const typing = !!target.closest?.("input, textarea, select");
+    const typing = !!target.closest?.("input, textarea, select, [contenteditable=true]");
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
 
@@ -341,7 +349,7 @@ export function CanvasEditor({
     const handler = (e: KeyboardEvent) => onKeyRef.current(e);
     // A picture pasted from the clipboard (e.g. a screenshot) is added to the slide.
     const onPaste = (e: ClipboardEvent) => {
-      if ((e.target as HTMLElement).closest?.("input, textarea")) return;
+      if ((e.target as HTMLElement).closest?.("input, textarea, [contenteditable=true]")) return;
       const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
       if (file) {
         e.preventDefault();
@@ -511,8 +519,10 @@ export function CanvasEditor({
                     onDoubleClick={() => el.type === "text" && setEditingId(el.id)}
                   >
                     {isEditing && el.type === "text" ? (
-                      <textarea
-                        className="absolute inset-0 h-full w-full resize-none overflow-hidden border-0 bg-transparent outline-none"
+                      <RichTextEditor
+                        ref={richRef}
+                        value={el.text}
+                        valign={el.valign}
                         style={{
                           ...textBoxStyle(el, theme),
                           padding: textBoxPadding(el),
@@ -520,12 +530,11 @@ export function CanvasEditor({
                           borderRadius: el.radius ? `${el.radius}cqh` : undefined,
                           caretColor: el.color ?? theme.text.color,
                         }}
-                        value={el.text}
-                        onChange={(e) => update(el.id, { text: e.target.value }, "text")}
-                        onFocus={(e) => e.currentTarget.select()}
-                        onBlur={() => setEditingId(null)}
-                        autoFocus
-                        aria-label={t("canvas.text")}
+                        onChange={(text) => update(el.id, { text }, "text")}
+                        onLook={setLook}
+                        onDone={() => setEditingId(null)}
+                        keepFocusIn={toolbarRef}
+                        label={t("canvas.text")}
                       />
                     ) : (
                       <CanvasElementView el={el} theme={theme} placeholder />
@@ -559,6 +568,14 @@ export function CanvasEditor({
                 <div key={`h${y}`} className="pointer-events-none absolute right-0 left-0 h-px bg-pink-500" style={{ top: `${y}%` }} />
               ))}
             </div>
+
+            {editingText && (
+              <div className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center">
+                <div className="pointer-events-auto">
+                  <RichToolbar look={look} boxBold={editingText.bold} boxItalic={editingText.italic} onRun={(c) => richRef.current?.run(c)} toolbarRef={toolbarRef} />
+                </div>
+              </div>
+            )}
 
             <p className="pointer-events-none absolute inset-x-2 bottom-2.5 flex flex-wrap justify-center gap-x-4 gap-y-0.5 text-center text-xs text-ink-3">
               <span>{t("canvas.tipType")}</span>

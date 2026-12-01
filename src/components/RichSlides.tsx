@@ -84,20 +84,31 @@ export function Fit({
   );
 }
 
+/** The look of one run of text: bold, italic, underline, colour, size (relative to the box) and font. */
+export function spanLook(s: Omit<Span, "text">): CSSProperties {
+  const look: CSSProperties = {};
+  if (s.bold) look.fontWeight = 800;
+  if (s.italic) look.fontStyle = "italic";
+  if (s.underline) look.textDecoration = "underline";
+  if (s.color) look.color = s.color;
+  if (s.size !== undefined && s.size !== 1) look.fontSize = `${s.size}em`;
+  if (s.font) look.fontFamily = FONT_STACKS[s.font];
+  return look;
+}
+
 function Spans({ spans }: { spans: Span[] }) {
   return (
     <>
-      {spans.map((s, i) =>
-        s.bold ? (
-          <strong key={i} className="font-extrabold">
-            {s.text}
-          </strong>
-        ) : s.italic ? (
-          <em key={i}>{s.text}</em>
-        ) : (
+      {spans.map((s, i) => {
+        const look = spanLook(s);
+        return Object.keys(look).length === 0 ? (
           <Fragment key={i}>{s.text}</Fragment>
-        ),
-      )}
+        ) : (
+          <span key={i} style={look}>
+            {s.text}
+          </span>
+        );
+      })}
     </>
   );
 }

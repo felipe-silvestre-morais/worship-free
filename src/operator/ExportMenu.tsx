@@ -1,12 +1,14 @@
 import type { Playlist } from "../lib/types";
 import { useAppStore } from "./appStore";
 import { printSongs, type PrintSong } from "./songPdf";
-import { Download, Printer, FileText, Presentation } from "lucide-react";
+import { Download, Printer, FileText, ListOrdered, Presentation } from "lucide-react";
 import { useState } from "react";
 import { Popup } from "../components/ui";
 import { useT } from "../i18n/react";
 import { presenter } from "../lib/presenter";
+import { kindName } from "./ItemEditor";
 import { exportPlaylist, type ExportFormat, type ExportProgress } from "./exportPlaylist";
+import { saveServicePlan } from "./servicePlan";
 import { useSlideLook } from "./useSlideLook";
 
 const FORMATS = [
@@ -18,6 +20,7 @@ const FORMATS = [
 export function ExportMenu({ playlist }: { playlist: Playlist }) {
   const name = playlist.name;
   const library = useAppStore((s) => s.songs);
+  const churchName = useAppStore((s) => s.church.name);
   const songs: PrintSong[] = playlist.items.flatMap((item) => {
     if (item.kind !== "song") return [];
     const song = library.find((s) => s.id === item.songId);
@@ -59,6 +62,21 @@ export function ExportMenu({ playlist }: { playlist: Playlist }) {
     }
   };
 
+  const savePlan = async () => {
+    setMessage(null);
+    setBusy({ done: 0, total: 1 });
+    try {
+      const fileName = t("export.planFile", { name: name || t("template.service") });
+      const saved = await saveServicePlan({ name, churchName, items: playlist.items, songs: library, kindName }, fileName);
+      setMessage(saved ? { text: t("export.planSaved") } : null);
+      if (saved) setTimeout(() => setOpen(false), 1400);
+    } catch (e) {
+      setMessage({ text: t("export.failed", { error: e instanceof Error ? e.message : String(e) }), error: true });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const count = presenter.getState().slides.length;
 
   return (
@@ -92,6 +110,19 @@ export function ExportMenu({ playlist }: { playlist: Playlist }) {
                 </span>
               </button>
             ))
+          )}
+          {playlist.items.length > 0 && (
+            <button
+              disabled={!!busy}
+              className="flex w-full items-start gap-2.5 rounded-md px-1.5 py-2 text-left hover:bg-surface-2 disabled:opacity-50"
+              onClick={() => void savePlan()}
+            >
+              <ListOrdered size={16} className="mt-0.5 shrink-0 text-ink-3" />
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-ink">{t("export.plan")}</span>
+                <span className="block text-xs text-ink-3">{t("export.planHint")}</span>
+              </span>
+            </button>
           )}
           {songs.length > 0 && (
             <button

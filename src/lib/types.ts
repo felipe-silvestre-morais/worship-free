@@ -37,6 +37,8 @@ export interface Song {
   language: string;
   tags: string[];
   updatedAt?: string;
+  /** When the song was added to this library (ISO date). Songs from before this was kept have none. */
+  addedAt?: string;
   sections: Section[];
   /**
    * Order the sections are sung, as section ids. A section id may repeat.

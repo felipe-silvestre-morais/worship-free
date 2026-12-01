@@ -2,6 +2,7 @@ import { t, type MessageKey } from "../i18n/core";
 // Canvas slides: helpers shared by the editor and the slide builder.
 // All positions are percentages of the slide (see CanvasBase in types.ts).
 
+import { richToPlain } from "./richText";
 import type { CanvasElement, CanvasImage, CanvasShape, CanvasText, TextSlideItem } from "./types";
 import { DEFAULT_TEXT_LAYOUT } from "./types";
 
@@ -98,7 +99,7 @@ export const LAYOUTS: { id: string; name: MessageKey; make: () => CanvasElement[
 export function canvasText(elements: CanvasElement[]): string {
   return elements
     .filter((e): e is CanvasText => e.type === "text")
-    .map((e) => e.text.replace(/[*_#]/g, "").trim())
+    .map((e) => richToPlain(e.text).trim())
     .filter(Boolean)
     .join("\n");
 }
