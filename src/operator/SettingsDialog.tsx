@@ -11,6 +11,7 @@ import { DonatePanel } from "./Donate";
 import { BackupPanel } from "./PackDialogs";
 import { PinField } from "./PinField";
 import { logoSettings } from "./useSlideLook";
+import { APP_VERSION } from "../lib/appVersion";
 
 function sampleSlide(t: ReturnType<typeof useT>): ResolvedSlide {
   return {
@@ -44,7 +45,7 @@ export function SettingsDialog({ initialTab = "church", onClose }: { initialTab?
   const t = useT();
 
   return (
-    <Modal title={t("settings.title")} onClose={onClose} wide footer={<><span className="mr-auto text-xs text-ink-3">{t("settings.savedAsYouGo")}</span><button className="btn btn-primary" onClick={onClose}>{t("common.done")}</button></>}>
+    <Modal title={t("settings.title")} onClose={onClose} wide footer={<><span className="mr-auto text-xs text-ink-3">{t("settings.savedAsYouGo")} · WorshipFree {APP_VERSION}</span><button className="btn btn-primary" onClick={onClose}>{t("common.done")}</button></>}>
       <div className="mb-5 flex flex-wrap gap-x-1 border-b border-line">
         {(
           [
