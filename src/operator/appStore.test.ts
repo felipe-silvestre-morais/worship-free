@@ -182,7 +182,7 @@ describe("slides library links", () => {
     const slideId = store().saveLibrarySlide({ name: "Welcome", item: welcome });
     store().useLibrarySlide(slideId);
     const first = active().items[0];
-    store().updateItem({ ...first, hidden: true } as PlaylistItem);
+    store().updateItem({ ...first, hidden: true, orderName: "Opening words" } as PlaylistItem);
     store().createPlaylist("Other");
     store().useLibrarySlide(slideId);
     store().addItem({ ...welcome }); // not linked: stays as it is
@@ -192,7 +192,7 @@ describe("slides library links", () => {
     expect(store().applyLibrarySlide(slideId)).toBe(2);
 
     const [a, b] = store().playlists;
-    expect(a.items[0]).toMatchObject({ id: first.id, text: "New words", hidden: true, libraryId: slideId });
+    expect(a.items[0]).toMatchObject({ id: first.id, text: "New words", hidden: true, orderName: "Opening words", libraryId: slideId });
     expect(b.items[0]).toMatchObject({ text: "New words", libraryId: slideId });
     expect(b.items[1]).toMatchObject({ text: "In the beginning" });
   });

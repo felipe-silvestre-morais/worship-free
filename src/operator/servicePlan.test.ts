@@ -45,3 +45,22 @@ describe("planRows", () => {
     expect((rows[2] as { detail: string }).detail).toMatch(/Hidden/);
   });
 });
+
+describe("names chosen for slides", () => {
+  const named: PlaylistItem[] = [
+    { kind: "offering", id: "o", title: "Offering", message: "", qr: "none", accent: "#fff", orderName: "Tithes and offering" },
+    { kind: "blank", id: "b", orderName: "  " },
+    { kind: "song", id: "s", songId: "s1", arrangement: [], orderName: "Not used" },
+  ];
+  const rows = planRows(named, [song]);
+
+  it("prints the chosen name instead of the automatic one", () => {
+    expect(rows[0]).toMatchObject({ type: "item", title: "Tithes and offering", kind: "offering" });
+  });
+
+  it("goes back to the automatic name when the chosen one is empty, and songs keep their title", () => {
+    expect(rows[1]).toMatchObject({ kind: "blank" });
+    expect(rows[1].title).not.toBe("  ");
+    expect(rows[2]).toMatchObject({ title: "Amazing Grace" });
+  });
+});

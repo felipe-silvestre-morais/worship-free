@@ -16,6 +16,8 @@ import {
   Timer,
   X,
   type LucideIcon,
+  Droplets,
+  Wine,
 } from "lucide-react";
 import { tk, type MessageKey } from "../../i18n/core";
 import { useT } from "../../i18n/react";
@@ -90,6 +92,8 @@ const KINDS: { icon: LucideIcon; name: MessageKey; hint: MessageKey }[] = [
   { icon: Hourglass, name: "kind.servicestart", hint: "slides.hintServiceStart" },
   { icon: GalleryHorizontal, name: "kind.spotlight", hint: "slides.hintSpotlight" },
   { icon: HandCoins, name: "kind.offering", hint: "slides.hintOffering" },
+  { icon: Wine, name: "kind.communion", hint: "slides.hintCommunion" },
+  { icon: Droplets, name: "kind.baptism", hint: "slides.hintBaptism" },
   { icon: Contact, name: "kind.contact", hint: "slides.hintContact" },
 ];
 

@@ -1,4 +1,4 @@
-import { BookmarkCheck, BookOpen, Contact, Film, GalleryHorizontal, HandCoins, Hourglass, Image, LayoutDashboard, LayoutTemplate, Megaphone, Pencil, Plus, Timer, Trash2, type LucideIcon } from "lucide-react";
+import { BookmarkCheck, BookOpen, Contact, Droplets, Wine, Film, GalleryHorizontal, HandCoins, Hourglass, Image, LayoutDashboard, LayoutTemplate, Megaphone, Pencil, Plus, Timer, Trash2, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SlideView } from "../components/SlideView";
 import { AlertDialog, ConfirmButton, EmptyState, Popup } from "../components/ui";
@@ -21,6 +21,8 @@ const LIBRARY_KINDS = [
   { kind: "servicestart", icon: Hourglass, hint: "slides.hintServiceStart" },
   { kind: "spotlight", icon: GalleryHorizontal, hint: "slides.hintSpotlight" },
   { kind: "offering", icon: HandCoins, hint: "slides.hintOffering" },
+  { kind: "communion", icon: Wine, hint: "slides.hintCommunion" },
+  { kind: "baptism", icon: Droplets, hint: "slides.hintBaptism" },
   { kind: "contact", icon: Contact, hint: "slides.hintContact" },
 ] as const satisfies { kind: EditableKind; icon: LucideIcon; hint: string }[];
 
@@ -43,6 +45,9 @@ export function slideName(item: ItemData): string {
       return item.title || t("kind.servicestart");
     case "spotlight":
       return item.title || t("kind.spotlight");
+    case "communion":
+    case "baptism":
+      return item.title || kindName(item.kind);
     default:
       return kindName(item.kind);
   }

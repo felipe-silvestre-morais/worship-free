@@ -12,6 +12,7 @@
 
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { t } from "../i18n/core";
+import { guessMediaType } from "./mediaType";
 import type { ChurchProfile, LibrarySlide, Playlist, ServiceTemplate, Song, SongList, SongUse, Theme } from "./types";
 
 export const PACK_FORMAT = "worshipfree-pack";
@@ -65,7 +66,8 @@ export const EMPTY_PACK_DATA: PackData = { songs: [], playlists: [], themes: [],
 // Media references
 // ---------------------------------------------------------------------------
 
-const MEDIA_KEY = /^mediaId$|MediaId$|ImageId$/;
+// mediaId, imageId (announcements, spotlight, older text slides), logoMediaId, qrImageId…
+const MEDIA_KEY = /(^m|M)ediaId$|(^i|I)mageId$/;
 
 /** Every media id used anywhere in `value` (logo, backgrounds, image slides, QR pictures…). */
 export function mediaIdsIn(value: unknown, out = new Set<string>()): Set<string> {
@@ -135,7 +137,7 @@ export function writePack(pack: Pack): Uint8Array {
 const JSON_FILES = new Set(["manifest.json", "songs.json", "playlists.json", "themes.json", "library.json", "church.json", "media.json"]);
 const MEDIA_PATH = /^media\/[0-9a-f]{8,64}(\.[a-z0-9]{1,8})?$/;
 const MEDIA_ID = /^[0-9a-f]{8,64}$/;
-const MEDIA_TYPE = /^(image|video|font)\/[a-z0-9.+-]+$/;
+export const MEDIA_TYPE = /^(image|video|font)\/[a-z0-9.+-]+$/;
 
 /** Open a .wfpack file. Throws PackError with a message for people if it can't be used. */
 export function readPack(bytes: Uint8Array): Pack {
@@ -188,9 +190,13 @@ export function readPack(bytes: Uint8Array): Pack {
   for (const entry of asArray(read("media.json"))) {
     if (!isObject(entry)) continue;
     const { id, name, type, file } = entry;
-    if (!isString(id) || !MEDIA_ID.test(id) || !isString(type) || !MEDIA_TYPE.test(type) || !isString(file) || !MEDIA_PATH.test(file)) continue;
+    if (!isString(id) || !MEDIA_ID.test(id) || !isString(file) || !MEDIA_PATH.test(file)) continue;
     const bytes = files[file];
-    if (bytes) media.push({ id, name: isString(name) ? name.slice(0, 200) : id, type, data: bytes });
+    if (!bytes) continue;
+    const label = isString(name) ? name.slice(0, 200) : id;
+    // Older backups could hold a picture saved without a type: work it out from the file itself.
+    const known = isString(type) && MEDIA_TYPE.test(type) ? type : guessMediaType(bytes.subarray(0, 512), label);
+    if (known) media.push({ id, name: label, type: known, data: bytes });
   }
 
   const title = isString(manifest.title) ? manifest.title.slice(0, 200) : t("pack.defaultTitle");
@@ -269,6 +275,8 @@ const ITEM_KINDS = new Set([
   "spotlight",
   "offering",
   "contact",
+  "communion",
+  "baptism",
   "blank",
   "section",
   "placeholder",

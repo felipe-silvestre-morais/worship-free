@@ -61,6 +61,8 @@ export type SlideKind =
   | "spotlight"
   | "offering"
   | "contact"
+  | "communion"
+  | "baptism"
   | "blank";
 export type ImageFit = "contain" | "cover";
 
@@ -301,6 +303,11 @@ interface ItemBase {
   hidden?: boolean;
   /** The slides-library entry this slide was saved to or taken from (see appStore.ts). */
   libraryId?: string;
+  /**
+   * A name chosen for this item in the service order (and the printed service plan), instead of the
+   * one made from its contents. Not used for songs, which go by their title.
+   */
+  orderName?: string;
 }
 
 /** An optional picture on a scripture or offering slide. */
@@ -455,6 +462,22 @@ export interface SpotlightItem extends ItemBase {
   imageSide: "left" | "right";
 }
 
+/**
+ * Communion (the Lord's Supper) and baptism slides: a heading, a verse and a picture, picked from
+ * ready-made ones (see lib/ordinances.ts) or the church's own.
+ */
+export interface OrdinanceItem extends ItemBase {
+  kind: "communion" | "baptism";
+  /** e.g. "The Lord's Supper" */
+  title: string;
+  /** e.g. "1 Corinthians 11:26" */
+  reference: string;
+  /** e.g. "WEB" */
+  version?: string;
+  text: string;
+  picture?: SlidePicture;
+}
+
 export interface ScriptureItem extends ItemBase {
   kind: "scripture";
   /** e.g. "John 3:16-17" */
@@ -521,6 +544,7 @@ export type PlaylistItem =
   | SpotlightItem
   | OfferingItem
   | ContactItem
+  | OrdinanceItem
   | BlankSlideItem
   | SectionItem
   | PlaceholderItem;

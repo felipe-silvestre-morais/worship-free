@@ -4,6 +4,8 @@
 // keyed by a hash of their content so the same file is only stored once (PRODUCT_PLAN.md §11.2).
 // Both the operator and output windows read from the same database.
 
+import { guessMediaType } from "./mediaType";
+
 export interface MediaInfo {
   id: string;
   name: string;
@@ -17,6 +19,7 @@ interface MediaRecord extends MediaInfo {
 }
 
 const DB_NAME = "worshipfree-media";
+const KNOWN_TYPE = /^(image|video|font)\/[a-z0-9.+-]+$/;
 const STORE = "media";
 
 let dbPromise: Promise<IDBDatabase> | undefined;
@@ -55,8 +58,16 @@ async function contentId(file: Blob): Promise<string> {
 /** Store a file and return its id. Storing the same file twice returns the same id. */
 export async function putMedia(file: File): Promise<MediaInfo> {
   const id = await contentId(file);
-  const info: MediaInfo = { id, name: file.name, type: file.type, size: file.size };
-  await run("readwrite", (store) => store.put({ ...info, blob: file, createdAt: new Date().toISOString() } satisfies MediaRecord));
+  // Some files arrive without a type (or a generic one): work it out, or backups would leave them out.
+  let type = file.type;
+  let blob: Blob = file;
+  if (!KNOWN_TYPE.test(type)) {
+    type = guessMediaType(new Uint8Array(await file.slice(0, 512).arrayBuffer()), file.name) || type;
+    if (type !== file.type) blob = new Blob([file], { type });
+  }
+  const info: MediaInfo = { id, name: file.name, type, size: file.size };
+  await run("readwrite", (store) => store.put({ ...info, blob, createdAt: new Date().toISOString() } satisfies MediaRecord));
+  announceAdded(id);
   return info;
 }
 
@@ -67,6 +78,7 @@ export async function putMediaWithId(info: Omit<MediaInfo, "size">, blob: Blob):
   await run("readwrite", (store) =>
     store.put({ ...info, size: blob.size, blob, createdAt: new Date().toISOString() } satisfies MediaRecord),
   );
+  announceAdded(info.id);
 }
 
 export async function getMediaBlob(id: string): Promise<Blob | undefined> {
@@ -90,12 +102,42 @@ const urlCache = new Map<string, Promise<string | undefined>>();
 export function getMediaUrl(id: string): Promise<string | undefined> {
   let url = urlCache.get(id);
   if (!url) {
-    url = getMediaBlob(id)
+    const promise = getMediaBlob(id)
       .then((blob) => (blob ? URL.createObjectURL(blob) : undefined))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .then((result) => {
+        // Don't remember a missing file: it may be added later (ids are content hashes, so adding
+        // the same picture again, e.g. after an import that lacked it, brings back the same id).
+        if (!result && urlCache.get(id) === promise) urlCache.delete(id);
+        return result;
+      });
+    url = promise;
     urlCache.set(id, url);
   }
   return url;
+}
+
+// "A file was added": within this window and to the others (the projector, the stage view), so a
+// picture that was missing appears without restarting.
+const addedListeners = new Set<(id: string) => void>();
+const channel = typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel("worshipfree-media");
+
+function mediaArrived(id: string) {
+  // A window that had already read this id keeps its URL; one that found nothing reads it again.
+  for (const listener of addedListeners) listener(id);
+}
+
+if (channel) channel.onmessage = (e: MessageEvent) => typeof e.data === "string" && mediaArrived(e.data);
+
+function announceAdded(id: string) {
+  mediaArrived(id);
+  channel?.postMessage(id);
+}
+
+/** Call `listener` with the id of each file added from now on, in any window. Returns a function that stops it. */
+export function onMediaAdded(listener: (id: string) => void): () => void {
+  addedListeners.add(listener);
+  return () => addedListeners.delete(listener);
 }
 
 export function formatBytes(bytes: number): string {

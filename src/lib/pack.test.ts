@@ -54,6 +54,13 @@ describe("pack file", () => {
     expect(pack.manifest.counts).toMatchObject({ songs: 1, playlists: 1, media: 1 });
   });
 
+  it("keeps a picture saved without a type, working the type out from the picture", () => {
+    const jpeg = { id: "0123456789abcdef0123456789abcdef", name: "photo", type: "", data: new Uint8Array([0xff, 0xd8, 0xff, 1]) };
+    const junk = { id: "fedcba9876543210fedcba9876543210", name: "x", type: "", data: new Uint8Array([1, 2, 3]) };
+    const pack = readPack(writePack(packOf({}, [jpeg, junk])));
+    expect(pack.media).toEqual([{ ...jpeg, type: "image/jpeg" }]);
+  });
+
   it("refuses files that aren't packs or come from a newer app", () => {
     expect(() => readPack(new Uint8Array([1, 2, 3]))).toThrow(PackError);
     expect(() => readPack(zipSync({ "manifest.json": strToU8("{}") }))).toThrow(/isn't a WorshipFree pack/);
@@ -80,6 +87,25 @@ describe("pack file", () => {
   it("finds every picture and video used", () => {
     const ids = mediaIdsIn({ church: { logoMediaId: "logo" }, themes: [{ background: { mediaId: "bg", mediaName: "bg.jpg" } }], items: [{ qrImageId: "qr" }] });
     expect([...ids].sort()).toEqual(["bg", "logo", "qr"]);
+  });
+
+  it("finds the pictures on announcements, spotlights, text slides and canvas slides", () => {
+    const ids = mediaIdsIn({
+      playlists: [
+        {
+          items: [
+            { kind: "announcements", entries: [{ id: "e", imageId: "notice", imageName: "bbq.jpg" }] },
+            { kind: "spotlight", blocks: [{ id: "b", imageId: "spot" }] },
+            { kind: "text", layout: { imageId: "old-text" }, canvas: { elements: [{ type: "image", mediaId: "canvas" }] } },
+          ],
+        },
+      ],
+    });
+    expect([...ids].sort()).toEqual(["canvas", "notice", "old-text", "spot"]);
+  });
+
+  it("does not take names or other ids for pictures", () => {
+    expect([...mediaIdsIn({ id: "x", songId: "s", themeId: "t", imageName: "a.jpg", mediaName: "b.jpg" })]).toEqual([]);
   });
 });
 
@@ -174,6 +200,24 @@ describe("importing without duplicates", () => {
     expect(twice.library.songs).toHaveLength(1);
     expect(twice.library.playlists).toHaveLength(1);
     expect(twice.library.templates).toHaveLength(1);
+  });
+
+  it("keeps playlist slides linked to their own library slide when it gets a new id here", () => {
+    const welcome = { kind: "text" as const, title: "Welcome", body: "" };
+    const mine = { id: "lib1", name: "Welcome", item: { ...welcome, body: "Mine" }, updatedAt: "2026-01-01" };
+    const theirs = { id: "lib1", name: "Welcome", item: { ...welcome, body: "Theirs" }, updatedAt: "2026-01-01" };
+    const backup = {
+      ...EMPTY_PACK_DATA,
+      slideLibrary: [theirs],
+      playlists: [{ id: "p1", name: "Evening", items: [{ ...theirs.item, id: "i1", libraryId: "lib1" }] }],
+      templates: [{ id: "t1", name: "Evening", items: [{ ...theirs.item, libraryId: "lib1" }] }],
+    };
+    const result = applyImport(library({ slideLibrary: [mine] }), backup, { all: "both", choices: {}, useChurch: false }).library;
+    const copy = result.slideLibrary.find((s) => s.id !== "lib1")!;
+    expect(copy.item).toMatchObject({ body: "Theirs" });
+    // Updating "my" Welcome must not overwrite the imported playlist's slide, and vice versa.
+    expect(result.playlists.find((p) => p.id === "p1")!.items[0].libraryId).toBe(copy.id);
+    expect(result.templates.find((t) => t.id === "t1")!.items[0].libraryId).toBe(copy.id);
   });
 
   it("takes the church settings only when asked", () => {

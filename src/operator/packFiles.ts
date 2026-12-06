@@ -5,8 +5,11 @@ import { formatList, t } from "../i18n/core";
 import { isTauri } from "../lib/bridge";
 import { getValue, setValue } from "../lib/db";
 import { getMediaBlob, listMedia, putMediaWithId } from "../lib/media";
+import { guessMediaType } from "../lib/mediaType";
 import {
   countsOf,
+  MAX_PACK_BYTES,
+  MEDIA_TYPE,
   PACK_EXTENSION,
   PACK_FORMAT,
   PACK_VERSION,
@@ -66,10 +69,18 @@ export function exportSongPackage(source: SongPackageSource, title: string): Pro
 async function savePack(data: PackData, title: string, kind: Pick<PackManifest, "everything" | "songPackage">): Promise<boolean> {
   const known = new Map((await listMedia()).map((m) => [m.id, m]));
   const media: PackMedia[] = [];
+  // Room for the songs, playlists and the rest, which go in the file too.
+  let size = new TextEncoder().encode(JSON.stringify(data)).length;
   for (const id of mediaFor(data)) {
     const info = known.get(id);
     const blob = info && (await getMediaBlob(id));
-    if (info && blob) media.push({ id, name: info.name, type: info.type || blob.type, data: new Uint8Array(await blob.arrayBuffer()) });
+    if (!info || !blob) continue;
+    const data = new Uint8Array(await blob.arrayBuffer());
+    const type = [info.type, blob.type].find((x) => MEDIA_TYPE.test(x)) || guessMediaType(data.subarray(0, 512), info.name);
+    media.push({ id, name: info.name, type, data });
+    size += data.length;
+    // A file this big couldn't be opened again (on any computer): say so now, not on the day it's needed.
+    if (size > MAX_PACK_BYTES) throw new Error(t("pack.tooBigToSave"));
   }
   const bytes = writePack({
     manifest: {

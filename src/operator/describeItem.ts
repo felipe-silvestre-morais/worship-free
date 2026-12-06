@@ -3,6 +3,13 @@ import type { PlaylistItem, Song } from "../lib/types";
 
 /** Short name for a playlist item, as shown in the service order and on the stage. */
 export function describe(item: PlaylistItem, song: Song | undefined): string {
+  const chosen = item.kind === "song" ? undefined : item.orderName?.trim();
+  if (chosen) return chosen;
+  return automaticName(item, song);
+}
+
+/** The name made from an item's contents, used when no name was chosen for it. */
+export function automaticName(item: PlaylistItem, song: Song | undefined): string {
   switch (item.kind) {
     case "song":
       return song?.title ?? t("playlist.deletedSong");
@@ -34,6 +41,10 @@ export function describe(item: PlaylistItem, song: Song | undefined): string {
       return item.title || t("kind.offering");
     case "contact":
       return item.title || t("kind.contact");
+    case "communion":
+      return item.title || t("kind.communion");
+    case "baptism":
+      return item.title || t("kind.baptism");
     case "blank":
       return t("playlist.blankSlide");
     case "section":

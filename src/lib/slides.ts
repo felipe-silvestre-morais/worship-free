@@ -235,6 +235,24 @@ function buildItemSlides(item: PlaylistItem, song: Song | undefined, options: Pl
       }));
     }
 
+    case "communion":
+    case "baptism": {
+      const reference = item.version ? `${item.reference} (${item.version})` : item.reference;
+      const name = item.title || t(item.kind === "communion" ? "kind.communion" : "kind.baptism");
+      // Like scripture: a long passage (or a blank line) goes on to another slide. No verse: just the heading.
+      const pages = item.text.trim() ? splitScripture(item.text) : [""];
+      return pages.map((body, i) => ({
+        key: `${item.id}:${i}`,
+        kind: item.kind,
+        label: pages.length > 1 ? `${name} (${i + 1}/${pages.length})` : name,
+        title: item.title.trim() || undefined,
+        lines: body ? body.split("\n") : [],
+        rich: { body, layout: DEFAULT_TEXT_LAYOUT },
+        picture: item.picture?.mediaId ? item.picture : undefined,
+        footer: body ? reference || undefined : undefined,
+      }));
+    }
+
     case "announcements": {
       const perSlide = Math.min(Math.max(Math.round(item.perSlide ?? ANNOUNCEMENTS_PER_SLIDE), 1), MAX_ANNOUNCEMENTS_PER_SLIDE);
       const groups = item.layout === "single" ? item.entries.map((e) => [e]) : chunk(item.entries, perSlide);

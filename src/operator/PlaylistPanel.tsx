@@ -45,8 +45,10 @@ import {
   Type,
   X,
   type LucideIcon,
+  Droplets,
+  Wine,
 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { AlertDialog, ConfirmButton, EmptyState, Field, Popup, SECTION_CHIP, ThemeSelect } from "../components/ui";
 import { searchSongs } from "../lib/library";
@@ -59,7 +61,7 @@ import { useT } from "../i18n/react";
 import type { ItemData, PlaceholderItem, PlaylistItem, SectionItem, Song } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
 import { kindName, type EditableKind, type ItemEditRequest } from "./ItemEditor";
-import { describe } from "./describeItem";
+import { automaticName, describe } from "./describeItem";
 import { ExportMenu } from "./ExportMenu";
 import { SequenceEditor } from "./SequenceEditor";
 import { slideName } from "./SlideLibrary";
@@ -76,7 +78,7 @@ interface Props {
   onTemplates: () => void;
 }
 
-const ADD_KINDS: EditableKind[] = ["text", "scripture", "announcements", "image", "video", "countdown", "servicestart", "spotlight", "offering", "contact"];
+const ADD_KINDS: EditableKind[] = ["text", "scripture", "announcements", "image", "video", "countdown", "servicestart", "spotlight", "offering", "communion", "baptism", "contact"];
 
 const KIND_ICON: Record<PlaylistItem["kind"], LucideIcon> = {
   song: Music,
@@ -90,6 +92,8 @@ const KIND_ICON: Record<PlaylistItem["kind"], LucideIcon> = {
   spotlight: GalleryHorizontal,
   offering: HandCoins,
   contact: Contact,
+  communion: Wine,
+  baptism: Droplets,
   blank: Square,
   section: Heading,
   placeholder: CircleDashed,
@@ -99,6 +103,8 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
   const state = useAppStore();
   const playlist = activePlaylist(state);
   const [openOptions, setOpenOptions] = useState<string | null>(null);
+  /** The item whose name is being typed in place. */
+  const [renaming, setRenaming] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [savedToLibrary, setSavedToLibrary] = useState<string | null>(null);
@@ -293,11 +299,27 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
                     <Icon size={14} />
                   </span>
 
+                  {renaming === item.id && item.kind !== "song" ? (
+                    <RenameField
+                      value={item.orderName ?? ""}
+                      placeholder={automaticName(item, undefined)}
+                      onDone={(orderName) => {
+                        setRenaming(null);
+                        if (orderName !== undefined) state.updateItem({ ...item, orderName: orderName.trim() || undefined });
+                      }}
+                    />
+                  ) : (
                   <button
                     className="min-w-0 flex-1 py-0.5 text-left"
                     onClick={() => onShowItem(item.id)}
-                    onDoubleClick={song ? () => onEditSong(song) : undefined}
-                    title={song ? `${t("playlist.showOnScreen")} · ${t("playlist.doubleClickEdit")}` : t("playlist.showOnScreen")}
+                    onDoubleClick={song ? () => onEditSong(song) : item.kind === "song" ? undefined : () => setRenaming(item.id)}
+                    title={
+                      item.kind === "song"
+                        ? song
+                          ? `${t("playlist.showOnScreen")} · ${t("playlist.doubleClickEdit")}`
+                          : t("playlist.showOnScreen")
+                        : `${t("playlist.showOnScreen")} · ${t("playlist.doubleClickRename")}`
+                    }
                   >
                     <div className={`truncate ${item.kind === "song" ? "font-serif text-[15.5px] font-semibold" : "text-[14px]"} text-ink ${item.hidden ? "line-through decoration-ink-3" : ""}`}>
                       {describe(item, song)}
@@ -314,6 +336,7 @@ export function PlaylistPanel({ songById, onShowItem, onEditItem, onEditSong, on
                       </div>
                     )}
                   </button>
+                  )}
 
                   <div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                     {item.kind === "song" ? (
@@ -512,6 +535,38 @@ function SeqChip({ code, song }: { code: string; song: Song }) {
     <span className={`rounded border px-1 text-[10.5px] leading-4 font-bold ${cls}`} title={section?.label}>
       {code}
     </span>
+  );
+}
+
+/** Type a name for a slide in place. Enter or leaving the field keeps it, Escape doesn't; empty goes back to the automatic name. */
+function RenameField({ value, placeholder, onDone }: { value: string; placeholder: string; onDone: (name: string | undefined) => void }) {
+  const [text, setText] = useState(value);
+  const done = useRef(false);
+  const finish = (name: string | undefined) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(name);
+  };
+  const t = useT();
+  return (
+    <input
+      className="field !h-8 min-w-0 flex-1 !text-[14px]"
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === "Enter") finish(text);
+        else if (e.key === "Escape") finish(undefined);
+      }}
+      onBlur={() => finish(text)}
+      onPointerDown={(e) => e.stopPropagation()}
+      aria-label={t("canvas.nameInOrder")}
+      title={t("playlist.renameHint")}
+      autoFocus
+      onFocus={(e) => e.target.select()}
+      data-no-nav
+    />
   );
 }
 

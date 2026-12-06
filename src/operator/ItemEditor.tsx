@@ -9,9 +9,12 @@ import { AnnouncementsForm, newEntry } from "./AnnouncementsForm";
 import { ServiceStartForm, starterGroups } from "./ServiceStartForm";
 import { newBlock, SpotlightForm } from "./SpotlightForm";
 import { ContactForm, OfferingForm, PictureFields } from "./InfoForms";
+import { OrdinanceForm } from "./OrdinanceForm";
+import { ORDINANCES } from "../lib/ordinances";
 import { CanvasEditor } from "./CanvasEditor";
 import { CountdownFields } from "./CountdownFields";
 import { useSlideLook } from "./useSlideLook";
+import { automaticName } from "./describeItem";
 import { t, tk, type MessageKey } from "../i18n/core";
 import { useT } from "../i18n/react";
 
@@ -29,6 +32,8 @@ const KIND_KEYS: Record<PlaylistItem["kind"], MessageKey> = {
   spotlight: "kind.spotlight",
   offering: "kind.offering",
   contact: "kind.contact",
+  communion: "kind.communion",
+  baptism: "kind.baptism",
   blank: "kind.blank",
   section: "kind.section",
   placeholder: "kind.placeholder",
@@ -77,6 +82,11 @@ export function newItem(kind: EditableKind): NewItem {
       };
     case "contact":
       return { kind, title: t("contact.titlePlaceholder"), message: "", channels: {}, showLogo: true, websiteQr: false, accent: "#e0a526" };
+    case "communion":
+    case "baptism": {
+      const verse = ORDINANCES[kind].verses[0];
+      return { kind, title: tk(ORDINANCES[kind].defaultTitle), reference: verse.ref, version: "WEB", text: verse.text };
+    }
     case "blank":
       return { kind };
   }
@@ -143,6 +153,8 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
           ? !!(draft.title.trim() || draft.message.trim())
           : draft.kind === "contact"
           ? Object.values(draft.channels).some((v) => v?.trim())
+          : draft.kind === "communion" || draft.kind === "baptism"
+          ? !!(draft.title.trim() || draft.text.trim() || draft.picture?.mediaId)
           : draft.kind === "image" || draft.kind === "video"
           ? !!draft.mediaId
           : true;
@@ -194,6 +206,7 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
           {draft.kind === "spotlight" && <SpotlightForm draft={draft} update={update} onFocus={setFocus} />}
           {draft.kind === "offering" && <OfferingForm draft={draft} update={update} />}
           {draft.kind === "contact" && <ContactForm draft={draft} update={update} />}
+          {(draft.kind === "communion" || draft.kind === "baptism") && <OrdinanceForm draft={draft} update={update} isNew={!item} />}
 
           {draft.kind === "scripture" && (
             <>
@@ -268,6 +281,16 @@ function FormItemEditor({ item, kind, onClose, onSave, saveLabel }: Props) {
           {draft.kind === "blank" && (
             <p className="text-sm text-ink-2">{t("editor.blankHelp")}</p>
           )}
+
+          <Field label={t("canvas.nameInOrder")}>
+            <input
+              className="field"
+              value={draft.orderName ?? ""}
+              onChange={(e) => update({ orderName: e.target.value || undefined })}
+              placeholder={automaticName({ ...draft, id: "" } as PlaylistItem, undefined)}
+            />
+            <span className="mt-1 block text-xs text-ink-3">{t("playlist.renameHint")}</span>
+          </Field>
 
           <Field label={t("editor.slideTheme")}>
             <ThemeSelect

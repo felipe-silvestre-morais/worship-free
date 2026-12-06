@@ -385,9 +385,15 @@ export function applyImport(current: Library, incoming: PackData, options: Impor
   const incomingNames = new Set(rest.playlists.map((p) => p.name));
   const currentPlaylists = current.playlists.filter((p) => !(p.items.length === 0 && incomingNames.has(p.name)));
 
-  const playlists = merge("playlist", currentPlaylists, withRest(a.playlists, rest.playlists));
+  // Library slides before playlists and templates: their slides point at them (libraryId), and a
+  // library slide may get a new id here ("keep both", or an id already taken).
   const slides = merge("slide", current.slideLibrary, withRest(a.slides, rest.slideLibrary));
-  const templates = merge("template", current.templates, withRest(a.templates, rest.templates));
+  const relink = <T extends { items: { libraryId?: string }[] }>(x: T): T =>
+    x.items.some((i) => i.libraryId && slides.ids.has(i.libraryId))
+      ? { ...x, items: x.items.map((i) => (i.libraryId && slides.ids.has(i.libraryId) ? { ...i, libraryId: slides.ids.get(i.libraryId) } : i)) }
+      : x;
+  const playlists = merge("playlist", currentPlaylists, withRest(a.playlists, rest.playlists), relink);
+  const templates = merge("template", current.templates, withRest(a.templates, rest.templates), relink);
   const lists = merge("list", current.songLists, withRest(a.lists, rest.songLists));
   if (options.mode === "package") {
     // Lists already here gain the package's songs they don't have yet.

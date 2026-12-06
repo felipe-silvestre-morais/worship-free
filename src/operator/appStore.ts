@@ -437,7 +437,8 @@ export const useAppStore = create<AppState>()(
               items: p.items.map((i) => {
                 if (i.libraryId !== slideId) return i;
                 count++;
-                return { ...structuredClone(slide.item), id: i.id, libraryId: slideId, hidden: i.hidden } as PlaylistItem;
+                // The name in each service order belongs to that playlist, like "hidden".
+                return { ...structuredClone(slide.item), id: i.id, libraryId: slideId, hidden: i.hidden, orderName: i.orderName } as PlaylistItem;
               }),
             })),
           }));
