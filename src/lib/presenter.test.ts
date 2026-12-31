@@ -141,3 +141,17 @@ describe("screen modes", () => {
     expect(store.getState().screen).toBe("normal");
   });
 });
+
+describe("following music", () => {
+  it("follows the music without clearing a black screen", () => {
+    store.getState().toggleScreen("black");
+    store.getState().followTo("a1");
+    expect(store.getState()).toMatchObject({ index: 1, screen: "black" });
+  });
+
+  it("ignores a slide that is gone", () => {
+    store.getState().goTo(1);
+    store.getState().followTo("zz");
+    expect(store.getState().index).toBe(1);
+  });
+});

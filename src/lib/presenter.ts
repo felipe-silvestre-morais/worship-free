@@ -17,6 +17,11 @@ export interface PresenterState {
 
   load: (slides: ResolvedSlide[], itemStarts: number[]) => void;
   goTo: (index: number) => void;
+  /**
+   * Go to the slide with this key because the music got there. Unlike a press on Next, a black,
+   * white or logo screen stays. A key that is not in the service does nothing.
+   */
+  followTo: (slideKey: string) => void;
   nextSlide: () => void;
   prevSlide: () => void;
   nextItem: () => void;
@@ -78,6 +83,11 @@ export function createPresenterStore(now: () => number = Date.now) {
         }),
 
       goTo: (index) => move(index),
+      followTo: (slideKey) => {
+        const { slides, index } = get();
+        const target = slides.findIndex((s) => s.key === slideKey);
+        if (target >= 0 && target !== index) set({ index: target, shownAt: now() });
+      },
       nextSlide: () => move(get().index + 1),
       prevSlide: () => move(get().index - 1),
 
