@@ -714,6 +714,8 @@ export const nl: Messages = {
   "section.other": "Overig",
   "song.warnTwice": "“{label}” komt meer dan eens voor.",
   "song.warnEmpty": "“{label}” heeft geen tekst.",
+  "song.warnCrowded": "“{label}” heeft te veel tekst voor één dia: de letters worden zo klein dat ze achterin niet te lezen zijn. Zet in het midden een lege regel om het over twee dia’s te verdelen.",
+  "song.crowdedSlide": "Te veel tekst voor één dia: achterin moeilijk te lezen",
   "song.licensed": "Gelicentieerd (bijv. CCLI)",
   "song.ownSong": "Ons eigen lied / gebruikt met toestemming",
   "song.publicDomain": "Publiek domein",

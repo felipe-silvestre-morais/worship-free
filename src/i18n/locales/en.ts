@@ -747,6 +747,8 @@ export const en = {
   "section.other": "Other",
   "song.warnTwice": "“{label}” appears more than once.",
   "song.warnEmpty": "“{label}” has no lyrics.",
+  "song.warnCrowded": "“{label}” has too much text for one slide: the words would be shrunk too small to read from the back. Add a blank line in the middle to split it into two slides.",
+  "song.crowdedSlide": "Too much text for one slide: hard to read from the back",
   "song.licensed": "Licensed (e.g. CCLI)",
   "song.ownSong": "Our own song / used with permission",
   "song.publicDomain": "Public domain",

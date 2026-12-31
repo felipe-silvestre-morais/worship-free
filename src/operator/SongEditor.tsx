@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react
 import { SlideView } from "../components/SlideView";
 import { ConfirmButton, Field, SECTION_CHIP, ThemeSelect } from "../components/ui";
 import { buildSongSlides } from "../lib/slides";
+import { crowdedSlides, isCrowded, LINES_PER_SLIDE } from "../lib/lyricFit";
 import { findTheme } from "../lib/themes";
 import { logoSettings } from "./useSlideLook";
 import { parseSongText, sectionName, serializeSongText } from "../lib/songText";
@@ -55,6 +56,18 @@ export function SongEditor({ song, onClose }: Props) {
   const { sections, warnings } = useMemo(() => parseSongText(lyrics), [lyrics]);
   const sectionIds = new Set(sections.map((s) => s.id));
   const missingInSequence = sequence.filter((id) => !sectionIds.has(id));
+  /** Parts with a slide whose words would be shrunk too small to read, and which slide. */
+  const crowded = useMemo(
+    () =>
+      sections.flatMap((s) =>
+        crowdedSlides(s.lyrics).map((c) => {
+          const name = s.label || s.id;
+          return { id: s.id, label: c.pages > 1 ? `${name} (${c.page + 1}/${c.pages})` : name };
+        }),
+      ),
+    [sections],
+  );
+  const crowdedIds = new Set(crowded.map((c) => c.id));
 
   const draft: Song = {
     id: song?.id ?? "draft",
@@ -72,7 +85,7 @@ export function SongEditor({ song, onClose }: Props) {
     arrangement: sequence.filter((id) => sectionIds.has(id)),
     themeId,
   };
-  const slides = buildSongSlides(draft, { keyPrefix: "preview", maxLines: 8 });
+  const slides = buildSongSlides(draft, { keyPrefix: "preview", maxLines: LINES_PER_SLIDE });
   const canSave = draft.title !== "" && sections.length > 0;
 
   const save = () => {
@@ -295,11 +308,16 @@ export function SongEditor({ song, onClose }: Props) {
                   )}
                 </p>
               )}
-              {warnings.length > 0 && (
+              {(warnings.length > 0 || crowded.length > 0) && (
                 <ul className="mt-2 space-y-1 text-xs text-amber-800 dark:text-amber-300">
                   {warnings.map((w) => (
                     <li key={w} className="flex items-start gap-1.5">
                       <TriangleAlert size={13} className="mt-px shrink-0" /> {w}
+                    </li>
+                  ))}
+                  {crowded.map((c) => (
+                    <li key={`crowded:${c.label}`} className="flex items-start gap-1.5" data-crowded={c.id}>
+                      <TriangleAlert size={13} className="mt-px shrink-0" /> {t("song.warnCrowded", { label: c.label })}
                     </li>
                   ))}
                 </ul>
@@ -313,8 +331,13 @@ export function SongEditor({ song, onClose }: Props) {
               <h3 className="panel-title">{t("song.parts")}</h3>
               <div className="flex flex-wrap gap-1.5">
                 {sections.map((s) => (
-                  <span key={s.id} className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs ${SECTION_CHIP[s.type]}`}>
+                  <span
+                    key={s.id}
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs ${SECTION_CHIP[s.type]}`}
+                    title={crowdedIds.has(s.id) ? t("song.crowdedSlide") : undefined}
+                  >
                     <b>{s.id}</b> {s.label}
+                    {crowdedIds.has(s.id) && <TriangleAlert size={12} className="text-amber-700 dark:text-amber-300" aria-label={t("song.crowdedSlide")} />}
                   </span>
                 ))}
                 {sections.length === 0 && <span className="text-sm text-ink-3">{t("song.partsEmpty", { verse: `${sectionName("verse")} 1`, chorus: sectionName("chorus") })}</span>}
@@ -335,14 +358,20 @@ export function SongEditor({ song, onClose }: Props) {
                 {t("library.slides")} <span className="font-normal text-ink-3">{slides.length}</span>
               </h3>
               <ol className="grid grid-cols-2 gap-3">
-                {slides.map((slide) => (
-                  <li key={slide.key}>
-                    <div className="aspect-video overflow-hidden rounded-md ring-1 ring-line">
-                      <SlideView slide={slide} theme={previewTheme} logo={logo} />
-                    </div>
-                    <div className="mt-1 truncate text-xs text-ink-3">{slide.label}</div>
-                  </li>
-                ))}
+                {slides.map((slide) => {
+                  const tooFull = isCrowded(slide.lines);
+                  return (
+                    <li key={slide.key} title={tooFull ? t("song.crowdedSlide") : undefined}>
+                      <div className={`aspect-video overflow-hidden rounded-md ring-1 ${tooFull ? "ring-2 ring-amber-500" : "ring-line"}`}>
+                        <SlideView slide={slide} theme={previewTheme} logo={logo} />
+                      </div>
+                      <div className={`mt-1 flex items-center gap-1 text-xs ${tooFull ? "text-amber-800 dark:text-amber-300" : "text-ink-3"}`}>
+                        {tooFull && <TriangleAlert size={12} className="shrink-0" />}
+                        <span className="truncate">{slide.label}</span>
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
             </div>
           </div>

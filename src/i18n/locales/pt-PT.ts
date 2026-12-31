@@ -743,6 +743,8 @@ export const ptPT: Messages = {
   "section.other": "Outro",
   "song.warnTwice": "“{label}” aparece mais de uma vez.",
   "song.warnEmpty": "“{label}” não tem letra.",
+  "song.warnCrowded": "“{label}” tem demasiado texto para um diapositivo: as palavras ficariam demasiado pequenas para ler do fundo da sala. Acrescente uma linha em branco a meio para o dividir em dois diapositivos.",
+  "song.crowdedSlide": "Demasiado texto para um diapositivo: difícil de ler do fundo",
   "song.licensed": "Licenciada (por exemplo CCLI)",
   "song.ownSong": "Música nossa / usada com permissão",
   "song.publicDomain": "Domínio público",

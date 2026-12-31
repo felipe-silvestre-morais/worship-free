@@ -743,6 +743,8 @@ export const ptBR: Messages = {
   "section.other": "Outro",
   "song.warnTwice": "“{label}” aparece mais de uma vez.",
   "song.warnEmpty": "“{label}” não tem letra.",
+  "song.warnCrowded": "“{label}” tem texto demais para um slide: as palavras ficariam pequenas demais para ler do fundo. Adicione uma linha em branco no meio para dividi-lo em dois slides.",
+  "song.crowdedSlide": "Texto demais para um slide: difícil de ler do fundo",
   "song.licensed": "Licenciada (por exemplo CCLI)",
   "song.ownSong": "Música nossa / usada com permissão",
   "song.publicDomain": "Domínio público",

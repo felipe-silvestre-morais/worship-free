@@ -743,6 +743,8 @@ export const fr: Messages = {
   "section.other": "Autre",
   "song.warnTwice": "« {label} » apparaît plus d’une fois.",
   "song.warnEmpty": "« {label} » n’a pas de paroles.",
+  "song.warnCrowded": "« {label} » contient trop de texte pour une diapositive : les mots seraient réduits au point d’être illisibles du fond de la salle. Ajoutez une ligne vide au milieu pour le répartir sur deux diapositives.",
+  "song.crowdedSlide": "Trop de texte pour une diapositive : difficile à lire du fond",
   "song.licensed": "Sous licence (par ex. CCLI)",
   "song.ownSong": "Notre propre chant / utilisé avec autorisation",
   "song.publicDomain": "Domaine public",

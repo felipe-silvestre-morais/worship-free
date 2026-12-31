@@ -714,6 +714,8 @@ export const pl: Messages = {
   "section.other": "Inne",
   "song.warnTwice": "„{label}” występuje więcej niż raz.",
   "song.warnEmpty": "„{label}” nie ma tekstu.",
+  "song.warnCrowded": "„{label}” ma za dużo tekstu na jeden slajd: litery zostałyby zmniejszone tak, że z tyłu nie da się ich przeczytać. Dodaj pustą linię w środku, aby podzielić go na dwa slajdy.",
+  "song.crowdedSlide": "Za dużo tekstu na jeden slajd: z tyłu trudno go przeczytać",
   "song.licensed": "Licencjonowana (np. CCLI)",
   "song.ownSong": "Nasza własna pieśń / używana za zgodą",
   "song.publicDomain": "Domena publiczna",

@@ -743,6 +743,8 @@ export const de: Messages = {
   "section.other": "Sonstiges",
   "song.warnTwice": "„{label}“ kommt mehr als einmal vor.",
   "song.warnEmpty": "„{label}“ hat keinen Text.",
+  "song.warnCrowded": "„{label}“ hat zu viel Text für eine Folie: Die Schrift würde so klein, dass man sie hinten nicht mehr lesen kann. Fügen Sie in der Mitte eine Leerzeile ein, um ihn auf zwei Folien zu verteilen.",
+  "song.crowdedSlide": "Zu viel Text für eine Folie: hinten schwer zu lesen",
   "song.licensed": "Lizenziert (z. B. CCLI)",
   "song.ownSong": "Eigenes Lied / mit Erlaubnis verwendet",
   "song.publicDomain": "Gemeinfrei",

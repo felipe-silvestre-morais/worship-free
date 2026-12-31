@@ -714,6 +714,8 @@ export const ro: Messages = {
   "section.other": "Altele",
   "song.warnTwice": "„{label}” apare de mai multe ori.",
   "song.warnEmpty": "„{label}” nu are versuri.",
+  "song.warnCrowded": "„{label}” are prea mult text pentru un singur slide: literele ar fi micșorate atât de mult încât nu s-ar mai putea citi din spate. Adăugați un rând gol la mijloc ca să-l împărțiți în două slide-uri.",
+  "song.crowdedSlide": "Prea mult text pentru un slide: greu de citit din spate",
   "song.licensed": "Cu licență (de ex. CCLI)",
   "song.ownSong": "Cântarea noastră / folosită cu permisiune",
   "song.publicDomain": "Domeniu public",

@@ -21,6 +21,7 @@ import { countdownEndsAt } from "../lib/countdown";
 import { runAction } from "../lib/keys";
 import { closeOutputWindow, openOutputWindow } from "../lib/outputWindow";
 import { presenter } from "../lib/presenter";
+import { LINES_PER_SLIDE } from "../lib/lyricFit";
 import { buildPlaylistSlides } from "../lib/slides";
 import { resolveThemeId } from "../lib/themes";
 import { getLanguage } from "../i18n/core";
@@ -51,9 +52,6 @@ import { tourSeen, tourUi, useTour } from "./tour/tourStore";
 import { SongEditor } from "./SongEditor";
 import { useKeyboardNav } from "./useKeyboardNav";
 import { lookFor } from "./useSlideLook";
-
-/** Slides with more lines than this are split automatically. */
-const MAX_LINES_PER_SLIDE = 8;
 
 type Dialog =
   | { type: "song"; song: Song | undefined }
@@ -113,7 +111,7 @@ export function App() {
   const built = useMemo(
     () =>
       buildPlaylistSlides(playlist, songs, {
-        maxLines: MAX_LINES_PER_SLIDE,
+        maxLines: LINES_PER_SLIDE,
         ccliLicence: church.ccliLicence,
         themeIdFor: (item, song) =>
           resolveThemeId({ item, song, playlist, church }, themes),
