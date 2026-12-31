@@ -1,4 +1,5 @@
 import type { Lang } from "../i18n/core";
+import type { FollowState } from "./followWords";
 import type { PresenterAction } from "./keys";
 import type { ScreenMode } from "./presenter";
 import type { LogoSettings, ResolvedSlide, Theme } from "./types";
@@ -21,6 +22,8 @@ export interface OutputState {
 
 export type BridgeMessage =
   | { type: "state"; state: OutputState }
+  /** The words being sung. On its own, so that slides and videos are not sent again every second. */
+  | { type: "follow"; follow?: FollowState }
   | { type: "ready" }
   | { type: "command"; action: PresenterAction };
 

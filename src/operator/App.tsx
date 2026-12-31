@@ -33,6 +33,7 @@ import {
   FullscreenOutput,
   liveOutput,
 } from "./FullscreenOutput";
+import { followForOutput } from "./followOutput";
 import { HelpDialog } from "./HelpDialog";
 import { GuideDialog } from "./GuideDialog";
 import { ItemEditor, type ItemEditRequest } from "./ItemEditor";
@@ -42,6 +43,7 @@ import { useStore } from "zustand";
 import { TemplatesDialog } from "./TemplatesDialog";
 import { LibraryPanel } from "./LibraryPanel";
 import { PlaylistPanel } from "./PlaylistPanel";
+import { musicPlayer } from "./musicPlayer";
 import { PreviewPanel } from "./PreviewPanel";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog";
 import { BusyOverlay, ImportDialog } from "./PackDialogs";
@@ -165,14 +167,32 @@ export function App() {
       liveOutput.setState({ state: lastSent });
       void publish({ type: "state", state: lastSent });
     };
+    const sendFollow = (force = false) => {
+      const next = followForOutput({
+        follow: musicPlayer.store.getState().follow,
+        frozen: presenter.getState().frozen,
+        last: liveOutput.getState().follow,
+        now: Date.now(),
+      });
+      if (next.send) liveOutput.setState({ follow: next.follow });
+      if (next.send || force) void publish({ type: "follow", follow: next.follow });
+    };
 
     send();
-    const unsubscribePresenter = presenter.subscribe(() => send());
+    sendFollow();
+    const unsubscribePresenter = presenter.subscribe(() => {
+      send();
+      sendFollow();
+    });
+    const unsubscribeMusic = musicPlayer.store.subscribe(() => sendFollow());
     const unsubscribeApp = useAppStore.subscribe(() => send());
     let unsubscribeBridge: (() => void) | undefined;
     let cancelled = false;
     subscribe((message) => {
-      if (message.type === "ready") send(true);
+      if (message.type === "ready") {
+        send(true);
+        sendFollow(true);
+      }
       // Key presses in the projector window (e.g. a clicker) are handled here.
       if (message.type === "command")
         runAction(message.action, presenter, handlers);
@@ -184,6 +204,7 @@ export function App() {
     return () => {
       cancelled = true;
       unsubscribePresenter();
+      unsubscribeMusic();
       unsubscribeApp();
       unsubscribeBridge?.();
     };

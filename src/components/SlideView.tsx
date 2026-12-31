@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatClock, remainingSeconds } from "../lib/countdown";
+import type { FollowState } from "../lib/followWords";
 import type { ScreenMode } from "../lib/presenter";
 import { backgroundCss, BUILTIN_THEMES, FONT_STACKS } from "../lib/themes";
 import type { CountdownConfig, ImageFit, LogoSettings, ResolvedSlide, Theme } from "../lib/types";
@@ -20,6 +21,8 @@ interface Props {
   shownAt?: number;
   /** True in the output window: videos play with sound. Previews are always muted. */
   live?: boolean;
+  /** The words being sung. Drawn only if they are this slide's. */
+  follow?: FollowState;
 }
 
 /**

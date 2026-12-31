@@ -6,6 +6,7 @@ import { presenter, type ScreenMode } from "../lib/presenter";
 import type { ResolvedSlide } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
 import { MusicControls } from "./MusicControls";
+import { musicPlayer } from "./musicPlayer";
 import { describe } from "./PlaylistPanel";
 import { useSlideLook } from "./useSlideLook";
 import type { MessageKey } from "../i18n/core";
@@ -23,6 +24,7 @@ const SCREEN_NOTE = {
  */
 export function PreviewPanel() {
   const { slides, itemStarts, index, screen, shownAt, frozen } = useStore(presenter);
+  const follow = useStore(musicPlayer.store, (s) => s.follow);
   const look = useSlideLook();
   const t = useT();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -79,7 +81,7 @@ export function PreviewPanel() {
             frozen ? "ring-2 ring-sky-400/70" : screen !== "normal" ? "ring-2 ring-live/70" : "ring-stage-line"
           }`}
         >
-          <SlideView slide={current} screen={screen} shownAt={shownAt} {...look(current)} />
+          <SlideView slide={current} screen={screen} shownAt={shownAt} follow={follow} {...look(current)} />
         </div>
         {current && (
           <div className="mt-1.5 truncate text-[13px] text-stage-ink-2">
