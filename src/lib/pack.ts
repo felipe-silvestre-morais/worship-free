@@ -1,6 +1,6 @@
 // The `.wfpack` file (PRODUCT_PLAN.md §7): a ZIP holding songs, playlists, themes, the slides
-// library, templates, song lists and history, the church profile, and the pictures and videos
-// they use. One file to back up a whole computer, or to share part of it with another church.
+// library, templates, song lists and history, the church profile, and the pictures, videos and
+// music they use. One file to back up a whole computer, or to share part of it with another church.
 //
 //   manifest.json   what this is, when it was made, how many of each
 //   songs.json, playlists.json, themes.json, library.json, church.json
@@ -13,10 +13,14 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { t } from "../i18n/core";
 import { guessMediaType } from "./mediaType";
-import type { ChurchProfile, LibrarySlide, Playlist, ServiceTemplate, Song, SongList, SongUse, Theme } from "./types";
+import type { ChurchProfile, LibrarySlide, MusicPiece, Playlist, ServiceTemplate, Song, SongList, SongMusic, SongUse, Theme } from "./types";
 
 export const PACK_FORMAT = "worshipfree-pack";
-export const PACK_VERSION = 1;
+/**
+ * Newest format this app reads. Version 2 added music, and is only written for packs that hold
+ * some: an older app then says the pack is too new instead of quietly losing the music.
+ */
+export const PACK_VERSION = 2;
 export const PACK_EXTENSION = "wfpack" as const;
 /** Largest pack we will open (all files together, unpacked). */
 export const MAX_PACK_BYTES = 1024 * 1024 * 1024;
@@ -94,6 +98,7 @@ const EXTENSIONS: Record<string, string> = {
   "video/mp4": "mp4",
   "video/webm": "webm",
   "video/quicktime": "mov",
+  "audio/mpeg": "mp3",
 };
 
 function mediaFile(m: Pick<PackMedia, "id" | "type">): string {
@@ -112,12 +117,13 @@ export function countsOf(data: PackData, media: number): PackManifest["counts"] 
   };
 }
 
-/** Build the .wfpack file. */
+/** Build the .wfpack file. Works out the format version itself. */
 export function writePack(pack: Pack): Uint8Array {
   const json = (value: unknown) => strToU8(JSON.stringify(value));
   const { data } = pack;
+  const formatVersion = pack.media.some((m) => m.type.startsWith("audio/")) ? 2 : 1;
   const files: Zippable = {
-    "manifest.json": json(pack.manifest),
+    "manifest.json": json({ ...pack.manifest, formatVersion }),
     "songs.json": json(data.songs),
     "playlists.json": json(data.playlists),
     "themes.json": json(data.themes),
@@ -125,7 +131,7 @@ export function writePack(pack: Pack): Uint8Array {
     "media.json": json(pack.media.map((m) => ({ id: m.id, name: m.name, type: m.type, file: mediaFile(m) }))),
   };
   if (data.church) files["church.json"] = json(data.church);
-  // Pictures and videos are already compressed: store them as they are.
+  // Pictures, videos and music are already compressed: store them as they are.
   for (const m of pack.media) files[mediaFile(m)] = [m.data, { level: 0 }];
   return zipSync(files, { level: 6 });
 }
@@ -137,7 +143,7 @@ export function writePack(pack: Pack): Uint8Array {
 const JSON_FILES = new Set(["manifest.json", "songs.json", "playlists.json", "themes.json", "library.json", "church.json", "media.json"]);
 const MEDIA_PATH = /^media\/[0-9a-f]{8,64}(\.[a-z0-9]{1,8})?$/;
 const MEDIA_ID = /^[0-9a-f]{8,64}$/;
-export const MEDIA_TYPE = /^(image|video|font)\/[a-z0-9.+-]+$/;
+export const MEDIA_TYPE = /^(image|video|audio|font)\/[a-z0-9.+-]+$/;
 
 /** Open a .wfpack file. Throws PackError with a message for people if it can't be used. */
 export function readPack(bytes: Uint8Array): Pack {
@@ -239,6 +245,33 @@ function listOf<T>(value: unknown, clean: (v: Obj) => T | undefined): T[] {
 const SECTION_TYPES = new Set(["verse", "chorus", "pre-chorus", "bridge", "intro", "interlude", "outro", "tag", "refrain", "other"]);
 const LICENCES = new Set(["public-domain", "user-owned", "licensed"]);
 
+/** A piece of music as it should be, or undefined if anything in it can't be trusted. */
+function cleanPiece(v: unknown): MusicPiece | undefined {
+  if (!isObject(v) || !isString(v.mediaId) || !MEDIA_ID.test(v.mediaId)) return undefined;
+  if (!Number.isFinite(v.length) || (v.length as number) <= 0 || !Array.isArray(v.cues)) return undefined;
+  const cues: MusicPiece["cues"] = [];
+  for (const cue of v.cues) {
+    if (!isObject(cue) || !Number.isInteger(cue.page) || (cue.page as number) < 0 || !Number.isFinite(cue.at)) return undefined;
+    cues.push({ page: cue.page as number, at: cue.at as number });
+  }
+  return { mediaId: v.mediaId, length: v.length as number, cues };
+}
+
+/** A song's music, or undefined if any of it is malformed: the words then work without it. */
+export function cleanMusic(v: unknown): SongMusic | undefined {
+  if (!isObject(v) || v.version !== 1 || !isObject(v.sections)) return undefined;
+  const intro = cleanPiece(v.intro);
+  if (!intro) return undefined;
+  const sections: [string, SongMusic["sections"][string]][] = [];
+  for (const [id, parts] of Object.entries(v.sections)) {
+    if (!isObject(parts)) return undefined;
+    const [body, close, final] = [parts.body, parts.close, parts.final].map(cleanPiece);
+    if (!body || !close || !final) return undefined;
+    sections.push([id, { body, close, final }]);
+  }
+  return { version: 1, intro, sections: Object.fromEntries(sections), credits: isString(v.credits) ? v.credits : "" };
+}
+
 function cleanSong(v: Obj): Song | undefined {
   if (!isString(v.id) || !v.id || !isString(v.title)) return undefined;
   const sections = asArray(v.sections)
@@ -250,8 +283,11 @@ function cleanSong(v: Obj): Song | undefined {
       ...(isString(s.label) ? { label: s.label } : {}),
       lyrics: s.lyrics as string,
     }));
+  const { music: rawMusic, ...rest } = v;
+  const music = cleanMusic(rawMusic);
   return {
-    ...(v as unknown as Song),
+    ...(rest as unknown as Song),
+    ...(music ? { music } : {}),
     title: v.title,
     sections,
     arrangement: strings(v.arrangement),

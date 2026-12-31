@@ -17,11 +17,14 @@
 // is asked. A match that differs is a conflict, and the person chooses for each one: keep mine,
 // use the one in the file, or keep both.
 //
+// A song with music and one without are never the same song, except by id: the plain hymn and the
+// hymn with music are both kept.
+//
 // Matching uses lookup tables (by id, CCLI number, title and words), built once, so a package of
 // 10,000 songs into a library of 10,000 takes a moment rather than 100 million comparisons.
 //
 // Themes, playlists, slides, templates and song lists are matched by id, and also count as already
-// here when another one has the same name and content. Pictures and videos are named by their
+// here when another one has the same name and content. Pictures, videos and music are named by their
 // content, so they never duplicate.
 
 import { mediaIdsIn, type PackData } from "./pack";
@@ -125,6 +128,7 @@ function songContent(song: Song): string {
     tags: [...song.tags].sort(),
     language: song.language,
     licenseStatus: song.licenseStatus,
+    music: song.music,
   });
 }
 
@@ -156,8 +160,8 @@ function matchSongs(existing: Song[], incoming: Song[], mode: MatchMode): Match<
   const byWords = mode === "full" ? lookup(existing, (s) => (wordsOf(s).length >= 20 ? wordsOf(s) : undefined)) : new Map<string, Song[]>();
   // In a backup, each song here pairs with at most one from the file.
   const taken = new Set<string>();
-  const free = (list: Song[] | undefined, ok: (s: Song) => boolean = () => true) =>
-    list?.find((s) => (mode === "package" || !taken.has(s.id)) && ok(s));
+  const free = (list: Song[] | undefined, inc: Song, ok: (s: Song) => boolean = () => true) =>
+    list?.find((s) => (mode === "package" || !taken.has(s.id)) && !s.music === !inc.music && ok(s));
 
   const result = new Map<Song, Match<Song>>();
   const done = (inc: Song, ex: Song | undefined, sameId: boolean, reason: string) => {
@@ -173,22 +177,22 @@ function matchSongs(existing: Song[], incoming: Song[], mode: MatchMode): Match<
   for (const inc of incoming) {
     if (result.has(inc)) continue;
     const ccli = ccliOf(inc);
-    let ex = ccli ? free(byCcli.get(ccli)) : undefined;
+    let ex = ccli ? free(byCcli.get(ccli), inc) : undefined;
     let reason = "Same CCLI song number";
     if (!ex) {
       reason = "Same title";
-      if (mode === "package") ex = free(byTitle.get(titleOf(inc)));
+      if (mode === "package") ex = free(byTitle.get(titleOf(inc)), inc);
       else {
         const author = normalizeText(inc.author ?? "");
         // Two different songs can share a title: only match when nothing says they differ.
-        ex = free(byTitle.get(titleOf(inc)), (e) => {
+        ex = free(byTitle.get(titleOf(inc)), inc, (e) => {
           const otherAuthor = normalizeText(e.author ?? "");
           return wordsOf(e) === wordsOf(inc) || !author || !otherAuthor || author === otherAuthor;
         });
       }
     }
     if (!ex && mode === "full" && wordsOf(inc).length >= 20) {
-      ex = free(byWords.get(wordsOf(inc)));
+      ex = free(byWords.get(wordsOf(inc)), inc);
       reason = "Same words";
     }
     done(inc, ex, false, reason);
@@ -494,7 +498,7 @@ export function selectSongPackage(library: Library, source: SongPackageSource): 
   };
 }
 
-/** The pictures and videos a pack needs. */
+/** The pictures, videos and music a pack needs. */
 export function mediaFor(data: PackData): string[] {
   return [...mediaIdsIn(data)];
 }

@@ -19,6 +19,7 @@ const BY_EXTENSION: Record<string, string> = {
   mov: "video/quicktime",
   webm: "video/webm",
   ogv: "video/ogg",
+  mp3: "audio/mpeg",
   ttf: "font/ttf",
   otf: "font/otf",
   woff: "font/woff",
@@ -39,6 +40,8 @@ export function guessMediaType(head: Uint8Array, name = ""): string {
     return "video/mp4";
   }
   if (startsWith(head, [0x1a, 0x45, 0xdf, 0xa3])) return "video/webm";
+  // MP3: a tag, or the start of a sound frame (MPEG layer III).
+  if (ascii(head, 0, 3) === "ID3" || (head[0] === 0xff && (head[1] & 0xe6) === 0xe2)) return "audio/mpeg";
   if (ascii(head, 0, 4) === "wOFF") return "font/woff";
   if (ascii(head, 0, 4) === "wOF2") return "font/woff2";
   if (ascii(head, 0, 4) === "OTTO") return "font/otf";
