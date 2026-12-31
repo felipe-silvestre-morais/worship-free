@@ -150,6 +150,7 @@ const first = emptyPlaylist(t("playlist.firstName"));
 
 // v0 stored a single `playlist` and no songs. v2 made Paper (light) the default theme
 // instead of Midnight, so a church still on the old default moves to the new one.
+// v3 added music to songs (all optional, so nothing to convert).
 export function migrateSaved(persisted: unknown, version: number): AppState {
   const old = { ...(persisted as { playlist?: Playlist } & Partial<AppState>) };
   if (version === 0 && old.playlist) {
@@ -168,7 +169,7 @@ export function migrateSaved(persisted: unknown, version: number): AppState {
 }
 
 /** Version of the saved data; migrateSaved brings older data up to it. */
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 
 /** The parts of the state that are saved between runs (see storage.ts and lib/db.ts). */
 export function storedData(s: AppState): StoredData {

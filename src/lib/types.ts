@@ -47,6 +47,28 @@ export interface Song {
   arrangement: string[];
   /** Theme for this song wherever it is used (unless a playlist item overrides it). */
   themeId?: string;
+  /** Instrumental music that plays with the words, for songs from a music package. */
+  music?: SongMusic;
+}
+
+/** One audio file of a song's music, and the slide changes that happen during it. */
+export interface MusicPiece {
+  mediaId: string;
+  /** Seconds until the next piece starts. The file is longer, so notes ring over the join. */
+  length: number;
+  /** Which slide of the section to show, and when. Negative = before this piece starts. */
+  cues: { page: number; at: number }[];
+}
+
+export interface SongMusic {
+  version: 1;
+  intro: MusicPiece;
+  /**
+   * By section id. A section is its `body`, then its last line: `close` leads on to the next
+   * section, `final` slows down and ends. So any section can be the last one sung.
+   */
+  sections: Record<string, { body: MusicPiece; close: MusicPiece; final: MusicPiece }>;
+  credits: string;
 }
 
 export type SlideKind =
@@ -329,6 +351,8 @@ export interface SongItem extends ItemBase {
   songId: string;
   /** Optional per-playlist override of the song's arrangement. */
   arrangement?: string[];
+  /** How fast to play the song's music (1 = as recorded). */
+  musicSpeed?: number;
 }
 
 export interface TextSlideItem extends ItemBase {
