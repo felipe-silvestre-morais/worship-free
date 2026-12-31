@@ -82,14 +82,14 @@ export function CountIn({ follow, color, shadow }: { follow?: FollowState; color
   );
 
   const dot: CSSProperties = {
-    width: "3.5cqh",
-    height: "3.5cqh",
+    width: "5cqh",
+    height: "5cqh",
     borderRadius: "50%",
-    border: `0.5cqh solid ${color}`,
+    border: `0.6cqh solid ${color}`,
     boxShadow: shadow ? "0 0.1cqh 0.6cqh rgba(0,0,0,0.75)" : undefined,
   };
   return (
-    <div ref={root} aria-hidden data-count-in className="absolute inset-x-0 flex justify-center" style={{ top: "3.75cqh", gap: "2.5cqh", visibility: "hidden" }}>
+    <div ref={root} aria-hidden data-count-in className="absolute inset-x-0 flex justify-center" style={{ top: "3cqh", gap: "3.5cqh", visibility: "hidden" }}>
       {(follow?.count?.beats ?? []).map((_, i) => (
         <div key={i} style={dot} />
       ))}
