@@ -3,6 +3,12 @@
 import { effectiveSequence } from "./songText";
 import type { MusicPiece, Song } from "./types";
 
+/** The words of one slide, and the beats counted before them. Times are seconds in the whole track. */
+export interface SungSlide {
+  words: { word: number; at: number; end: number }[];
+  count?: { beats: number[]; until: number };
+}
+
 export interface MusicTimeline {
   pieces: { mediaId: string; start: number }[];
   /**
@@ -10,6 +16,8 @@ export interface MusicTimeline {
    * when its singing starts, in case someone moved on during the intro.
    */
   cues: { slideKey: string; at: number }[];
+  /** By slide key. Empty for packages without word times. */
+  slides: Map<string, SungSlide>;
 }
 
 export type TimelineResult = { ok: true; timeline: MusicTimeline } | { ok: false; missing: string[] };
@@ -25,11 +33,22 @@ export function buildTimeline(song: Song, itemId: string, arrangement?: string[]
   const missing = [...new Set(order.map(({ id }) => id).filter((id) => !music || !Object.hasOwn(music.sections, id)))];
   if (!music || missing.length > 0) return { ok: false, missing };
 
-  const timeline: MusicTimeline = { pieces: [], cues: [] };
+  const timeline: MusicTimeline = { pieces: [], cues: [], slides: new Map() };
   let start = 0;
   const add = (piece: MusicPiece, position: number) => {
     timeline.pieces.push({ mediaId: piece.mediaId, start });
     for (const cue of piece.cues) timeline.cues.push({ slideKey: `${itemId}:${position}:${cue.page}`, at: Math.max(0, start + cue.at) });
+    for (const { page, word, at, end } of piece.words ?? []) {
+      const key = `${itemId}:${position}:${page}`;
+      let slide = timeline.slides.get(key);
+      if (!slide) {
+        slide = { words: [] };
+        // The count leads to the first word of the piece it comes with.
+        if (piece.count && piece.words?.[0].page === page) slide.count = { beats: piece.count.map((beat) => start + beat), until: start + at };
+        timeline.slides.set(key, slide);
+      }
+      slide.words.push({ word, at: start + at, end: start + end });
+    }
     start += piece.length;
   };
 

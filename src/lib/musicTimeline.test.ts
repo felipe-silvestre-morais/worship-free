@@ -84,6 +84,39 @@ describe("buildTimeline", () => {
   });
 });
 
+describe("sung words", () => {
+  const sung = (order: string[]): Song => {
+    const s = song(order);
+    for (const id of ["V1", "V2"]) {
+      const { body, close, final } = s.music!.sections[id];
+      body.words = [
+        { page: 0, word: 0, at: 0, end: 2 },
+        { page: 1, word: 0, at: 20, end: 28 },
+      ];
+      body.count = [-2.5, -1.5, -0.5];
+      close.words = [{ page: 1, word: 1, at: 0, end: 7 }];
+      final.words = [{ page: 1, word: 1, at: 0, end: 12 }];
+    }
+    return s;
+  };
+
+  it("puts word times and the count-in at their place in the track", () => {
+    const { slides } = timeline(sung(["V1", "V2"]));
+    expect(slides.get("i1:0:0")).toEqual({ words: [{ word: 0, at: 9, end: 11 }], count: { beats: [6.5, 7.5, 8.5], until: 9 } });
+    expect(slides.get("i1:1:0")).toEqual({ words: [{ word: 0, at: 47, end: 49 }], count: { beats: [44.5, 45.5, 46.5], until: 47 } });
+  });
+
+  it("joins the words of a slide that runs over two pieces", () => {
+    const { slides } = timeline(sung(["V1", "V2"]));
+    expect(slides.get("i1:0:1")).toEqual({ words: [{ word: 0, at: 29, end: 37 }, { word: 1, at: 37, end: 44 }] });
+    expect(slides.get("i1:1:1")?.words.at(-1)).toEqual({ word: 1, at: 75, end: 87 });
+  });
+
+  it("has none for a package without word times", () => {
+    expect(timeline(song(["V1", "V2"])).slides.size).toBe(0);
+  });
+});
+
 describe("cueAt", () => {
   it("finds the slide for a time", () => {
     const line = timeline(song(["V1", "V2"]));

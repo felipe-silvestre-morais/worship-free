@@ -80,6 +80,31 @@ describe("buildSongSlides", () => {
   });
 });
 
+describe("slides with word times", () => {
+  it("marks only the slides whose words have times", () => {
+    const piece = { mediaId: "abcdef01", length: 5, cues: [] };
+    const hymn: Song = {
+      id: "h",
+      title: "Hymn",
+      licenseStatus: "public-domain",
+      language: "en",
+      tags: [],
+      sections: ["V1", "V2"].map((id) => ({ id, type: "verse", lyrics: "one\n\ntwo" })),
+      arrangement: ["V1", "V2"],
+      music: {
+        version: 1,
+        intro: piece,
+        sections: {
+          V1: { body: { ...piece, words: [{ page: 0, word: 0, at: 0, end: 1 }] }, close: { ...piece, words: [{ page: 1, word: 0, at: 0, end: 1 }] }, final: piece },
+          V2: { body: piece, close: piece, final: piece },
+        },
+        credits: "",
+      },
+    };
+    expect(buildSongSlides(hymn, { keyPrefix: "i" }).map((s) => s.timed)).toEqual([true, true, undefined, undefined]);
+  });
+});
+
 describe("buildPlaylistSlides", () => {
   it("flattens songs and other slides in order and tracks item boundaries", () => {
     const playlist: Playlist = {

@@ -124,6 +124,12 @@ describe("songs with music", () => {
     expect(pack.media).toEqual([mp3]);
   });
 
+  it("carries word times and count-in beats", () => {
+    const music = musicFor(piece(AUDIO, { words: [{ page: 0, word: 0, at: 0, end: 1.5 }], count: [-2.4, -1.6, -0.8] }));
+    const [read] = readPack(writePack(packOf({ songs: [song("s1", "Hymn", words, { music })] }))).data.songs;
+    expect(read.music).toEqual(music);
+  });
+
   it("doesn't count music files as pictures or videos", () => {
     expect(readPack(writePack(packOf({}, [mp3]))).manifest.counts.media).toBe(0);
   });
@@ -140,6 +146,13 @@ describe("songs with music", () => {
     ["an absurd length", musicFor(piece(AUDIO, { length: 1e9 }))],
     ["a cue without a time", musicFor(piece(AUDIO, { cues: [{ page: 0, at: NaN }] }))],
     ["no sections", { ...musicFor(), sections: undefined }],
+    ["a word that ends before it starts", musicFor(piece(AUDIO, { words: [{ page: 0, word: 0, at: 2, end: 1 }] }))],
+    ["a word without a time", musicFor(piece(AUDIO, { words: [{ page: 0, word: 0, at: "1" as unknown as number, end: 2 }] }))],
+    ["a word without a place", musicFor(piece(AUDIO, { words: [{ page: 0, word: -1, at: 1, end: 2 }] }))],
+    ["too many words", musicFor(piece(AUDIO, { words: Array.from({ length: 501 }, () => ({ page: 0, word: 0, at: 0, end: 1 })) }))],
+    ["words that are not a list", musicFor(piece(AUDIO, { words: "x" as unknown as [] }))],
+    ["count-in beats out of order", musicFor(piece(AUDIO, { count: [-1, -2, -3] }))],
+    ["too many count-in beats", musicFor(piece(AUDIO, { count: [-9, -8, -7, -6, -5, -4, -3, -2, -1] }))],
   ])("drops malformed music but keeps the song: %s", (_what, music) => {
     const [read] = readPack(writePack(packOf({ songs: [song("s1", "Hymn", words, { music: music as SongMusic })] }))).data.songs;
     expect(read.music).toBeUndefined();

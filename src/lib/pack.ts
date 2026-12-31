@@ -249,6 +249,19 @@ const LICENCES = new Set(["public-domain", "user-owned", "licensed"]);
 
 /** Longest piece of music (seconds) we believe: a verse takes well under a minute. */
 const MAX_PIECE_SECONDS = 600;
+const MAX_PIECE_WORDS = 500;
+const MAX_COUNT_BEATS = 8;
+
+type SungWord = NonNullable<MusicPiece["words"]>[number];
+
+const isPlace = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
+
+function isSungWord(v: unknown): v is Obj & SungWord {
+  return isObject(v) && isPlace(v.page) && isPlace(v.word) && Number.isFinite(v.at) && Number.isFinite(v.end) && (v.at as number) <= (v.end as number);
+}
+
+const isCount = (v: unknown): v is number[] =>
+  Array.isArray(v) && v.length <= MAX_COUNT_BEATS && v.every((beat, i) => Number.isFinite(beat) && beat <= 0 && (i === 0 || beat > v[i - 1]));
 
 /** A piece of music as it should be, or undefined if anything in it can't be trusted. */
 function cleanPiece(v: unknown): MusicPiece | undefined {
@@ -259,7 +272,16 @@ function cleanPiece(v: unknown): MusicPiece | undefined {
     if (!isObject(cue) || !Number.isInteger(cue.page) || (cue.page as number) < 0 || !Number.isFinite(cue.at)) return undefined;
     cues.push({ page: cue.page as number, at: cue.at as number });
   }
-  return { mediaId: v.mediaId, length: v.length as number, cues };
+  const piece: MusicPiece = { mediaId: v.mediaId, length: v.length as number, cues };
+  if (v.words !== undefined) {
+    if (!Array.isArray(v.words) || v.words.length > MAX_PIECE_WORDS || !v.words.every(isSungWord)) return undefined;
+    piece.words = v.words.map(({ page, word, at, end }) => ({ page, word, at, end }));
+  }
+  if (v.count !== undefined) {
+    if (!isCount(v.count)) return undefined;
+    piece.count = v.count;
+  }
+  return piece;
 }
 
 /** A song's music, or undefined if any of it is malformed: the words then work without it. */

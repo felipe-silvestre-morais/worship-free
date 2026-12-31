@@ -58,6 +58,10 @@ export interface MusicPiece {
   length: number;
   /** Which slide of the section to show, and when. Negative = before this piece starts. */
   cues: { page: number; at: number }[];
+  /** When each word of a slide is sung: `word` counts from 0 on its page. Older packages have none. */
+  words?: { page: number; word: number; at: number; end: number }[];
+  /** On a section's `body`: the beats counted before the singing starts (negative, first to last). */
+  count?: number[];
 }
 
 export interface SongMusic {
@@ -283,6 +287,8 @@ export interface ResolvedSlide {
   /** Heading above the lines (text and countdown slides). */
   title?: string;
   lines: string[];
+  /** The words can be coloured as they are sung (song slides whose music has word times). */
+  timed?: true;
   /** Small text at the bottom of the slide (song credits, scripture reference, caption). */
   footer?: string;
   /** Image or video in the media store. */

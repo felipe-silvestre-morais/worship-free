@@ -56,12 +56,12 @@ function buildHymn(id, bank) {
 
   const media = new Map();
   const pieceOf = (name) => {
-    const { length, cues } = byName.get(name);
+    const { length, cues, words, count } = byName.get(name);
     const data = files.get(name);
     // The same id the app gives a file: the start of a hash of its content.
     const mediaId = createHash("sha256").update(data).digest("hex").slice(0, 32);
     media.set(mediaId, { id: mediaId, name: `${id} ${name}.mp3`, type: "audio/mpeg", data });
-    return { mediaId, length, cues };
+    return { mediaId, length, cues, words, count };
   };
   const song = {
     id: `music-${id}`,
