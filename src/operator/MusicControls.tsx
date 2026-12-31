@@ -146,7 +146,7 @@ function Slider({
 }) {
   const id = useId();
   return (
-    <div className="flex min-w-40 flex-1 items-center gap-2 text-[13px] text-stage-ink-2">
+    <div className="flex min-w-fit flex-1 items-center gap-2 text-[13px] text-stage-ink-2">
       <label htmlFor={id}>{label}</label>
       {ends && <span className="text-[11.5px]">{ends[0]}</span>}
       <input

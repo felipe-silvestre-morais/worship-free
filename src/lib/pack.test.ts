@@ -124,6 +124,10 @@ describe("songs with music", () => {
     expect(pack.media).toEqual([mp3]);
   });
 
+  it("doesn't count music files as pictures or videos", () => {
+    expect(readPack(writePack(packOf({}, [mp3]))).manifest.counts.media).toBe(0);
+  });
+
   it("marks only packages with audio as version 2", () => {
     expect(readPack(writePack(packOf({}, [mp3]))).manifest.formatVersion).toBe(2);
     expect(readPack(writePack(packOf({ songs: [song("s1", "Hymn", words)] }))).manifest.formatVersion).toBe(1);

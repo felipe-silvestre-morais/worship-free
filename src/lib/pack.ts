@@ -207,8 +207,10 @@ export function readPack(bytes: Uint8Array): Pack {
 
   const title = isString(manifest.title) ? manifest.title.slice(0, 200) : t("pack.defaultTitle");
   const createdAt = isString(manifest.createdAt) ? manifest.createdAt : "";
+  // Shown as "pictures and videos", so a song's music files are left out.
+  const pictures = media.filter((m) => !m.type.startsWith("audio/")).length;
   return {
-    manifest: { format: PACK_FORMAT, formatVersion: manifest.formatVersion, title, createdAt, everything: !!manifest.everything, songPackage: !!manifest.songPackage, counts: countsOf(data, media.length) },
+    manifest: { format: PACK_FORMAT, formatVersion: manifest.formatVersion, title, createdAt, everything: !!manifest.everything, songPackage: !!manifest.songPackage, counts: countsOf(data, pictures) },
     data,
     media,
   };

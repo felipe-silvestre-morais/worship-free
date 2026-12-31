@@ -31,7 +31,13 @@ export function PreviewPanel() {
 
   // Keep the current slide visible in the thumbnails.
   useEffect(() => {
-    gridRef.current?.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
+    const list = gridRef.current;
+    const button = list?.querySelector(`[data-index="${index}"]`);
+    if (!list || !button) return;
+    // Only the list moves (scrollIntoView would move the panel too, and the buttons with it).
+    const [box, area] = [button.getBoundingClientRect(), list.getBoundingClientRect()];
+    if (box.top < area.top || box.height > area.height) list.scrollTop += box.top - area.top;
+    else if (box.bottom > area.bottom) list.scrollTop += box.bottom - area.bottom;
   }, [index]);
 
   const p = () => presenter.getState();
@@ -44,10 +50,11 @@ export function PreviewPanel() {
   };
   const currentItem = current && playlist.items.find((i) => i.id === current.key.split(":")[0]);
   const currentSong = currentItem?.kind === "song" ? songs.find((s) => s.id === currentItem.songId) : undefined;
+  const withMusic = currentItem?.kind === "song" && currentSong?.music ? { item: currentItem, song: currentSong } : undefined;
   const groups = groupByItem(slides, itemStarts, itemTitle);
 
   return (
-    <section className="flex min-h-0 flex-col bg-stage text-stage-ink" data-tour="preview">
+    <section className="stage-scroll flex min-h-0 flex-col overflow-y-auto bg-stage text-stage-ink" data-tour="preview">
       <div className="px-4 pt-4">
         <div className="mb-2 flex h-6 items-center gap-2">
           <h2 className="font-serif text-[17px] font-semibold">{t("stage.onScreen")}</h2>
@@ -66,8 +73,9 @@ export function PreviewPanel() {
           </div>
         </div>
 
+        {/* With the music player below, the slide is smaller so the buttons and slide list still fit. */}
         <div
-          className={`aspect-video w-full overflow-hidden rounded-lg ring-1 transition-shadow ${
+          className={`mx-auto aspect-video w-full overflow-hidden rounded-lg ring-1 transition-shadow ${withMusic ? "max-w-[calc(24vh*16/9)]" : ""} ${
             frozen ? "ring-2 ring-sky-400/70" : screen !== "normal" ? "ring-2 ring-live/70" : "ring-stage-line"
           }`}
         >
@@ -121,10 +129,10 @@ export function PreviewPanel() {
             </div>
           </div>
         </div>
-        {currentItem?.kind === "song" && currentSong?.music && <MusicControls key={currentItem.id} item={currentItem} song={currentSong} />}
+        {withMusic && <MusicControls key={withMusic.item.id} {...withMusic} />}
       </div>
 
-      <div ref={gridRef} className="stage-scroll mt-4 min-h-0 flex-1 overflow-auto border-t border-stage-line px-4 pt-3 pb-4">
+      <div ref={gridRef} className={`stage-scroll mt-4 flex-1 overflow-auto ${withMusic ? "min-h-32" : "min-h-0"} border-t border-stage-line px-4 pt-3 pb-4`}>
         {slides.length === 0 && (
           <div className="py-10 text-center text-sm text-stage-ink-2">{t("stage.empty")}</div>
         )}
