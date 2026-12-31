@@ -3,14 +3,33 @@ import { createStore } from "zustand/vanilla";
 import { isTauri } from "../lib/bridge";
 import { runAction, type ActionHandlers } from "../lib/keys";
 import { presenter } from "../lib/presenter";
+import { buildTimeline } from "../lib/musicTimeline";
 import { remoteSlide, type RemoteCommand, type RemoteState } from "../lib/remote";
 import { phonePage } from "../remote/phonePage";
 import type { Lang } from "../i18n/core";
 import { activePlaylist, useAppStore } from "./appStore";
+import { musicPlayer, type PlayRequest } from "./musicPlayer";
 import { describe } from "./PlaylistPanel";
 
 /** Whether the local server offers the phone remote, and how many phones are connected. */
 export const remoteStatus = createStore<{ available: boolean; phones: number }>(() => ({ available: false, phones: 0 }));
+
+/** The music of the song on screen, if it has any that can be played. */
+function currentMusic(): PlayRequest | undefined {
+  const itemId = presenter.getState().current()?.key.split(":")[0];
+  const app = useAppStore.getState();
+  const item = activePlaylist(app).items.find((i) => i.id === itemId);
+  if (item?.kind !== "song") return undefined;
+  const song = app.songs.find((s) => s.id === item.songId);
+  if (!song?.music || !buildTimeline(song, item.id, item.arrangement).ok) return undefined;
+  return { itemId: item.id, song, arrangement: item.arrangement, speed: item.musicSpeed ?? 1 };
+}
+
+/** Playing, or about to. */
+function musicIsOn(itemId: string): boolean {
+  const { status, itemId: current } = musicPlayer.store.getState();
+  return current === itemId && (status === "playing" || status === "loading");
+}
 
 /** What the phone shows, from the presenter and the active playlist. */
 export function remoteState(): RemoteState {
@@ -24,12 +43,14 @@ export function remoteState(): RemoteState {
   };
   const current = p.slides[p.index];
   const next = p.slides[p.index + 1];
+  const music = currentMusic();
   return {
     playlist: playlist.name,
     index: p.index,
     total: p.slides.length,
     screen: p.screen,
     frozen: p.frozen,
+    music: music && { playing: musicIsOn(music.itemId) },
     current: current && { ...remoteSlide(current), item: itemTitle(current.key) },
     next: next && { ...remoteSlide(next), item: itemTitle(next.key) },
     items: p.itemStarts.map((start) => ({ title: itemTitle(p.slides[start]?.key ?? ""), start })),
@@ -39,8 +60,17 @@ export function remoteState(): RemoteState {
 /** Run a phone button press in this window. */
 function runCommand(command: RemoteCommand, handlers: ActionHandlers) {
   if (command.action === "goto") presenter.getState().goTo(command.index);
-  else runAction(command.action, presenter, handlers);
+  else if (command.action === "music") {
+    const music = currentMusic();
+    if (!music) return;
+    if (musicIsOn(music.itemId)) musicPlayer.pause();
+    else void musicPlayer.play(music);
+  } else runAction(command.action, presenter, handlers);
 }
+
+/** Call `push` when the music starts, pauses or stops (not each time its position moves on). */
+const onMusicChange = (push: () => void) =>
+  musicPlayer.store.subscribe((s, prev) => (s.status !== prev.status || s.itemId !== prev.itemId) && push());
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");
@@ -96,12 +126,14 @@ function linkDesktop(handlers: ActionHandlers): () => void {
   push();
   const offPresenter = presenter.subscribe(push);
   const offApp = useAppStore.subscribe(push);
+  const offMusic = onMusicChange(push);
   return () => {
     closed = true;
     clearTimeout(timer);
     unlisten.forEach((off) => off());
     offPresenter();
     offApp();
+    offMusic();
     offPin();
     offLang();
   };
@@ -165,6 +197,7 @@ function linkDevServer(handlers: ActionHandlers): () => void {
 
     const offPresenter = presenter.subscribe(push);
     const offApp = useAppStore.subscribe(push);
+    const offMusic = onMusicChange(push);
     return () => {
       closed = true;
       clearTimeout(timer);
@@ -174,6 +207,7 @@ function linkDevServer(handlers: ActionHandlers): () => void {
       events.close();
       offPresenter();
       offApp();
+      offMusic();
       offPin();
     };
   }

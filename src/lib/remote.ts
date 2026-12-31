@@ -4,8 +4,11 @@
 import type { ScreenMode } from "./presenter";
 import type { ResolvedSlide } from "./types";
 
-/** Buttons on the phone. Anything else sent by a phone is ignored. */
-export const REMOTE_ACTIONS = ["next", "prev", "nextItem", "prevItem", "black", "logo", "freeze"] as const;
+/**
+ * Buttons on the phone. Anything else sent by a phone is ignored. The desktop app has its own copy
+ * of this list (ACTIONS in src-tauri/src/remote.rs).
+ */
+export const REMOTE_ACTIONS = ["next", "prev", "nextItem", "prevItem", "black", "logo", "freeze", "music"] as const;
 export type RemoteAction = (typeof REMOTE_ACTIONS)[number];
 
 export type RemoteCommand = { action: RemoteAction } | { action: "goto"; index: number };
@@ -22,6 +25,8 @@ export interface RemoteState {
   total: number;
   screen: ScreenMode;
   frozen: boolean;
+  /** Only when the song on screen has music that can be played. */
+  music?: { playing: boolean };
   current?: RemoteSlide & { item: string };
   next?: RemoteSlide & { item: string };
   /** The service order, to jump to any song or slide. */

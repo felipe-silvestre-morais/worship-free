@@ -883,6 +883,8 @@ export const ro: Messages = {
   "phone.nextSong": "Cântarea următoare",
   "phone.logo": "Siglă",
   "phone.freeze": "Îngheață",
+  "phone.musicPlay": "Pornește muzica",
+  "phone.musicPause": "Pune muzica pe pauză",
   "phone.order": "Ordinea slujbei",
   "phone.tapJump": "Atinge pentru a sări acolo",
   "phone.pinChanged": "PIN-ul a fost schimbat pe computer. Introdu-l pe cel nou.",

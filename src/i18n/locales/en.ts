@@ -919,6 +919,8 @@ export const en = {
   "phone.nextSong": "Next song",
   "phone.logo": "Logo",
   "phone.freeze": "Freeze",
+  "phone.musicPlay": "Play music",
+  "phone.musicPause": "Pause music",
   "phone.order": "Service order",
   "phone.tapJump": "Tap to jump to it",
   "phone.pinChanged": "The PIN was changed on the computer. Enter the new one.",

@@ -74,6 +74,7 @@ describe("service templates", () => {
 describe("phone remote commands", () => {
   it("accepts only the remote's buttons", () => {
     expect(isRemoteCommand({ action: "next" })).toBe(true);
+    expect(isRemoteCommand({ action: "music" })).toBe(true);
     expect(isRemoteCommand({ action: "goto", index: 4 })).toBe(true);
     expect(isRemoteCommand({ action: "goto", index: -1 })).toBe(false);
     expect(isRemoteCommand({ action: "goto", index: 1.5 })).toBe(false);

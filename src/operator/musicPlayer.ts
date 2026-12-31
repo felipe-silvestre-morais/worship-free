@@ -19,6 +19,9 @@ const STOP_FADE = 400;
 const TICK = 100;
 const FADE_TICK = 40;
 const SAMPLE_RATE = 44_100;
+/** Limits on a package's files, so a damaged one can't use up the computer's memory. Real ones are under 1 MB. */
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_DECODED_SECONDS = 30 * 60;
 const VOLUME_KEY = "worshipfree.music-volume";
 
 /** missing: a file isn't on this computer. failed: it can't be played. blocked: the computer wants a click first. */
@@ -249,6 +252,7 @@ function saveVolume(volume: number) {
 async function decode(mediaId: string): Promise<Decoded> {
   const blob = await getMediaBlob(mediaId);
   if (!blob) throw new MusicMissingError();
+  if (blob.size > MAX_FILE_BYTES) throw new RangeError("The music file is too big");
   const context = new OfflineAudioContext(2, 1, SAMPLE_RATE);
   const buffer = await context.decodeAudioData(await blob.arrayBuffer());
   return { sampleRate: SAMPLE_RATE, channels: Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)) };
@@ -257,7 +261,14 @@ async function decode(mediaId: string): Promise<Decoded> {
 /** Join the pieces and make them ready to play, as one sound. */
 async function loadTrack(timeline: MusicTimeline): Promise<PlayerAudio> {
   const files = new Map<string, Decoded>();
-  for (const { mediaId } of timeline.pieces) if (!files.has(mediaId)) files.set(mediaId, await decode(mediaId));
+  let samples = 0;
+  for (const { mediaId } of timeline.pieces) {
+    if (files.has(mediaId)) continue;
+    const audio = await decode(mediaId);
+    samples += audio.channels[0].length;
+    if (samples > MAX_DECODED_SECONDS * SAMPLE_RATE) throw new RangeError("The music is too long");
+    files.set(mediaId, audio);
+  }
   const track = mixPieces(timeline.pieces.map(({ mediaId, start }) => ({ start, audio: files.get(mediaId)! })));
   const url = URL.createObjectURL(new Blob([encodeWav(track)], { type: "audio/wav" }));
   const element = new Audio(url);

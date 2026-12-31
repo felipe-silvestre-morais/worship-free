@@ -883,6 +883,8 @@ export const ru: Messages = {
   "phone.nextSong": "Следующая песня",
   "phone.logo": "Логотип",
   "phone.freeze": "Заморозить",
+  "phone.musicPlay": "Включить музыку",
+  "phone.musicPause": "Приостановить музыку",
   "phone.order": "Порядок богослужения",
   "phone.tapJump": "Нажмите, чтобы перейти",
   "phone.pinChanged": "PIN-код был изменён на компьютере. Введите новый.",

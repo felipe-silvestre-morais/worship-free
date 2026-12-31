@@ -883,6 +883,8 @@ export const uk: Messages = {
   "phone.nextSong": "Наступна пісня",
   "phone.logo": "Логотип",
   "phone.freeze": "Заморозити",
+  "phone.musicPlay": "Увімкнути музику",
+  "phone.musicPause": "Призупинити музику",
   "phone.order": "Порядок богослужіння",
   "phone.tapJump": "Торкніться, щоб перейти",
   "phone.pinChanged": "PIN-код змінили на комп’ютері. Введіть новий.",

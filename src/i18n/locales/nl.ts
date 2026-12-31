@@ -883,6 +883,8 @@ export const nl: Messages = {
   "phone.nextSong": "Volgend lied",
   "phone.logo": "Logo",
   "phone.freeze": "Bevriezen",
+  "phone.musicPlay": "Muziek afspelen",
+  "phone.musicPause": "Muziek pauzeren",
   "phone.order": "Orde van dienst",
   "phone.tapJump": "Tik om erheen te springen",
   "phone.pinChanged": "De pincode is op de computer gewijzigd. Voer de nieuwe in.",

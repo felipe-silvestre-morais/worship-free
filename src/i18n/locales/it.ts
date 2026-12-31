@@ -915,6 +915,8 @@ export const it: Messages = {
   "phone.nextSong": "Canto successivo",
   "phone.logo": "Logo",
   "phone.freeze": "Blocca",
+  "phone.musicPlay": "Avvia la musica",
+  "phone.musicPause": "Metti in pausa la musica",
   "phone.order": "Ordine del culto",
   "phone.tapJump": "Tocca per andarci",
   "phone.pinChanged": "Il PIN è stato cambiato sul computer. Inserisci quello nuovo.",

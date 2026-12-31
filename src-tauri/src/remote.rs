@@ -39,7 +39,7 @@ use tokio::sync::{broadcast, oneshot};
 /// Port tried first, so the link stays the same between services when possible.
 const PREFERRED_PORT: u16 = 7420;
 /// Buttons on the phone (plus "goto"). Anything else is refused.
-const ACTIONS: [&str; 7] = ["next", "prev", "nextItem", "prevItem", "black", "logo", "freeze"];
+const ACTIONS: [&str; 8] = ["next", "prev", "nextItem", "prevItem", "black", "logo", "freeze", "music"];
 /// Wrong PINs allowed before phones must wait, and how long they wait.
 const PIN_TRIES: u32 = 5;
 const PIN_LOCK: Duration = Duration::from_secs(30);
@@ -442,6 +442,7 @@ mod tests {
     #[test]
     fn accepts_only_the_phone_buttons() {
         assert_eq!(checked_command(&json!({"action": "next"})), Some(json!({"action": "next"})));
+        assert_eq!(checked_command(&json!({"action": "music"})), Some(json!({"action": "music"})));
         assert_eq!(checked_command(&json!({"action": "goto", "index": 3})), Some(json!({"action": "goto", "index": 3})));
         assert_eq!(checked_command(&json!({"action": "goto", "index": -1})), None);
         assert_eq!(checked_command(&json!({"action": "stop"})), None);

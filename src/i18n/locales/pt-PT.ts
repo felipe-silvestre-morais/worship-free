@@ -915,6 +915,8 @@ export const ptPT: Messages = {
   "phone.nextSong": "Próxima música",
   "phone.logo": "Logótipo",
   "phone.freeze": "Congelar",
+  "phone.musicPlay": "Reproduzir música",
+  "phone.musicPause": "Pausar música",
   "phone.order": "Ordem do culto",
   "phone.tapJump": "Toque para ir até lá",
   "phone.pinChanged": "O PIN foi mudado no computador. Introduza o novo.",

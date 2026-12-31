@@ -883,6 +883,8 @@ export const pl: Messages = {
   "phone.nextSong": "Następna pieśń",
   "phone.logo": "Logo",
   "phone.freeze": "Zamroź",
+  "phone.musicPlay": "Włącz muzykę",
+  "phone.musicPause": "Wstrzymaj muzykę",
   "phone.order": "Porządek nabożeństwa",
   "phone.tapJump": "Dotknij, aby tam przejść",
   "phone.pinChanged": "PIN został zmieniony na komputerze. Wpisz nowy.",
