@@ -5,6 +5,7 @@
 // Next, the words stay where they put them until then.
 
 import { createStore, type StoreApi } from "zustand/vanilla";
+import type { FollowState } from "../lib/followWords";
 import { getMediaBlob } from "../lib/media";
 import { buildTimeline, cueAt, type MusicTimeline } from "../lib/musicTimeline";
 import { encodeWav, mixPieces, type Decoded } from "../lib/musicTrack";
@@ -17,12 +18,15 @@ export const MAX_SPEED = 1.15;
 const LEAVE_FADE = 2000;
 const STOP_FADE = 400;
 const TICK = 100;
+/** How often (ms) the windows hear where the music is, if nothing else happens. */
+const FOLLOW_EVERY = 1000;
 const FADE_TICK = 40;
 const SAMPLE_RATE = 44_100;
 /** Limits on a package's files, so a damaged one can't use up the computer's memory. Real ones are about 1 MB or less. */
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_DECODED_SECONDS = 30 * 60;
 const VOLUME_KEY = "worshipfree.music-volume";
+const FOLLOW_KEY = "worshipfree.follow-words";
 
 /** missing: a file isn't on this computer. failed: it can't be played. blocked: the computer wants a click first. */
 export type MusicProblem = "missing" | "failed" | "blocked";
@@ -34,6 +38,10 @@ export interface MusicState {
   position: number;
   duration: number;
   volume: number;
+  /** Colour the words as they are sung, and count in each verse. */
+  followWords: boolean;
+  /** The words being sung, while there is music with word times. */
+  follow?: FollowState;
   problem?: MusicProblem;
 }
 
@@ -68,6 +76,7 @@ export interface MusicPlayer {
   stop(): void;
   setSpeed(speed: number): void;
   setVolume(volume: number): void;
+  setFollowWords(on: boolean): void;
 }
 
 export class MusicMissingError extends Error {}
@@ -88,7 +97,7 @@ export function createMusicPlayer({
   /** Rejects with MusicMissingError if a file is absent. */
   loadTrack: (timeline: MusicTimeline) => Promise<PlayerAudio>;
 }): MusicPlayer {
-  const store = createStore<MusicState>(() => ({ status: "idle", position: 0, duration: 0, volume: savedVolume() }));
+  const store = createStore<MusicState>(() => ({ status: "idle", position: 0, duration: 0, volume: savedVolume(), followWords: savedFollowWords() }));
 
   interface Session {
     itemId: string;
@@ -115,7 +124,7 @@ export function createMusicPlayer({
       ended.audio.onended = ended.audio.onplay = ended.audio.onpause = null;
       ended.audio.dispose();
     }
-    store.setState({ status: "idle", position: 0, problem });
+    store.setState({ status: "idle", position: 0, follow: undefined, problem });
   };
 
   const fadeOut = (s: Session, ms: number) => {
@@ -131,12 +140,25 @@ export function createMusicPlayer({
     }, FADE_TICK);
   };
 
+  /** Say which words are being sung, and where the music is now. */
+  const tell = (s: Session) => {
+    const slideKey = s.cue === undefined ? undefined : s.timeline.cues[s.cue]?.slideKey;
+    const sung = slideKey && store.getState().followWords ? s.timeline.slides.get(slideKey) : undefined;
+    const follow = sung && { ...sung, slideKey: slideKey!, position: s.audio!.currentTime, sentAt: Date.now(), speed: s.speed, playing: s.wanted };
+    store.setState({ follow });
+  };
+
   const follow = (s: Session) => {
     const position = s.audio!.currentTime;
     store.setState({ position });
     const cue = cueAt(s.timeline, position);
-    if (cue === s.cue) return;
+    if (cue === s.cue) {
+      const told = store.getState().follow;
+      if (told && Date.now() - told.sentAt >= FOLLOW_EVERY) tell(s);
+      return;
+    }
     s.cue = cue;
+    tell(s);
     const slideKey = s.timeline.cues[cue]?.slideKey;
     if (slideKey) presenter.getState().followTo(slideKey);
   };
@@ -144,6 +166,7 @@ export function createMusicPlayer({
   const run = (s: Session) => {
     store.setState({ status: "playing", problem: undefined });
     follow(s);
+    tell(s);
     s.timer = setInterval(() => follow(s), TICK);
   };
 
@@ -158,6 +181,7 @@ export function createMusicPlayer({
       s.wanted = false;
       clearInterval(s.timer);
       store.setState({ status: "paused", position: audio.currentTime });
+      tell(s);
     };
     audio.onplay = () => {
       if (session === s && !s.wanted && !audio.paused) audio.pause();
@@ -233,6 +257,7 @@ export function createMusicPlayer({
       session.wanted = false;
       session.audio.pause();
       store.setState({ status: "paused", position: session.audio.currentTime });
+      tell(session);
     },
 
     stop() {
@@ -244,7 +269,9 @@ export function createMusicPlayer({
     setSpeed(speed) {
       if (!session) return;
       session.speed = clamp(speed, MIN_SPEED, MAX_SPEED);
-      if (session.audio) session.audio.playbackRate = session.speed;
+      if (!session.audio) return;
+      session.audio.playbackRate = session.speed;
+      tell(session);
     },
 
     setVolume(value) {
@@ -252,6 +279,12 @@ export function createMusicPlayer({
       store.setState({ volume });
       saveVolume(volume);
       if (session?.audio && !session.fading) session.audio.volume = volume;
+    },
+
+    setFollowWords(on) {
+      store.setState({ followWords: on });
+      saveFollowWords(on);
+      if (session?.audio) tell(session);
     },
   };
 }
@@ -272,6 +305,22 @@ function savedVolume(): number {
 function saveVolume(volume: number) {
   try {
     localStorage.setItem(VOLUME_KEY, String(volume));
+  } catch {
+    // Only remembered until the app closes.
+  }
+}
+
+function savedFollowWords(): boolean {
+  try {
+    return localStorage.getItem(FOLLOW_KEY) !== "no";
+  } catch {
+    return true;
+  }
+}
+
+function saveFollowWords(on: boolean) {
+  try {
+    localStorage.setItem(FOLLOW_KEY, on ? "yes" : "no");
   } catch {
     // Only remembered until the app closes.
   }

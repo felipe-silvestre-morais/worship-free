@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPresenterStore } from "../lib/presenter";
+import { positionAt } from "../lib/followWords";
 import { buildPlaylistSlides } from "../lib/slides";
 import type { MusicPiece, Playlist, Song } from "../lib/types";
 import { createMusicPlayer, MusicMissingError, type PlayerAudio, type PlayRequest } from "./musicPlayer";
@@ -341,5 +342,109 @@ describe("music player", () => {
     player.setVolume(7);
     expect(player.store.getState().volume).toBe(1);
     expect(audios[0].volume).toBe(1);
+  });
+});
+
+describe("following the words", () => {
+  const half = (page: number, at: number, end: number) => ({ page, word: 0, at, end });
+  const sung = { ...verse, body: { ...verse.body, words: [half(0, 0, 5), half(1, 6, 9)], count: [-1.5, -1, -0.5] } };
+  const timed: Song = { ...hymn, music: { ...hymn.music!, sections: { V1: sung, V2: sung, V3: sung } } };
+  const play = (more: Partial<PlayRequest> = {}) => request("a", { song: timed, ...more });
+
+  it("says which words are being sung, and where the music is", async () => {
+    const player = setup();
+    await player.play(play());
+    expect(player.store.getState().follow).toMatchObject({
+      slideKey: "a:0:0",
+      words: [{ word: 0, at: 2, end: 7 }],
+      count: { beats: [0.5, 1, 1.5], until: 2 },
+      position: 0,
+      speed: 1,
+      playing: true,
+    });
+    pass(8.3);
+    expect(player.store.getState().follow).toMatchObject({ slideKey: "a:0:1", words: [{ word: 0, at: 8, end: 11 }] });
+  });
+
+  it("stands still on pause and carries on at the new speed", async () => {
+    const player = setup();
+    await player.play(play());
+    pass(3);
+    player.pause();
+    expect(player.store.getState().follow).toMatchObject({ playing: false });
+    expect(player.store.getState().follow!.position).toBeCloseTo(3);
+    player.setSpeed(0.85);
+    await player.play(play());
+    expect(player.store.getState().follow).toMatchObject({ playing: true, speed: 0.85 });
+  });
+
+  it("passes on a new speed straight away", async () => {
+    const player = setup();
+    await player.play(play());
+    pass(0.5);
+    player.setSpeed(1.15);
+    expect(player.store.getState().follow).toMatchObject({ speed: 1.15, sentAt: Date.now() });
+  });
+
+  it("stands still when the computer pauses the music", async () => {
+    const player = setup();
+    await player.play(play());
+    pass(3);
+    audios[0].pause();
+    await Promise.resolve();
+    expect(player.store.getState().follow).toMatchObject({ playing: false });
+  });
+
+  it("sends the position again at least once a second", async () => {
+    const player = setup();
+    await player.play(play());
+    for (let i = 0; i < 20; i++) {
+      pass(0.3);
+      const follow = player.store.getState().follow!;
+      expect(Date.now() - follow.sentAt).toBeLessThanOrEqual(1000);
+      expect(positionAt(follow, Date.now())).toBeCloseTo(audios[0].currentTime);
+    }
+  });
+
+  it("follows nothing after Stop, at the end, or without word times", async () => {
+    const player = setup();
+    await player.play(play());
+    player.stop();
+    pass(0.5);
+    expect(player.store.getState().follow).toBeUndefined();
+    await player.play(play());
+    audios[1].onended?.();
+    expect(player.store.getState().follow).toBeUndefined();
+    await player.play(request());
+    expect(player.store.getState().follow).toBeUndefined();
+  });
+
+  it("can be switched off and on while playing, and remembers it", async () => {
+    const saved = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v) });
+    try {
+      const player = setup();
+      expect(player.store.getState().followWords).toBe(true);
+      await player.play(play());
+      player.setFollowWords(false);
+      expect(player.store.getState().follow).toBeUndefined();
+      pass(2);
+      expect(player.store.getState().follow).toBeUndefined();
+      expect(setup().store.getState().followWords).toBe(false);
+      player.setFollowWords(true);
+      expect(player.store.getState().follow).toMatchObject({ slideKey: "a:0:0", playing: true });
+      expect(setup().store.getState().followWords).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps to the sung slide when the operator moves away", async () => {
+    const player = setup();
+    await player.play(play());
+    pass(3);
+    presenter.getState().goTo(3);
+    pass(2);
+    expect(player.store.getState().follow?.slideKey).toBe("a:0:0");
   });
 });
