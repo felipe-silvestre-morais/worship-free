@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { checkRights, pageBeats, parseScore } from "./score.mjs";
+import { checkRights, pageBeats, parseScore, wordBeats } from "./score.mjs";
 
 const abc = readFileSync(new URL("./scores/amazing-grace.abc", import.meta.url), "utf8");
 const hymn = JSON.parse(readFileSync(new URL("./hymns/amazing-grace.json", import.meta.url), "utf8"));
@@ -36,6 +36,34 @@ describe("pageBeats", () => {
   it("refuses a slide whose words are not the ones under the notes", () => {
     expect(() => pageBeats(syllables, { ...v1, lyrics: v1.lyrics.replace("I once", "You once") }, hymn.verses)).toThrow(/You/);
     expect(() => pageBeats(syllables, { ...v4, ownWords: false }, hymn.verses)).toThrow(/When/);
+  });
+});
+
+describe("wordBeats", () => {
+  const { syllables } = parseScore(abc);
+  const [v1, , , v4] = hymn.verses;
+
+  it("finds the beat of every word", () => {
+    const words = wordBeats(syllables, v1, hymn.verses);
+    expect(words).toHaveLength(26);
+    expect(words.slice(0, 3)).toEqual([
+      { page: 0, word: 0, beat: 0 },
+      { page: 0, word: 1, beat: 4 },
+      { page: 0, word: 2, beat: 6 },
+    ]);
+    expect(words.find((w) => w.page === 1)).toEqual({ page: 1, word: 0, beat: 24 });
+  });
+
+  it("places the words of a verse printed below the music, by its syllables", () => {
+    const words = wordBeats(syllables, v4, hymn.verses);
+    expect(words.slice(0, 7).map((w) => w.beat)).toEqual([0, 1, 3, 4, 6, 7, 10]);
+  });
+
+  it("refuses a verse whose syllables don't fit the notes, or aren't its words", () => {
+    const sung = (from, to) => ({ ...v4, sung: v4.sung.replace(from, to) });
+    expect(() => wordBeats(syllables, sung("thou-sand", "thousand"), hymn.verses)).toThrow(/syllables/);
+    expect(() => wordBeats(syllables, sung("years", "days"), hymn.verses)).toThrow(/days/);
+    expect(() => wordBeats(syllables, { ...v4, sung: undefined }, hymn.verses)).toThrow(/sung/);
   });
 });
 

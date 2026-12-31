@@ -3,7 +3,7 @@
 // The melody, bass and chords come from the score's own four voices. This adds the playing: flowing
 // eighth notes, pedalling, a small breath between phrases, held strings, and a slow close.
 
-import { pageBeats } from "./score.mjs";
+import { wordBeats } from "./score.mjs";
 
 const STEP = 1 / 48;
 /** Seconds of quiet before the first note. */
@@ -13,6 +13,8 @@ const TAIL = 2.5;
 /** The last chord rings for this long. */
 const END_RING = 7;
 const INTRO_LEVEL = 0.86;
+/** Beats counted before each verse. Its first slide comes up on the first of them. */
+const COUNT_IN = 3;
 
 /** How full each verse sounds. strings: [voice, instrument, level]. */
 const STYLES = {
@@ -131,7 +133,8 @@ function playPart(score, hymn, { from, to, style, level = style.level, ending = 
 }
 
 /**
- * Every piece of a hymn's music: { name, verse?, part, length, seconds, cues, piano, strings }.
+ * Every piece of a hymn's music: { name, verse?, part, length, seconds, cues, words?, count?, piano, strings }.
+ * `words` says when each word is sung, and `count` (on a verse's body) the beats counted before it.
  * `length` is when the next piece starts; `seconds` how long the file is.
  */
 export function arrange(score, hymn) {
@@ -145,12 +148,23 @@ export function arrange(score, hymn) {
   for (const verse of hymn.verses) {
     const style = STYLES[verse.style];
     if (!style) throw new Error(`${verse.label}: unknown style "${verse.style}"`);
-    const starts = pageBeats(score.syllables, verse, hymn.verses);
+    const sung = wordBeats(score.syllables, verse, hymn.verses);
+    const starts = sung.filter((w) => w.word === 0).map((w) => w.beat);
+    // What leads into a verse is the intro or a close: the same last beats, played at the same pace.
+    const before = timing(hymn, closeFrom, beats, false);
+    const count = Array.from({ length: COUNT_IN }, (_, i) => round(before(beats - COUNT_IN + i) - before(beats)));
     const parts = { body: [0, closeFrom, false], close: [closeFrom, beats, false], final: [closeFrom, beats, true] };
     for (const [part, [from, to, ending]] of Object.entries(parts)) {
       const played = playPart(score, hymn, { from, to, style, ending, random });
-      const cues = starts.flatMap((beat, page) => (beat >= from && beat < to ? [{ page, at: round(played.T(beat) - lead) }] : []));
-      pieces.push({ name: `${verse.id} ${part}`, verse: verse.id, part, cues, ...played });
+      const cues = starts.flatMap((beat, page) => (beat >= from && beat < to ? [{ page, at: page === 0 ? count[0] : round(played.T(beat) - lead) }] : []));
+      const words = sung.flatMap(({ page, word, beat }, i) => {
+        if (beat < from || beat >= to) return [];
+        const next = sung[i + 1];
+        // The last word on a slide ends when the slide leaves: for the next one, or for the next verse's count.
+        const end = !next ? played.T(ending ? beats : beats - COUNT_IN) : played.T(next.beat) - (next.page === page ? 0 : lead);
+        return [{ page, word, at: round(played.T(beat)), end: round(end) }];
+      });
+      pieces.push({ name: `${verse.id} ${part}`, verse: verse.id, part, cues, words, ...(part === "body" ? { count } : {}), ...played });
     }
   }
   return pieces.map(({ T: _T, length, ...piece }) => ({ ...piece, length: round(length) }));

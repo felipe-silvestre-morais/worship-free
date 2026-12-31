@@ -92,37 +92,46 @@ const plainWord = (word) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 /** The slides of a verse, each as its words. A blank line starts a new slide, as in the app. */
 export const pagesOf = (verse) => verse.lyrics.split(/\n\s*\n/).map((page) => page.split(/\s+/).filter(Boolean));
 
-/**
- * The beat on which each slide of a verse is first sung, from the syllables under the notes.
- * Every word must match, except in a verse the score only prints below the music ("ownWords"): that
- * one changes slide on the same beats as the verse it names in "cuesFrom".
- */
-export function pageBeats(syllables, verse, verses) {
-  const pages = pagesOf(verse);
-  if (verse.ownWords) {
-    const model = verses.find((v) => !v.ownWords && v.cuesFrom === verse.cuesFrom);
-    if (!model || pagesOf(model).length !== pages.length) throw new Error(`${verse.label}: no verse to take the slide changes from`);
-    return pageBeats(syllables, model, verses);
-  }
+/** Syllables as sung words: { text, beat }. A syllable ending in "-" carries on in the next one. */
+function joinSyllables(syllables) {
   const sung = [];
   let open = false;
-  for (const s of syllables.filter((x) => x.verse === verse.cuesFrom)) {
+  for (const s of syllables) {
     if (open) sung.at(-1).text += s.text;
     else sung.push({ text: s.text, beat: s.beat });
     open = s.text.endsWith("-");
   }
-  const words = pages.flat();
-  words.forEach((word, i) => {
-    if (plainWord(word) !== plainWord(sung[i]?.text ?? "")) throw new Error(`${verse.label}: "${word}" is not under the notes (found "${sung[i]?.text ?? "nothing"}")`);
+  return sung;
+}
+
+/**
+ * The beat on which every word of a verse is sung: [{ page, word, beat }], `word` counted on its page.
+ * Every word must match the syllables under the notes. A verse the score only prints below the music
+ * ("ownWords") gives its own syllables in "sung" ("thou-sand"); they take the notes of the verse it
+ * names in "cuesFrom", one by one.
+ */
+export function wordBeats(syllables, verse, verses) {
+  let own = syllables.filter((s) => s.verse === verse.cuesFrom);
+  if (verse.ownWords) {
+    if (!verses.some((v) => !v.ownWords && v.cuesFrom === verse.cuesFrom)) throw new Error(`${verse.label}: no verse to take the notes from`);
+    if (!verse.sung) throw new Error(`${verse.label}: "sung" is missing (the words with a hyphen between syllables)`);
+    const texts = verse.sung.replace(/-/g, "- ").split(/\s+/).filter(Boolean);
+    if (texts.length !== own.length) throw new Error(`${verse.label}: ${texts.length} syllables for ${own.length} notes`);
+    own = own.map(({ beat }, i) => ({ text: texts[i], beat }));
+  }
+  const sung = joinSyllables(own);
+  const words = pagesOf(verse).flatMap((page, p) => page.map((text, word) => ({ page: p, word, text })));
+  const timed = words.map(({ page, word, text }, i) => {
+    if (plainWord(text) !== plainWord(sung[i]?.text ?? "")) throw new Error(`${verse.label}: "${text}" is not under the notes (found "${sung[i]?.text ?? "nothing"}")`);
+    return { page, word, beat: sung[i].beat };
   });
   if (sung.length !== words.length) throw new Error(`${verse.label}: the score has more words than the lyrics`);
-  let at = 0;
-  return pages.map((page) => {
-    const { beat } = sung[at];
-    at += page.length;
-    return beat;
-  });
+  return timed;
 }
+
+/** The beat on which each slide of a verse is first sung. */
+export const pageBeats = (syllables, verse, verses) =>
+  wordBeats(syllables, verse, verses).filter((w) => w.word === 0).map((w) => w.beat);
 
 /** Years after which nobody named in a work can still be protected, even someone very young then. */
 const VERY_OLD = 165;
