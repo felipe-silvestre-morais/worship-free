@@ -103,6 +103,18 @@ export function MusicControls({ item, song }: { item: SongItem; song: Song }) {
             </button>
           ))}
         </div>
+        <button
+          className={`btn-stage !h-11 !gap-1 ${music.followWords ? "" : "!border-dashed text-stage-ink-2"}`}
+          aria-pressed={music.followWords}
+          title={t("music.followTitle")}
+          onClick={(e) => {
+            letGo(e);
+            musicPlayer.setFollowWords(!music.followWords);
+          }}
+        >
+          {t("music.follow")}
+          {music.followWords && <Check size={14} strokeWidth={3} />}
+        </button>
         <Slider
           label={t("music.speed")}
           ends={[t("music.slower"), t("music.faster")]}

@@ -1,6 +1,6 @@
 # Music packages
 
-This tool makes the hymns with music: a file (`.wfpack`) with the words and soft piano and strings, which a church opens in WorshipFree. It reads a printed-hymnal score, plays it with recordings of real instruments, and works out when each slide should appear from the syllables under the notes.
+This tool makes the hymns with music: a file (`.wfpack`) with the words and soft piano and strings, which a church opens in WorshipFree. It reads a printed-hymnal score, plays it with recordings of real instruments, and works out when each slide should appear, and when each word is sung, from the syllables under the notes.
 
 The recordings (about 116 MB) and the finished packages are never committed. Git ignores `samples/` and `out/` here.
 
@@ -28,7 +28,7 @@ Name several hymns to put them in one package, and add `--title "…"` to name i
 It stops with an error when:
 
 - the four voices have different lengths, or the score has something the tool can't read;
-- the words of a slide aren't the ones under the notes;
+- the words of a slide aren't the ones under the notes, or `sung` doesn't have a syllable for every note;
 - the music is too loud at its loudest point, or its loudness is out of range;
 - the rights record is missing or doesn't pass.
 
@@ -38,10 +38,10 @@ Always listen to the whole hymn before sharing it. The tool can't tell whether i
 
 1. Put the score in `scores/`, in the ABC format of the [Open Hymnal Project](http://openhymnal.org/), with four voices.
 2. Copy `hymns/amazing-grace.json` and change it:
-   - `tempo`: beats a minute. `lead`: how many seconds before the singing each slide appears.
+   - `tempo`: beats a minute. `lead`: how many seconds before the singing the next slide inside a verse appears. The first slide of a verse appears three beats before it, with the count-in.
    - `closeFrom`: the beat where the last line starts. It is recorded twice, once leading into the next verse and once ending the hymn, so a church can leave out verses.
    - `finalChord`: the notes of the last chord (MIDI numbers).
-   - `verses`: a blank line in `lyrics` starts a new slide. `cuesFrom` is the verse's number in the score. For a verse printed only below the music, add `"ownWords": true`; it changes slides on the same beats as the verse in `cuesFrom`.
+   - `verses`: a blank line in `lyrics` starts a new slide. `cuesFrom` is the verse's number in the score. For a verse printed only below the music, add `"ownWords": true` and `sung`: its words with a hyphen between syllables ("thou-sand"). The syllables take the notes of the verse in `cuesFrom`, one by one, so there must be as many.
    - `style`: `piano`, `soft-strings` or `full`.
    - `rights`: see below.
 
