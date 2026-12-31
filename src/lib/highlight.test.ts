@@ -27,6 +27,19 @@ describe("highlightColor", () => {
     expect(highlightColor(withPicture("#111111"))).toBe(BLUE);
   });
 
+  it.each(["#1d4ed8", "#2563eb", "#1e40af", "#0000ff"])("isn't the colour of a church's own blue words: %s on white", (color) => {
+    const own = theme("paper");
+    const chosen = highlightColor({ ...own, background: { ...own.background, color: "#ffffff" }, text: { ...own.text, color } });
+    expect(chosen).toBe("#c2410c");
+  });
+
+  it("copes with a theme that lacks a colour", () => {
+    const own = theme("midnight");
+    const missing = undefined as unknown as string;
+    expect(highlightColor({ ...own, background: { ...own.background, color2: missing } })).toMatch(/^#/);
+    expect(highlightColor({ ...own, text: { ...own.text, color: missing } })).toMatch(/^#/);
+  });
+
   it("copes with short and unreadable colours", () => {
     expect(highlightColor(withPicture("#fff"))).toBe(GOLD);
     expect(highlightColor(withPicture("white"))).toMatch(/^#/);

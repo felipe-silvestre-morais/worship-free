@@ -406,14 +406,47 @@ describe("following the words", () => {
     }
   });
 
-  it("follows nothing after Stop, at the end, or without word times", async () => {
+  it("keeps the last words coloured at the end, until the slide changes", async () => {
+    const player = setup();
+    await player.play(play());
+    pass(25);
+    audios[0].onended?.();
+    const { follow, status } = player.store.getState();
+    expect(status).toBe("idle");
+    expect(follow).toMatchObject({ slideKey: "a:1:1", playing: false });
+    expect(follow!.position).toBeGreaterThanOrEqual(Math.max(...follow!.words.map((w) => w.end)));
+    presenter.getState().toggleScreen("black");
+    expect(player.store.getState().follow).toBe(follow);
+    presenter.getState().nextSlide();
+    expect(player.store.getState().follow).toBeUndefined();
+  });
+
+  it("lets the last words be switched to plain after the end", async () => {
+    const player = setup();
+    await player.play(play());
+    pass(25);
+    audios[0].onended?.();
+    player.setFollowWords(false);
+    expect(player.store.getState().follow).toBeUndefined();
+    player.setFollowWords(true);
+  });
+
+  it("changes the slide before saying it is being sung, so no slide flashes", async () => {
+    const player = setup();
+    const wrong: string[] = [];
+    player.store.subscribe((now, before) => {
+      if (now.follow?.slideKey !== before.follow?.slideKey && now.follow && key() !== now.follow.slideKey) wrong.push(now.follow.slideKey);
+    });
+    await player.play(play());
+    pass(25);
+    expect(wrong).toEqual([]);
+  });
+
+  it("follows nothing after Stop, or without word times", async () => {
     const player = setup();
     await player.play(play());
     player.stop();
     pass(0.5);
-    expect(player.store.getState().follow).toBeUndefined();
-    await player.play(play());
-    audios[1].onended?.();
     expect(player.store.getState().follow).toBeUndefined();
     await player.play(request());
     expect(player.store.getState().follow).toBeUndefined();

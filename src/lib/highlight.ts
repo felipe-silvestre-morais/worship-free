@@ -5,8 +5,8 @@ import type { Theme } from "./types";
 
 type Rgb = [number, number, number];
 
-/** Tried in this order: gold, orange, light blue (for dark backgrounds) and blue (for light ones). */
-const COLORS = ["#ffc233", "#ff9d2e", "#5cd6ff", "#1d4ed8"];
+/** Tried in this order: gold, orange and light blue (for dark backgrounds), blue and deep orange (for light ones). */
+const COLORS = ["#ffc233", "#ff9d2e", "#5cd6ff", "#1d4ed8", "#c2410c"];
 const MIN_CONTRAST = 2.7;
 /** Distance from the plain words, in OKLab. */
 const MIN_DIFFERENCE = 0.14;
@@ -19,9 +19,9 @@ const EYES = [
   [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.3039],
 ];
 
-/** Linear light, 0 to 1. A colour we can't read counts as white. */
-function light(color: string): Rgb {
-  const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1] ?? "ffffff";
+/** Linear light, 0 to 1. A colour we can't read, or that a damaged theme lacks, counts as white. */
+function light(color: string | undefined): Rgb {
+  const hex = color?.match?.(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1] ?? "ffffff";
   const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
   return [0, 2, 4].map((i) => {
     const c = Number.parseInt(full.slice(i, i + 2), 16) / 255;
@@ -69,5 +69,8 @@ export function highlightColor({ background, text }: Theme): string {
     contrast: Math.min(...behind.map((b) => contrast(light(color), light(b)))),
     different: difference(light(color), words) >= MIN_DIFFERENCE,
   }));
-  return (rated.find((c) => c.different && c.contrast >= MIN_CONTRAST) ?? rated.reduce((best, c) => (c.contrast > best.contrast ? c : best))).color;
+  // Never the colour of the words themselves, even if nothing is easy to read.
+  const different = rated.filter((c) => c.different);
+  const usable = different.length > 0 ? different : rated;
+  return (usable.find((c) => c.contrast >= MIN_CONTRAST) ?? usable.reduce((best, c) => (c.contrast > best.contrast ? c : best))).color;
 }

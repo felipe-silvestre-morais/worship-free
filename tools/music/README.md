@@ -45,7 +45,7 @@ Always listen to the whole hymn before sharing it. The tool can't tell whether i
    - `style`: `piano`, `soft-strings` or `full`.
    - `rights`: see below.
 
-For now only hymns in 3/4 with a one-beat pickup, in a major key, can be arranged.
+For now only hymns in 3/4 with a one-beat pickup, in a major key, can be arranged. The last note of a verse must be longer than the three beats of the count-in; the tool stops if it isn't.
 
 ## The rights record
 

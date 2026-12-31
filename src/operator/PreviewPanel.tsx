@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Church, Snowflake, Square, SunMedium } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { useStore } from "zustand";
 import { SlideView } from "../components/SlideView";
 import { presenter, type ScreenMode } from "../lib/presenter";
@@ -24,7 +24,6 @@ const SCREEN_NOTE = {
  */
 export function PreviewPanel() {
   const { slides, itemStarts, index, screen, shownAt, frozen } = useStore(presenter);
-  const follow = useStore(musicPlayer.store, (s) => s.follow);
   const look = useSlideLook();
   const t = useT();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -81,7 +80,7 @@ export function PreviewPanel() {
             frozen ? "ring-2 ring-sky-400/70" : screen !== "normal" ? "ring-2 ring-live/70" : "ring-stage-line"
           }`}
         >
-          <SlideView slide={current} screen={screen} shownAt={shownAt} follow={follow} {...look(current)} />
+          <LiveSlide slide={current} screen={screen} shownAt={shownAt} {...look(current)} />
         </div>
         {current && (
           <div className="mt-1.5 truncate text-[13px] text-stage-ink-2">
@@ -224,4 +223,10 @@ function ScreenButton({
       </span>
     </button>
   );
+}
+
+/** The slide on screen, with its words coloured as they are sung. On its own, so the slide list below isn't drawn again every second. */
+function LiveSlide(props: ComponentProps<typeof SlideView>) {
+  const follow = useStore(musicPlayer.store, (s) => s.follow);
+  return <SlideView {...props} follow={follow} />;
 }

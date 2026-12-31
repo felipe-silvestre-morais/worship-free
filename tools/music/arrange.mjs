@@ -3,7 +3,7 @@
 // The melody, bass and chords come from the score's own four voices. This adds the playing: flowing
 // eighth notes, pedalling, a small breath between phrases, held strings, and a slow close.
 
-import { wordBeats } from "./score.mjs";
+import { pagesOf, wordBeats } from "./score.mjs";
 
 const STEP = 1 / 48;
 /** Seconds of quiet before the first note. */
@@ -162,6 +162,10 @@ export function arrange(score, hymn) {
         const next = sung[i + 1];
         // The last word on a slide ends when the slide leaves: for the next one, or for the next verse's count.
         const end = !next ? played.T(ending ? beats : beats - COUNT_IN) : played.T(next.beat) - (next.page === page ? 0 : lead);
+        if (end <= played.T(beat)) {
+          const text = pagesOf(verse)[page][word];
+          throw new Error(`${verse.label}: the note of "${text}" is too short: the next slide comes up before it is sung. The last note of a verse needs more than ${COUNT_IN} beats`);
+        }
         return [{ page, word, at: round(played.T(beat)), end: round(end) }];
       });
       pieces.push({ name: `${verse.id} ${part}`, verse: verse.id, part, cues, words, ...(part === "body" ? { count } : {}), ...played });

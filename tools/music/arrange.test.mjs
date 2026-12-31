@@ -40,6 +40,12 @@ describe("arrange", () => {
       }
   });
 
+  it("refuses a last note too short for the count-in, rather than timing words backwards", () => {
+    const score = parseScore(abc);
+    const late = score.syllables.map((s) => (s.beat === 43 ? { ...s, beat: 46 } : s));
+    expect(() => arrange({ ...score, syllables: late }, hymn)).toThrow(/see\./);
+  });
+
   it("doesn't change the length of the music", () => {
     expect(pieces.map((p) => p.length)).toEqual([10.13, ...Array(4).fill([28.589, 9.53, 18.398]).flat()]);
   });

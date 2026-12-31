@@ -89,6 +89,8 @@ const slidesOf = (state: PresenterState, itemId: string) =>
 
 const isShowing = (state: PresenterState, itemId: string) => !!state.slides[state.index]?.key.startsWith(`${itemId}:`);
 
+const isCurrent = (state: PresenterState, { slideKey }: FollowState) => state.slides[state.index]?.key === slideKey;
+
 export function createMusicPlayer({
   presenter,
   loadTrack,
@@ -158,9 +160,10 @@ export function createMusicPlayer({
       return;
     }
     s.cue = cue;
-    tell(s);
+    // The slide first: the other way round, the old one would flash back to plain words.
     const slideKey = s.timeline.cues[cue]?.slideKey;
     if (slideKey) presenter.getState().followTo(slideKey);
+    if (session === s) tell(s);
   };
 
   const run = (s: Session) => {
@@ -175,7 +178,15 @@ export function createMusicPlayer({
    * must never fall behind, so a stop counts as Pause, and only the app's own Play starts it again.
    */
   const watch = (s: Session, audio: PlayerAudio) => {
-    audio.onended = () => session === s && end();
+    audio.onended = () => {
+      if (session !== s) return;
+      const { follow } = store.getState();
+      end();
+      // The last words stay coloured until the slide changes.
+      if (follow && isCurrent(presenter.getState(), follow)) {
+        store.setState({ follow: { ...follow, position: Math.max(follow.position, ...follow.words.map((w) => w.end)), sentAt: Date.now(), playing: false } });
+      }
+    };
     audio.onpause = () => {
       if (session !== s || !s.wanted || s.fading || audio.ended || !audio.paused) return;
       s.wanted = false;
@@ -190,6 +201,8 @@ export function createMusicPlayer({
 
   presenter.subscribe((state, before) => {
     const s = session;
+    const { follow } = store.getState();
+    if (!s && follow && !isCurrent(state, follow)) store.setState({ follow: undefined });
     if (!s || (state.slides === before.slides && state.index === before.index)) return;
     // The order changed, or the item is gone: the words and the music no longer belong together.
     if (state.slides !== before.slides && slidesOf(state, s.itemId) !== s.slides) return end();
@@ -285,6 +298,7 @@ export function createMusicPlayer({
       store.setState({ followWords: on });
       saveFollowWords(on);
       if (session?.audio) tell(session);
+      else store.setState({ follow: undefined });
     },
   };
 }
