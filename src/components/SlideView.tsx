@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { formatClock, remainingSeconds } from "../lib/countdown";
 import type { FollowState } from "../lib/followWords";
 import type { ScreenMode } from "../lib/presenter";
+import { highlightColor } from "../lib/highlight";
 import { backgroundCss, BUILTIN_THEMES, FONT_STACKS } from "../lib/themes";
 import type { CountdownConfig, ImageFit, LogoSettings, ResolvedSlide, Theme } from "../lib/types";
 import { AnnouncementsSlide, Fit, RichTextSlide, textStyle, WithPicture } from "./RichSlides";
 import { CanvasSlide } from "./CanvasSlide";
 import { ContactSlide, OfferingSlide } from "./InfoSlides";
 import { ServiceStartSlide } from "./ServiceStartSlide";
+import { CountIn, SungText } from "./SungText";
 import { SpotlightSlide } from "./SpotlightSlide";
 import { useMediaUrl } from "./useMediaUrl";
 import { useT } from "../i18n/react";
@@ -37,7 +39,7 @@ function overPicture(theme: Theme, slide: ResolvedSlide | undefined): Theme {
     : theme;
 }
 
-export function SlideView({ slide, screen = "normal", theme: themeProp = BUILTIN_THEMES[0], logo, shownAt = Date.now(), live = false }: Props) {
+export function SlideView({ slide, screen = "normal", theme: themeProp = BUILTIN_THEMES[0], logo, shownAt = Date.now(), live = false, follow }: Props) {
   const theme = overPicture(themeProp, slide);
   if (screen === "black") return <div className="h-full w-full bg-black" />;
   if (screen === "white") return <div className="h-full w-full bg-white" />;
@@ -47,6 +49,10 @@ export function SlideView({ slide, screen = "normal", theme: themeProp = BUILTIN
   // The contact slide shows the logo large, so not in the corner as well.
   const bigLogo = kind === "contact" && !!slide?.contact?.showLogo;
   const showCornerLogo = screen === "normal" && theme.showLogo && !!logo?.mediaId && !isMedia && !bigLogo;
+
+  // Only the slide being sung: someone may have moved on to another one.
+  const sung = slide?.timed && screen === "normal" && follow?.slideKey === slide.key ? follow : undefined;
+  const sungColor = slide?.timed ? highlightColor(themeProp) : undefined;
 
   return (
     <div className="relative h-full w-full overflow-hidden select-none" style={{ containerType: "size" }}>
@@ -84,10 +90,12 @@ export function SlideView({ slide, screen = "normal", theme: themeProp = BUILTIN
           ) : slide?.rich ? (
             <RichTextSlide slide={slide} theme={theme} />
           ) : kind === "blank" || !slide ? null : (
-            <FitText title={slide.title} lines={slide.lines} theme={theme} />
+            <FitText title={slide.title} lines={slide.lines} theme={theme} follow={sung} sungColor={sungColor} />
           )}
         </WithPicture>
       </div>
+
+      {sungColor && screen === "normal" && <CountIn follow={sung} color={sungColor} shadow={theme.text.shadow} />}
 
       {showCornerLogo && <CornerLogo logo={logo!} />}
 
@@ -128,15 +136,15 @@ function Background({ theme }: { theme: Theme }) {
   );
 }
 
-/** Lyrics, shrunk until they fit inside the safe margins (PRODUCT_PLAN.md §5.4). */
-function FitText({ title, lines, theme }: { title?: string; lines: string[]; theme: Theme }) {
+/** Lyrics, shrunk until they fit inside the safe margins (PRODUCT_PLAN.md §5.4). With `sungColor`, words can be coloured as they are sung. */
+function FitText({ title, lines, theme, follow, sungColor }: { title?: string; lines: string[]; theme: Theme; follow?: FollowState; sungColor?: string }) {
   const t = theme.text;
   return (
     <div className="h-full w-full p-[6%]">
       <Fit maxRatio={0.16 * t.scale} contentKey={`${title}\u0000${lines.join("\n")}\u0000${t.font}${t.uppercase}`} align={t.align}>
         <div className="leading-tight font-semibold" style={textStyle(theme)}>
           {title && <div className="mb-[0.35em] text-[1.2em] font-bold">{title}</div>}
-          <div className="whitespace-pre-wrap">{lines.join("\n")}</div>
+          {sungColor ? <SungText text={lines.join("\n")} follow={follow} color={sungColor} /> : <div className="whitespace-pre-wrap">{lines.join("\n")}</div>}
         </div>
       </Fit>
     </div>

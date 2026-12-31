@@ -367,7 +367,8 @@ function cleanTheme(v: Obj): Theme | undefined {
   if (!isString(v.id) || !isString(v.name) || !isObject(v.background) || !isObject(v.text)) return undefined;
   if (!["solid", "gradient", "image", "video"].includes(v.background.type as string)) return undefined;
   const { builtIn: _builtIn, ...theme } = v as unknown as Theme;
-  return theme;
+  const { highlight, ...text } = theme.text;
+  return { ...theme, text: isString(highlight) && /^#[0-9a-f]{6}$/i.test(highlight) ? { ...text, highlight } : text };
 }
 
 function cleanSongList(v: Obj): SongList | undefined {

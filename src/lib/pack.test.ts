@@ -2,7 +2,8 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { EMPTY_PACK_DATA, mediaIdsIn, PACK_FORMAT, PACK_VERSION, PackError, readPack, writePack, type Pack, type PackData } from "./pack";
 import { applyImport, planImport, selectForExport, selectSongPackage, type Library } from "./packImport";
-import type { ChurchProfile, MusicPiece, Song, SongMusic } from "./types";
+import { BUILTIN_THEMES } from "./themes";
+import type { ChurchProfile, MusicPiece, Song, SongMusic, Theme } from "./types";
 
 const church: ChurchProfile = { name: "", logoPosition: "bottom-right", logoSize: 10, logoOpacity: 0.85, defaultThemeId: "builtin-paper" };
 
@@ -82,6 +83,12 @@ describe("pack file", () => {
     expect(pack.data.songs.map((s) => s.title)).toEqual(["Ok"]);
     expect(pack.data.playlists[0].items.map((i) => i.id)).toEqual(["a"]);
     expect(pack.media).toEqual([]);
+  });
+
+  it("drops a sung word colour that isn't a colour, and keeps the theme", () => {
+    const theme = (id: string, highlight: unknown): Theme => ({ ...BUILTIN_THEMES[0], id, text: { ...BUILTIN_THEMES[0].text, highlight: highlight as string } });
+    const { themes } = readPack(writePack(packOf({ themes: [theme("a", "#aa0000"), theme("b", "url(x)"), theme("c", 7)] }))).data;
+    expect(themes.map((t) => [t.id, t.text.highlight])).toEqual([["a", "#aa0000"], ["b", undefined], ["c", undefined]]);
   });
 
   it("finds every picture and video used", () => {

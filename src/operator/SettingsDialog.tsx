@@ -4,6 +4,7 @@ import { isReady, LANGUAGES } from "../i18n/core";
 import { bold, rich, useT } from "../i18n/react";
 import { SlideView } from "../components/SlideView";
 import { ConfirmButton, Field, MediaPicker, Modal, ThemeSelect } from "../components/ui";
+import { highlightColor } from "../lib/highlight";
 import { allThemes, copyTheme, findTheme, fontName, FONTS, themeName } from "../lib/themes";
 import type { BackgroundType, FontKey, LogoPosition, ResolvedSlide, Theme } from "../lib/types";
 import { useAppStore } from "./appStore";
@@ -379,6 +380,16 @@ function ThemeForm({ theme, onChange }: { theme: Theme; onChange: (theme: Theme)
         </Field>
         <Field label={t("settings.textColour")}>
           <input type="color" value={text.color} onChange={(e) => setText({ color: e.target.value })} className="h-9 w-14 cursor-pointer rounded-md border border-line bg-surface p-1" />
+        </Field>
+        <Field label={t("settings.sungColour")}>
+          <div className="flex items-center gap-2">
+            <input type="color" value={highlightColor(theme)} onChange={(e) => setText({ highlight: e.target.value })} className="h-9 w-14 cursor-pointer rounded-md border border-line bg-surface p-1" />
+            {text.highlight && (
+              <button type="button" className="btn" onClick={() => setText({ highlight: undefined })}>
+                {t("settings.sungColourAuto")}
+              </button>
+            )}
+          </div>
         </Field>
         <Field label={t("settings.alignment")}>
           <select className="field" value={text.align} onChange={(e) => setText({ align: e.target.value as "left" | "center" })}>

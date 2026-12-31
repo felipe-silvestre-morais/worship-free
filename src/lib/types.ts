@@ -654,6 +654,8 @@ export interface Theme {
     uppercase: boolean;
     /** Multiplier on the maximum text size, 0.6–1.4. */
     scale: number;
+    /** Colour of words as they are sung (#rrggbb). Without it, one that suits the theme is chosen. */
+    highlight?: string;
   };
   /** Show the church logo on slides with this theme. */
   showLogo: boolean;
