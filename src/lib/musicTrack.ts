@@ -6,11 +6,15 @@ export interface Decoded {
   channels: Float32Array[];
 }
 
+/** Longest track we will make (seconds), so a damaged package can't use up the computer's memory. */
+const MAX_SECONDS = 30 * 60;
+
 /** One stereo track with each piece at its start time (seconds). Pieces that overlap are added together. */
 export function mixPieces(pieces: { start: number; audio: Decoded }[]): Decoded {
   const sampleRate = pieces[0]?.audio.sampleRate ?? 44_100;
   const placed = pieces.map(({ start, audio }) => ({ at: Math.round(start * sampleRate), audio }));
   const length = Math.max(0, ...placed.map(({ at, audio }) => at + audio.channels[0].length));
+  if (length > MAX_SECONDS * sampleRate) throw new RangeError("The music is too long");
   const channels = [0, 1].map((side) => {
     const out = new Float32Array(length);
     for (const { at, audio } of placed) {

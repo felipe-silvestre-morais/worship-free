@@ -245,10 +245,13 @@ function listOf<T>(value: unknown, clean: (v: Obj) => T | undefined): T[] {
 const SECTION_TYPES = new Set(["verse", "chorus", "pre-chorus", "bridge", "intro", "interlude", "outro", "tag", "refrain", "other"]);
 const LICENCES = new Set(["public-domain", "user-owned", "licensed"]);
 
+/** Longest piece of music (seconds) we believe: a verse takes well under a minute. */
+const MAX_PIECE_SECONDS = 600;
+
 /** A piece of music as it should be, or undefined if anything in it can't be trusted. */
 function cleanPiece(v: unknown): MusicPiece | undefined {
   if (!isObject(v) || !isString(v.mediaId) || !MEDIA_ID.test(v.mediaId)) return undefined;
-  if (!Number.isFinite(v.length) || (v.length as number) <= 0 || !Array.isArray(v.cues)) return undefined;
+  if (!Number.isFinite(v.length) || (v.length as number) <= 0 || (v.length as number) > MAX_PIECE_SECONDS || !Array.isArray(v.cues)) return undefined;
   const cues: MusicPiece["cues"] = [];
   for (const cue of v.cues) {
     if (!isObject(cue) || !Number.isInteger(cue.page) || (cue.page as number) < 0 || !Number.isFinite(cue.at)) return undefined;

@@ -687,6 +687,26 @@ export const de: Messages = {
   "stage.empty": "Die Folien für diesen Gottesdienst erscheinen hier.",
   "stage.withKey": "{label} ({key})",
 
+  // ---- Music that plays with a song ----
+  "music.play": "Abspielen",
+  "music.pause": "Pause",
+  "music.stop": "Stopp",
+  "music.loading": "Musik wird vorbereitet…",
+  "music.verses": "Strophen",
+  "music.speed": "Tempo",
+  "music.volume": "Lautstärke",
+  "music.slower": "Langsamer",
+  "music.faster": "Schneller",
+  "music.versesLocked": "Stoppen Sie die Musik, um die Strophen zu ändern.",
+  "music.missing": "Die Musik zu diesem Lied ist nicht auf diesem Computer. Öffnen Sie das Musikpaket noch einmal, um sie hinzuzufügen.",
+  "music.failed": "Diese Musik konnte nicht abgespielt werden. Der Text funktioniert weiterhin wie gewohnt.",
+  "music.blocked": "Drücken Sie hier am Computer auf „Abspielen“, um die Musik zu starten.",
+  "music.noMusicFor": "Keine Musik vorhanden für: {parts}. Nehmen Sie den Teil aus der Reihenfolge, um die Musik abzuspielen.",
+  "music.hasMusic": "Mit Musik",
+  "music.wordsLocked": "Der Text ist gesperrt, weil die Musik genau darauf abgestimmt ist.",
+  "music.copyWithout": "Kopie ohne Musik erstellen",
+  "music.titleSuffix": "(mit Musik)",
+
   // ---- Phone remote dialog ----
   "remote.checking": "Wird geprüft…",
   "remote.unavailableTitle": "Die Fernbedienung ist hier nicht verfügbar",

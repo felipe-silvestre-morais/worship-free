@@ -691,6 +691,26 @@ export const en = {
   "stage.empty": "The slides for this service will appear here.",
   "stage.withKey": "{label} ({key})",
 
+  // ---- Music that plays with a song ----
+  "music.play": "Play",
+  "music.pause": "Pause",
+  "music.stop": "Stop",
+  "music.loading": "Getting the music ready…",
+  "music.verses": "Verses",
+  "music.speed": "Speed",
+  "music.volume": "Volume",
+  "music.slower": "Slower",
+  "music.faster": "Faster",
+  "music.versesLocked": "Stop the music to change the verses.",
+  "music.missing": "The music for this song isn't on this computer. Open its music package again to add it.",
+  "music.failed": "This music couldn't be played. The words still work as usual.",
+  "music.blocked": "Press Play here on the computer to start the music.",
+  "music.noMusicFor": "There is no music for: {parts}. Take it out of the order to use Play.",
+  "music.hasMusic": "Has music",
+  "music.wordsLocked": "The words are locked because the music is timed to them.",
+  "music.copyWithout": "Make a copy without music",
+  "music.titleSuffix": "(with music)",
+
   // ---- Phone remote dialog ----
   "remote.checking": "Checking…",
   "remote.unavailableTitle": "The remote isn't available here",

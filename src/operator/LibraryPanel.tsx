@@ -282,6 +282,11 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="truncate font-serif text-[15.5px] font-semibold text-ink">{song.title}</span>
+                {song.music && (
+                  <span className="shrink-0 text-accent-text" role="img" aria-label={t("music.hasMusic")} title={t("music.hasMusic")}>
+                    <Music size={14} />
+                  </span>
+                )}
                 {isRecentlyAdded(song) && (
                   <span className="shrink-0 rounded bg-accent-soft px-1.5 py-px text-[10px] font-bold tracking-wide text-accent-text uppercase">
                     {t("library.new")}

@@ -27,6 +27,12 @@ describe("mixPieces", () => {
   });
 });
 
+describe("a track that is far too long", () => {
+  it("is refused before any memory is set aside for it", () => {
+    expect(() => mixPieces([{ start: 0, audio: tone(0.1) }, { start: 1e9, audio: tone(0.1) }])).toThrow(/too long/);
+  });
+});
+
 describe("encodeWav", () => {
   it("writes a WAV header", () => {
     const bytes = encodeWav({ sampleRate: RATE, channels: [new Float32Array([1, 0]), new Float32Array([-1, 0])] });

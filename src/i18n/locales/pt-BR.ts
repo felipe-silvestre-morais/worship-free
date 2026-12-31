@@ -687,6 +687,26 @@ export const ptBR: Messages = {
   "stage.empty": "Os slides deste culto vão aparecer aqui.",
   "stage.withKey": "{label} ({key})",
 
+  // ---- Music that plays with a song ----
+  "music.play": "Tocar",
+  "music.pause": "Pausar",
+  "music.stop": "Parar",
+  "music.loading": "Preparando a música…",
+  "music.verses": "Estrofes",
+  "music.speed": "Velocidade",
+  "music.volume": "Volume",
+  "music.slower": "Mais lento",
+  "music.faster": "Mais rápido",
+  "music.versesLocked": "Pare a música para mudar as estrofes.",
+  "music.missing": "O áudio desta música não está neste computador. Abra o pacote de música de novo para adicioná-lo.",
+  "music.failed": "Não foi possível tocar este áudio. A letra continua funcionando normalmente.",
+  "music.blocked": "Clique em Tocar aqui no computador para iniciar a música.",
+  "music.noMusicFor": "Não há áudio para: {parts}. Tire essa parte da ordem para poder tocar.",
+  "music.hasMusic": "Tem áudio",
+  "music.wordsLocked": "A letra está bloqueada porque o áudio está sincronizado com ela.",
+  "music.copyWithout": "Fazer uma cópia sem áudio",
+  "music.titleSuffix": "(com áudio)",
+
   // ---- Phone remote dialog ----
   "remote.checking": "Verificando…",
   "remote.unavailableTitle": "O controle não está disponível aqui",

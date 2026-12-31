@@ -1,4 +1,4 @@
-import { Printer, Sparkles, Trash2, TriangleAlert } from "lucide-react";
+import { Copy, Music, Printer, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import { printSongs } from "./songPdf";
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { SlideView } from "../components/SlideView";
@@ -10,7 +10,8 @@ import { logoSettings } from "./useSlideLook";
 import { parseSongText, sectionName, serializeSongText } from "../lib/songText";
 import { detectParts, insertHeaderAt, pastedLyrics, tagBlockAt } from "../lib/songParts";
 import { useT } from "../i18n/react";
-import { LANGUAGES, languageName } from "../i18n/core";
+import { everyTranslation, LANGUAGES, languageName } from "../i18n/core";
+import { savedSong, withoutMusic } from "../lib/songMusic";
 import type { LicenseStatus, SectionType, Song } from "../lib/types";
 import { useAppStore } from "./appStore";
 import { SequenceEditor } from "./SequenceEditor";
@@ -19,6 +20,8 @@ interface Props {
   /** The song to edit, or undefined for a new song. */
   song: Song | undefined;
   onClose: () => void;
+  /** Edit another song instead (a copy of this one). */
+  onEdit: (song: Song) => void;
 }
 
 const INSERT_TYPES: SectionType[] = ["verse", "pre-chorus", "chorus", "bridge", "refrain", "intro", "tag", "outro"];
@@ -29,7 +32,7 @@ const LICENSES = [
   { value: "public-domain", label: "song.publicDomain" },
 ] as const satisfies { value: LicenseStatus; label: string }[];
 
-export function SongEditor({ song, onClose }: Props) {
+export function SongEditor({ song, onClose, onEdit }: Props) {
   const saveSong = useAppStore((s) => s.saveSong);
   const deleteSong = useAppStore((s) => s.deleteSong);
   const t = useT();
@@ -53,7 +56,11 @@ export function SongEditor({ song, onClose }: Props) {
   /** After "Detect parts": what it found, and the lyrics and sequence to go back to. */
   const [detectNote, setDetectNote] = useState<{ found: boolean; undo?: { lyrics: string; sequence: string[] } } | null>(null);
 
-  const { sections, warnings } = useMemo(() => parseSongText(lyrics), [lyrics]);
+  /** The music is timed to these exact words, so only the title and other details can change. */
+  const music = song?.music;
+  const parsed = useMemo(() => parseSongText(lyrics), [lyrics]);
+  const sections = song?.music ? song.sections : parsed.sections;
+  const warnings = song?.music ? [] : parsed.warnings;
   const sectionIds = new Set(sections.map((s) => s.id));
   const missingInSequence = sequence.filter((id) => !sectionIds.has(id));
   /** Parts with a slide whose words would be shrunk too small to read, and which slide. */
@@ -69,7 +76,7 @@ export function SongEditor({ song, onClose }: Props) {
   );
   const crowdedIds = new Set(crowded.map((c) => c.id));
 
-  const draft: Song = {
+  const typed: Song = {
     id: song?.id ?? "draft",
     title: title.trim(),
     author: author.trim() || undefined,
@@ -85,6 +92,7 @@ export function SongEditor({ song, onClose }: Props) {
     arrangement: sequence.filter((id) => sectionIds.has(id)),
     themeId,
   };
+  const draft = savedSong(typed, song);
   const slides = buildSongSlides(draft, { keyPrefix: "preview", maxLines: LINES_PER_SLIDE });
   const canSave = draft.title !== "" && sections.length > 0;
 
@@ -92,6 +100,13 @@ export function SongEditor({ song, onClose }: Props) {
     if (!canSave) return;
     saveSong({ ...draft, id: song?.id ?? crypto.randomUUID() });
     onClose();
+  };
+
+  const copyWithoutMusic = () => {
+    if (!song) return;
+    const copy = withoutMusic(song, crypto.randomUUID(), everyTranslation("music.titleSuffix"));
+    saveSong(copy);
+    onEdit(copy);
   };
 
   // Ctrl/Cmd+S saves.
@@ -255,36 +270,52 @@ export function SongEditor({ song, onClose }: Props) {
             <div className="flex min-h-72 flex-1 flex-col" data-tour="song-lyrics">
               <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-[13px] font-bold text-ink-2">{t("song.lyrics")}</span>
-                <button
-                  className="mr-auto inline-flex h-6 items-center gap-1 rounded border border-line bg-surface px-2 text-xs text-ink-2 transition hover:border-accent hover:text-ink disabled:opacity-50"
-                  onClick={detect}
-                  disabled={lyrics.trim() === ""}
-                  title={t("song.detectPartsTitle")}
-                >
-                  <Sparkles size={13} /> {t("song.detectParts")}
-                </button>
-                <span className="text-xs text-ink-3">{t("song.insertHeading")}</span>
-                {INSERT_TYPES.map((type) => (
-                  <button
-                    key={type}
-                    className={`h-6 rounded border px-2 text-xs transition hover:brightness-95 dark:hover:brightness-125 ${SECTION_CHIP[type]}`}
-                    // Keep the cursor in the lyrics box, so the chip knows which part it is in.
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => tagSection(type)}
-                  >
-                    {sectionName(type)}
-                  </button>
-                ))}
+                {!music && (
+                  <>
+                    <button
+                      className="mr-auto inline-flex h-6 items-center gap-1 rounded border border-line bg-surface px-2 text-xs text-ink-2 transition hover:border-accent hover:text-ink disabled:opacity-50"
+                      onClick={detect}
+                      disabled={lyrics.trim() === ""}
+                      title={t("song.detectPartsTitle")}
+                    >
+                      <Sparkles size={13} /> {t("song.detectParts")}
+                    </button>
+                    <span className="text-xs text-ink-3">{t("song.insertHeading")}</span>
+                    {INSERT_TYPES.map((type) => (
+                      <button
+                        key={type}
+                        className={`h-6 rounded border px-2 text-xs transition hover:brightness-95 dark:hover:brightness-125 ${SECTION_CHIP[type]}`}
+                        // Keep the cursor in the lyrics box, so the chip knows which part it is in.
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => tagSection(type)}
+                      >
+                        {sectionName(type)}
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
+              {music && (
+                <div className="mb-2 rounded-md border border-line bg-surface-2 px-3 py-2 text-[13px] text-ink-2">
+                  <p className="flex items-center gap-1.5">
+                    <Music size={14} className="shrink-0 text-accent-text" /> {t("music.wordsLocked")}
+                  </p>
+                  <button className="btn mt-2" onClick={copyWithoutMusic}>
+                    <Copy size={15} /> {t("music.copyWithout")}
+                  </button>
+                  {music.credits && <p className="mt-2 text-xs whitespace-pre-line text-ink-3">{music.credits}</p>}
+                </div>
+              )}
               <textarea
                 ref={lyricsRef}
                 className="field min-h-64 flex-1 resize-none font-serif text-[15px] leading-relaxed"
                 value={lyrics}
+                readOnly={!!music}
                 onChange={(e) => {
                   setLyrics(e.target.value);
                   setDetectNote(null);
                 }}
-                onPaste={paste}
+                onPaste={music ? undefined : paste}
                 onFocus={() => (cursorPlaced.current = true)}
                 spellCheck
                 placeholder={t("song.lyricsPlaceholder", { verse: `${sectionName("verse")} 1`, chorus: sectionName("chorus") })}
@@ -344,14 +375,16 @@ export function SongEditor({ song, onClose }: Props) {
               </div>
             </div>
 
-            <div>
-              <SequenceEditor sections={sections} value={sequence} onChange={setSequence} />
-              {missingInSequence.length > 0 && (
-                <p className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
-                  <TriangleAlert size={13} /> {t("song.dropped", { parts: missingInSequence.join(", ") })}
-                </p>
-              )}
-            </div>
+            {!music && (
+              <div>
+                <SequenceEditor sections={sections} value={sequence} onChange={setSequence} />
+                {missingInSequence.length > 0 && (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+                    <TriangleAlert size={13} /> {t("song.dropped", { parts: missingInSequence.join(", ") })}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="min-h-0">
               <h3 className="panel-title">

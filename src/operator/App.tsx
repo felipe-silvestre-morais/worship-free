@@ -440,7 +440,7 @@ export function App() {
       </main>
 
       {dialog?.type === "song" && (
-        <SongEditor song={dialog.song} onClose={close} />
+        <SongEditor key={dialog.song?.id} song={dialog.song} onClose={close} onEdit={(song) => setDialog({ type: "song", song })} />
       )}
       {dialog?.type === "item" && <ItemEditor {...dialog.request} onClose={close} />}
       {dialog?.type === "templates" && <TemplatesDialog onClose={close} />}

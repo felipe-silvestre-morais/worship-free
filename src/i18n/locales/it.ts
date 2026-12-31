@@ -687,6 +687,26 @@ export const it: Messages = {
   "stage.empty": "Qui appariranno le diapositive di questo culto.",
   "stage.withKey": "{label} ({key})",
 
+  // ---- Music that plays with a song ----
+  "music.play": "Riproduci",
+  "music.pause": "Pausa",
+  "music.stop": "Ferma",
+  "music.loading": "Preparazione della musica…",
+  "music.verses": "Strofe",
+  "music.speed": "Velocità",
+  "music.volume": "Volume",
+  "music.slower": "Più lento",
+  "music.faster": "Più veloce",
+  "music.versesLocked": "Ferma la musica per cambiare le strofe.",
+  "music.missing": "La musica di questo canto non è su questo computer. Apri di nuovo il suo pacchetto musicale per aggiungerla.",
+  "music.failed": "Non è stato possibile riprodurre questa musica. Il testo funziona come sempre.",
+  "music.blocked": "Premi Riproduci qui sul computer per avviare la musica.",
+  "music.noMusicFor": "Non c’è musica per: {parts}. Toglilo dall’ordine per usare Riproduci.",
+  "music.hasMusic": "Con musica",
+  "music.wordsLocked": "Il testo è bloccato perché la musica è sincronizzata con esso.",
+  "music.copyWithout": "Crea una copia senza musica",
+  "music.titleSuffix": "(con musica)",
+
   // ---- Phone remote dialog ----
   "remote.checking": "Verifica in corso…",
   "remote.unavailableTitle": "Il telecomando non è disponibile qui",

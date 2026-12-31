@@ -5,6 +5,7 @@ import { SlideView } from "../components/SlideView";
 import { presenter, type ScreenMode } from "../lib/presenter";
 import type { ResolvedSlide } from "../lib/types";
 import { activePlaylist, useAppStore } from "./appStore";
+import { MusicControls } from "./MusicControls";
 import { describe } from "./PlaylistPanel";
 import { useSlideLook } from "./useSlideLook";
 import type { MessageKey } from "../i18n/core";
@@ -41,6 +42,8 @@ export function PreviewPanel() {
     if (!item) return slide.title ?? slide.label;
     return describe(item, item.kind === "song" ? songs.find((s) => s.id === item.songId) : undefined);
   };
+  const currentItem = current && playlist.items.find((i) => i.id === current.key.split(":")[0]);
+  const currentSong = currentItem?.kind === "song" ? songs.find((s) => s.id === currentItem.songId) : undefined;
   const groups = groupByItem(slides, itemStarts, itemTitle);
 
   return (
@@ -118,6 +121,7 @@ export function PreviewPanel() {
             </div>
           </div>
         </div>
+        {currentItem?.kind === "song" && currentSong?.music && <MusicControls key={currentItem.id} item={currentItem} song={currentSong} />}
       </div>
 
       <div ref={gridRef} className="stage-scroll mt-4 min-h-0 flex-1 overflow-auto border-t border-stage-line px-4 pt-3 pb-4">

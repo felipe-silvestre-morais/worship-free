@@ -133,6 +133,7 @@ describe("songs with music", () => {
     ["another version", { version: 9 }],
     ["a length that is not a number", musicFor(piece(AUDIO, { length: "x" as unknown as number }))],
     ["a negative length", musicFor(piece(AUDIO, { length: -1 }))],
+    ["an absurd length", musicFor(piece(AUDIO, { length: 1e9 }))],
     ["a cue without a time", musicFor(piece(AUDIO, { cues: [{ page: 0, at: NaN }] }))],
     ["no sections", { ...musicFor(), sections: undefined }],
   ])("drops malformed music but keeps the song: %s", (_what, music) => {
