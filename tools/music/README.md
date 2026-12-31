@@ -1,0 +1,62 @@
+# Music packages
+
+This tool makes the hymns with music: a file (`.wfpack`) with the words and soft piano and strings, which a church opens in WorshipFree. It reads a printed-hymnal score, plays it with recordings of real instruments, and works out when each slide should appear from the syllables under the notes.
+
+The recordings (about 116 MB) and the finished packages are never committed. Git ignores `samples/` and `out/` here.
+
+## Before you start
+
+You need Node, the project's own packages (`npm install`), and `ffmpeg` on your path.
+
+Put the recordings in `tools/music/samples/`:
+
+| Folder | Files | From | Licence |
+|---|---|---|---|
+| `piano/` | `Samples/*v5.flac`, the notes A, C, D# and F# from A1 to A5 | [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) by Alexander Holm | CC BY 3.0 |
+| `strings/` | The sustained vibrato (`susvib`, `susVib`) recordings, first loudness (`v1`), of the violin, viola and cello sections | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios | CC0 |
+
+Keep the file names: the note is read from them, and the tool stops if a recording doesn't sound like its name.
+
+## Making a package
+
+```
+node tools/music/build.mjs --samples tools/music/samples --out tools/music/out/amazing-grace.wfpack amazing-grace
+```
+
+Name several hymns to put them in one package, and add `--title "…"` to name it.
+
+It stops with an error when:
+
+- the four voices have different lengths, or the score has something the tool can't read;
+- the words of a slide aren't the ones under the notes;
+- the music is too loud at its loudest point, or its loudness is out of range;
+- the rights record is missing or doesn't pass.
+
+Always listen to the whole hymn before sharing it. The tool can't tell whether it sounds good.
+
+## Adding a hymn
+
+1. Put the score in `scores/`, in the ABC format of the [Open Hymnal Project](http://openhymnal.org/), with four voices.
+2. Copy `hymns/amazing-grace.json` and change it:
+   - `tempo`: beats a minute. `lead`: how many seconds before the singing each slide appears.
+   - `closeFrom`: the beat where the last line starts. It is recorded twice, once leading into the next verse and once ending the hymn, so a church can leave out verses.
+   - `finalChord`: the notes of the last chord (MIDI numbers).
+   - `verses`: a blank line in `lyrics` starts a new slide. `cuesFrom` is the verse's number in the score. For a verse printed only below the music, add `"ownWords": true`; it changes slides on the same beats as the verse in `cuesFrom`.
+   - `style`: `piano`, `soft-strings` or `full`.
+   - `rights`: see below.
+
+For now only hymns in 3/4 with a one-beat pickup, in a major key, can be arranged.
+
+## The rights record
+
+"Marked public domain" in a hymnal usually follows US law, which isn't enough. As [CONTRIBUTING.md](../../CONTRIBUTING.md) says, everyone who made the hymn must have died more than 70 years ago or have released their work. The record names:
+
+- `source`: the edition the score comes from;
+- `people`: every author, translator, composer and arranger, with `died` (year). If they released the work, add `release`, saying where. If nobody knows when they died, add `workFrom`, the year of the work: it passes only when that is 165 years ago or more;
+- `checkedBy` and `checkedOn`: the person who checked it, and when.
+
+## Credit
+
+The piano's licence requires credit wherever the music is shared. The tool puts it in the song's details. Put it on the download page too:
+
+> Piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0, arranged and mixed.

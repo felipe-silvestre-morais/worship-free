@@ -20,3 +20,7 @@ installers/
 
 # TypeScript build cache
 *.tsbuildinfo
+
+# Music packages: instrument recordings and finished packages are never committed
+tools/music/samples/
+tools/music/out/

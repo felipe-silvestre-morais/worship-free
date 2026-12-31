@@ -19,8 +19,8 @@ const STOP_FADE = 400;
 const TICK = 100;
 const FADE_TICK = 40;
 const SAMPLE_RATE = 44_100;
-/** Limits on a package's files, so a damaged one can't use up the computer's memory. Real ones are under 1 MB. */
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+/** Limits on a package's files, so a damaged one can't use up the computer's memory. Real ones are about 1 MB or less. */
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_DECODED_SECONDS = 30 * 60;
 const VOLUME_KEY = "worshipfree.music-volume";
 

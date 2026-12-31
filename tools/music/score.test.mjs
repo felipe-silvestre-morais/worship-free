@@ -1,0 +1,65 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { checkRights, pageBeats, parseScore } from "./score.mjs";
+
+const abc = readFileSync(new URL("./scores/amazing-grace.abc", import.meta.url), "utf8");
+const hymn = JSON.parse(readFileSync(new URL("./hymns/amazing-grace.json", import.meta.url), "utf8"));
+
+describe("parseScore", () => {
+  it("reads Amazing Grace", () => {
+    const { voices, beats, syllables } = parseScore(abc);
+    expect(beats).toBe(48);
+    expect(Object.keys(voices).sort()).toEqual(["S1V1", "S1V2", "S2V1", "S2V2"]);
+    for (const notes of Object.values(voices)) expect(notes.at(-1).beat + notes.at(-1).beats).toBe(48);
+    const pitches = voices.S1V1.map((n) => n.pitch);
+    expect([Math.min(...pitches), Math.max(...pitches)]).toEqual([62, 74]);
+    expect(syllables.find((s) => s.verse === 1 && s.text === "I").beat).toBe(24);
+  });
+
+  it("refuses voices of different lengths", () => {
+    expect(() => parseScore(abc.replace("[V: S1V2]  B, | B,2 D |", "[V: S1V2]  B, | B,2 |"))).toThrow(/different lengths/);
+  });
+
+  it("refuses notes it does not understand, rather than playing wrong ones", () => {
+    expect(() => parseScore(abc.replace("D | G2 B/G/", "D | ^G2 B/G/"))).toThrow(/\^G2/);
+  });
+});
+
+describe("pageBeats", () => {
+  const { syllables } = parseScore(abc);
+  const [v1, , , v4] = hymn.verses;
+
+  it("finds the beat where each slide of a verse starts", () => {
+    expect(hymn.verses.map((v) => pageBeats(syllables, v, hymn.verses))).toEqual([[0, 24], [0, 24], [0, 24], [0, 24]]);
+  });
+
+  it("refuses a slide whose words are not the ones under the notes", () => {
+    expect(() => pageBeats(syllables, { ...v1, lyrics: v1.lyrics.replace("I once", "You once") }, hymn.verses)).toThrow(/You/);
+    expect(() => pageBeats(syllables, { ...v4, ownWords: false }, hymn.verses)).toThrow(/When/);
+  });
+});
+
+describe("checkRights", () => {
+  const today = new Date("2026-12-31");
+  const person = { name: "A. Person", role: "words" };
+  const record = (people, more = {}) => ({ rights: { source: "A hymnal, 1900", checkedBy: "Someone", checkedOn: "2026-12-31", people, ...more } });
+
+  it("accepts Amazing Grace", () => {
+    expect(() => checkRights(hymn, today)).not.toThrow();
+  });
+
+  it("refuses a hymn without a full rights record", () => {
+    expect(() => checkRights({}, today)).toThrow(/rights record/);
+    expect(() => checkRights(record([]), today)).toThrow(/rights record/);
+    expect(() => checkRights(record([{ ...person, died: 1900 }], { checkedBy: "" }), today)).toThrow(/checked/);
+    expect(() => checkRights(record([person]), today)).toThrow(/A\. Person/);
+    expect(() => checkRights(record([{ ...person, died: 1956 }]), today)).toThrow(/A\. Person/);
+    expect(() => checkRights(record([{ ...person, died: 1955 }]), today)).not.toThrow();
+    expect(() => checkRights(record([{ ...person, died: 2010, release: "Public domain, 2007" }]), today)).not.toThrow();
+  });
+
+  it("accepts a missing death year only for work so old that nobody could still be protected", () => {
+    expect(() => checkRights(record([{ ...person, workFrom: 1850 }]), today)).not.toThrow();
+    expect(() => checkRights(record([{ ...person, workFrom: 1880 }]), today)).toThrow(/A\. Person/);
+  });
+});
