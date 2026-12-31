@@ -59,6 +59,16 @@ describe("presenter navigation", () => {
     expect(store.getState().current()).toBeUndefined();
   });
 
+  it("stays on the slide being shown when something above it is added or removed", () => {
+    store.getState().goTo(3);
+    const shownAt = store.getState().shownAt;
+    store.getState().load([slide("new"), ...slides], [0, 1, 4]);
+    expect(store.getState().current()?.key).toBe("b0");
+    expect(store.getState().shownAt).toBe(shownAt);
+    store.getState().load(slides.slice(3), [0]);
+    expect(store.getState().current()?.key).toBe("b0");
+  });
+
   it("clamps the index when a shorter playlist is loaded", () => {
     store.getState().goTo(4);
     store.getState().load(slides.slice(0, 2), [0]);

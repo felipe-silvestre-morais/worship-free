@@ -26,14 +26,23 @@ class FakeAudio implements PlayerAudio {
   playbackRate = 1;
   playing = false;
   disposed = false;
+  ended = false;
   onended: (() => void) | null = null;
+  onplay: (() => void) | null = null;
+  onpause: (() => void) | null = null;
+  get paused() {
+    return !this.playing;
+  }
   refuse = false;
   async play() {
     if (this.refuse) throw new Error("NotAllowedError");
     this.playing = true;
+    // As in a browser, the events come a moment later, also for the app's own calls.
+    queueMicrotask(() => this.onplay?.());
   }
   pause() {
     this.playing = false;
+    queueMicrotask(() => this.onpause?.());
   }
   dispose() {
     this.playing = false;
@@ -101,12 +110,61 @@ describe("music player", () => {
   it("leaves the words alone after Next, until the next cue", async () => {
     const player = setup();
     await player.play(request());
+    pass(2.5);
     presenter.getState().goTo(3);
-    pass(5);
+    pass(2.5);
     expect(key()).toBe("a:1:1");
     pass(3.3);
     expect(key()).toBe("a:0:1");
     expect(player.store.getState().status).toBe("playing");
+  });
+
+  it("brings the first words back when the singing starts, after Next during the intro", async () => {
+    const player = setup();
+    await player.play(request());
+    presenter.getState().nextSlide();
+    pass(1);
+    expect(key()).toBe("a:0:1");
+    pass(1.3);
+    expect(key()).toBe("a:0:0");
+  });
+
+  it("keeps the words and the music when an item above is added or removed", async () => {
+    const player = setup();
+    await player.play(request("b"));
+    presenter.getState().goTo(4);
+    show(playlist(undefined, ["new", "a", "b"]));
+    expect(key()).toBe("b:0:0");
+    pass(3);
+    show(playlist(undefined, ["b"]));
+    expect(key()).toBe("b:0:0");
+    pass(3);
+    expect(player.store.getState().status).toBe("playing");
+  });
+
+  it("shows Paused when the computer pauses the music by itself", async () => {
+    const player = setup();
+    await player.play(request());
+    pass(3);
+    audios[0].pause();
+    await Promise.resolve();
+    expect(player.store.getState().status).toBe("paused");
+    await player.play(request());
+    pass(6);
+    expect(player.store.getState().status).toBe("playing");
+    expect(key()).toBe("a:0:1");
+  });
+
+  it("doesn't let the computer start music that was paused in the app", async () => {
+    const player = setup();
+    await player.play(request());
+    pass(3);
+    player.pause();
+    await Promise.resolve();
+    await audios[0].play();
+    await Promise.resolve();
+    expect(audios[0].playing).toBe(false);
+    expect(player.store.getState().status).toBe("paused");
   });
 
   it("keeps a black screen black when the words change", async () => {

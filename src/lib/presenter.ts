@@ -76,7 +76,9 @@ export function createPresenterStore(now: () => number = Date.now) {
 
       load: (slides, itemStarts) =>
         set((state) => {
-          const index = Math.min(state.index, Math.max(slides.length - 1, 0));
+          // Stay on the slide being shown, even if items above it came or went. If it is gone, stay in its place.
+          const same = slides.findIndex((s) => s.key === state.slides[state.index]?.key);
+          const index = same >= 0 ? same : Math.min(state.index, Math.max(slides.length - 1, 0));
           // Restart countdown timing only if a different slide is now current.
           const changed = state.slides[state.index]?.key !== slides[index]?.key;
           return { slides, itemStarts, index, shownAt: changed ? now() : state.shownAt };

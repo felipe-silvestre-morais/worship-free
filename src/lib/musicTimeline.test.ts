@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTimeline, slideKeyAt, toggleVerse, verseSwitches, type MusicTimeline } from "./musicTimeline";
+import { buildTimeline, cueAt, toggleVerse, verseSwitches, type MusicTimeline } from "./musicTimeline";
 import type { MusicPiece, Section, Song } from "./types";
 
 const section = (id: string): Section => ({
@@ -49,6 +49,10 @@ describe("buildTimeline", () => {
     expect(timeline(song(["V1", "V2"])).cues[0]).toEqual({ slideKey: "i1:0:0", at: 0 });
   });
 
+  it("changes to the first verse again when its singing starts, in case someone moved on during the intro", () => {
+    expect(timeline(song(["V1", "V2"])).cues[1]).toEqual({ slideKey: "i1:0:0", at: 8.1 });
+  });
+
   it("brings a verse in early", () => {
     const cue = timeline(song(["V1", "V2"])).cues.find((c) => c.slideKey === "i1:1:0");
     expect(cue?.at).toBeCloseTo(46.1);
@@ -72,7 +76,7 @@ describe("buildTimeline", () => {
 
   it("keeps slide keys in step when the order names a part that is gone", () => {
     const { cues } = timeline(song(["V1", "gone", "V2"]));
-    expect(cues.map((c) => c.slideKey)).toEqual(["i1:0:0", "i1:0:1", "i1:2:0", "i1:2:1"]);
+    expect(cues.map((c) => c.slideKey)).toEqual(["i1:0:0", "i1:0:0", "i1:0:1", "i1:2:0", "i1:2:1"]);
   });
 
   it("says which sections have no music", () => {
@@ -80,10 +84,10 @@ describe("buildTimeline", () => {
   });
 });
 
-describe("slideKeyAt", () => {
+describe("cueAt", () => {
   it("finds the slide for a time", () => {
     const line = timeline(song(["V1", "V2"]));
-    expect([0, 46, 46.2].map((s) => slideKeyAt(line, s))).toEqual(["i1:0:0", "i1:0:1", "i1:1:0"]);
+    expect([0, 46, 46.2].map((s) => line.cues[cueAt(line, s)].slideKey)).toEqual(["i1:0:0", "i1:0:1", "i1:1:0"]);
   });
 });
 

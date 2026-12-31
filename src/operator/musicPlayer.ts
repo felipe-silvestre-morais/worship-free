@@ -6,7 +6,7 @@
 
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { getMediaBlob } from "../lib/media";
-import { buildTimeline, slideKeyAt, type MusicTimeline } from "../lib/musicTimeline";
+import { buildTimeline, cueAt, type MusicTimeline } from "../lib/musicTimeline";
 import { encodeWav, mixPieces, type Decoded } from "../lib/musicTrack";
 import { presenter as appPresenter, type PresenterState } from "../lib/presenter";
 import type { Song } from "../lib/types";
@@ -49,10 +49,15 @@ export interface PlayerAudio {
   readonly duration: number;
   volume: number;
   playbackRate: number;
+  readonly paused: boolean;
+  readonly ended: boolean;
   play(): Promise<void>;
   pause(): void;
   dispose(): void;
   onended: (() => void) | null;
+  /** Called a moment after the sound starts or stops, whoever asked for it. */
+  onplay: (() => void) | null;
+  onpause: (() => void) | null;
 }
 
 export interface MusicPlayer {
@@ -91,8 +96,10 @@ export function createMusicPlayer({
     timeline: MusicTimeline;
     speed: number;
     audio?: PlayerAudio;
-    /** The slide the music last asked for. */
-    slideKey?: string;
+    /** The last slide change the music made (its place in the timeline). */
+    cue?: number;
+    /** The app wants sound now. If the audio says otherwise, something else on the computer did it. */
+    wanted: boolean;
     timer?: ReturnType<typeof setInterval>;
     fading?: boolean;
   }
@@ -105,7 +112,7 @@ export function createMusicPlayer({
     session = undefined;
     clearInterval(ended?.timer);
     if (ended?.audio) {
-      ended.audio.onended = null;
+      ended.audio.onended = ended.audio.onplay = ended.audio.onpause = null;
       ended.audio.dispose();
     }
     store.setState({ status: "idle", position: 0, problem });
@@ -127,16 +134,34 @@ export function createMusicPlayer({
   const follow = (s: Session) => {
     const position = s.audio!.currentTime;
     store.setState({ position });
-    const slideKey = slideKeyAt(s.timeline, position);
-    if (slideKey === s.slideKey) return;
-    s.slideKey = slideKey;
-    presenter.getState().followTo(slideKey);
+    const cue = cueAt(s.timeline, position);
+    if (cue === s.cue) return;
+    s.cue = cue;
+    const slideKey = s.timeline.cues[cue]?.slideKey;
+    if (slideKey) presenter.getState().followTo(slideKey);
   };
 
   const run = (s: Session) => {
     store.setState({ status: "playing", problem: undefined });
     follow(s);
     s.timer = setInterval(() => follow(s), TICK);
+  };
+
+  /**
+   * The computer can start or stop the sound by itself (a media key, a headset button). The words
+   * must never fall behind, so a stop counts as Pause, and only the app's own Play starts it again.
+   */
+  const watch = (s: Session, audio: PlayerAudio) => {
+    audio.onended = () => session === s && end();
+    audio.onpause = () => {
+      if (session !== s || !s.wanted || s.fading || audio.ended || !audio.paused) return;
+      s.wanted = false;
+      clearInterval(s.timer);
+      store.setState({ status: "paused", position: audio.currentTime });
+    };
+    audio.onplay = () => {
+      if (session === s && !s.wanted && !audio.paused) audio.pause();
+    };
   };
 
   presenter.subscribe((state, before) => {
@@ -154,11 +179,13 @@ export function createMusicPlayer({
     if (session && session.itemId === request.itemId && !session.fading) {
       const s = session;
       if (store.getState().status !== "paused") return;
+      s.wanted = true;
       try {
         await s.audio!.play();
         // Pressed twice, or stopped meanwhile.
-        if (session === s && store.getState().status === "paused") run(s);
+        if (session === s && s.wanted && store.getState().status === "paused") run(s);
       } catch {
+        s.wanted = false;
         if (session === s) store.setState({ problem: "blocked" });
       }
       return;
@@ -168,7 +195,7 @@ export function createMusicPlayer({
     const slides = slidesOf(presenter.getState(), request.itemId);
     const built = buildTimeline(request.song, request.itemId, request.arrangement);
     if (!built.ok || slides === "[]") return;
-    const s: Session = { itemId: request.itemId, slides, timeline: built.timeline, speed: clamp(request.speed, MIN_SPEED, MAX_SPEED) };
+    const s: Session = { itemId: request.itemId, slides, timeline: built.timeline, speed: clamp(request.speed, MIN_SPEED, MAX_SPEED), wanted: true };
     session = s;
     store.setState({ status: "loading", itemId: s.itemId, duration: 0 });
 
@@ -183,7 +210,7 @@ export function createMusicPlayer({
     s.audio = audio;
     audio.playbackRate = s.speed;
     audio.volume = store.getState().volume;
-    audio.onended = () => session === s && end();
+    watch(s, audio);
     try {
       await audio.play();
     } catch (e) {
@@ -192,7 +219,7 @@ export function createMusicPlayer({
     }
     if (session !== s) return;
     store.setState({ duration: audio.duration });
-    run(s);
+    if (s.wanted) run(s);
   };
 
   return {
@@ -203,6 +230,7 @@ export function createMusicPlayer({
       if (session && store.getState().status === "loading") return end();
       if (!session?.audio || session.fading || store.getState().status !== "playing") return;
       clearInterval(session.timer);
+      session.wanted = false;
       session.audio.pause();
       store.setState({ status: "paused", position: session.audio.currentTime });
     },
@@ -258,6 +286,17 @@ async function decode(mediaId: string): Promise<Decoded> {
   return { sampleRate: SAMPLE_RATE, channels: Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)) };
 }
 
+/** Only the app's own buttons work the music: a media key or headset button pressed by accident does nothing. */
+function ignoreMediaKeys() {
+  for (const action of ["play", "pause", "stop", "seekbackward", "seekforward", "seekto"] as const) {
+    try {
+      navigator.mediaSession?.setActionHandler(action, () => {});
+    } catch {
+      // Not every browser knows every action.
+    }
+  }
+}
+
 /** Join the pieces and make them ready to play, as one sound. */
 async function loadTrack(timeline: MusicTimeline): Promise<PlayerAudio> {
   const files = new Map<string, Decoded>();
@@ -273,6 +312,7 @@ async function loadTrack(timeline: MusicTimeline): Promise<PlayerAudio> {
   const url = URL.createObjectURL(new Blob([encodeWav(track)], { type: "audio/wav" }));
   const element = new Audio(url);
   element.preservesPitch = true;
+  ignoreMediaKeys();
   return Object.assign(element, {
     dispose() {
       element.pause();
@@ -280,7 +320,7 @@ async function loadTrack(timeline: MusicTimeline): Promise<PlayerAudio> {
       element.load();
       URL.revokeObjectURL(url);
     },
-    // Through unknown: the browser types "onended" as taking an event, which the player doesn't use.
+    // Through unknown: the browser types "onended" and the others as taking an event, which the player doesn't use.
   }) as unknown as PlayerAudio;
 }
 

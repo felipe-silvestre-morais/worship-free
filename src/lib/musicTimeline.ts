@@ -5,7 +5,10 @@ import type { MusicPiece, Song } from "./types";
 
 export interface MusicTimeline {
   pieces: { mediaId: string; start: number }[];
-  /** Sorted by `at` (seconds). The first is at 0, so the first verse can be read during the intro. */
+  /**
+   * Sorted by `at` (seconds). The first verse comes up at 0, to be read during the intro, and again
+   * when its singing starts, in case someone moved on during the intro.
+   */
   cues: { slideKey: string; at: number }[];
 }
 
@@ -38,15 +41,14 @@ export function buildTimeline(song: Song, itemId: string, arrangement?: string[]
   });
 
   timeline.cues.sort((a, b) => a.at - b.at);
-  if (timeline.cues.length > 0) timeline.cues[0].at = 0;
+  const first = timeline.cues[0];
+  if (first && first.at > 0) timeline.cues.unshift({ ...first, at: 0 });
   return { ok: true, timeline };
 }
 
-/** The slide to show at a time in the track. */
-export function slideKeyAt(timeline: MusicTimeline, seconds: number): string {
-  let key = timeline.cues[0]?.slideKey ?? "";
-  for (const cue of timeline.cues) if (cue.at <= seconds) key = cue.slideKey;
-  return key;
+/** The place in `cues` of the last one reached at a time in the track. */
+export function cueAt(timeline: MusicTimeline, seconds: number): number {
+  return Math.max(0, timeline.cues.filter((cue) => cue.at <= seconds).length - 1);
 }
 
 /** The song's own order cut into verses, each with the sections sung after it. Anything before the first verse is `lead`. */
