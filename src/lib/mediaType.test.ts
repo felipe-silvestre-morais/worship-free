@@ -17,6 +17,13 @@ describe("guessing a file's type", () => {
     expect(guessMediaType(bytes("wOF2"))).toBe("font/woff2");
   });
 
+  it("recognises MP3", () => {
+    expect(guessMediaType(bytes("ID3", [4, 0]))).toBe("audio/mpeg");
+    expect(guessMediaType(bytes([0xff, 0xfb, 0x90]))).toBe("audio/mpeg");
+    expect(guessMediaType(bytes("????"), "x.mp3")).toBe("audio/mpeg");
+    expect(guessMediaType(bytes([0xff, 0xd8, 0xff, 0xe0]))).toBe("image/jpeg");
+  });
+
   it("falls back on the name, and says nothing when it can't tell", () => {
     expect(guessMediaType(bytes("????"), "Cross.JPG")).toBe("image/jpeg");
     expect(guessMediaType(bytes("????"), "notes.txt")).toBe("");

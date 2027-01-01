@@ -1,0 +1,93 @@
+{
+  "id": "o-for-a-thousand-tongues",
+  "title": "O for a Thousand Tongues to Sing (with music)",
+  "author": "Charles Wesley",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "o-for-a-thousand-tongues.abc",
+  "meter": "3/4",
+  "hold": 3,
+  "tempo": 92,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 12,
+  "finalChord": [
+    44,
+    51,
+    56,
+    60,
+    63,
+    68,
+    72,
+    80
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "O for a thousand tongues to sing\nMy great Redeemer's praise,\nThe glories of my God and King,\nThe triumphs of His grace!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "My gracious Master and my God,\nAssist me to proclaim,\nTo spread through all the earth abroad\nThe honors of Thy name."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Jesus! the name that charms our fears,\nThat bids our sorrows cease;\n'Tis music in the sinner's ears,\n'Tis life, and health, and peace."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "soft-strings",
+      "lyrics": "He breaks the pow'r of canceled sin,\nHe sets the pris'ner free;\nHis blood can make the foulest clean,\nHis blood availed for me."
+    },
+    {
+      "id": "V5",
+      "label": "Verse 5",
+      "cuesFrom": 5,
+      "style": "soft-strings",
+      "lyrics": "He speaks, and, list'ning to His voice,\nNew life the dead receive,\nThe mournful, broken hearts rejoice,\nThe humble poor believe."
+    },
+    {
+      "id": "V6",
+      "label": "Verse 6",
+      "cuesFrom": 6,
+      "style": "full",
+      "lyrics": "Glory to God, and praise and love\nBe ever, ever giv'n\nBy saints below and saints above,\nThe Church in earth and heav'n."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2007 Revision",
+    "people": [
+      {
+        "name": "Charles Wesley",
+        "role": "words (1740)",
+        "died": 1788
+      },
+      {
+        "name": "Carl G. Glaser",
+        "role": "tune Azmon (1828)",
+        "died": 1829
+      },
+      {
+        "name": "Lowell Mason",
+        "role": "setting (1839)",
+        "died": 1872
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

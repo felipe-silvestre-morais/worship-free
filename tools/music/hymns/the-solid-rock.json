@@ -1,0 +1,74 @@
+{
+  "id": "the-solid-rock",
+  "title": "The Solid Rock (with music)",
+  "author": "Edward Mote",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "the-solid-rock.abc",
+  "meter": "3/4",
+  "hold": 6,
+  "tempo": 80,
+  "lead": 0.5,
+  "phraseBeats": 12,
+  "closeFrom": 24,
+  "finalChord": [
+    43,
+    50,
+    55,
+    59,
+    62,
+    67,
+    71,
+    79
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "My hope is built on nothing less\nThan Jesus' blood and righteousness;\nI dare not trust the sweetest frame,\nBut wholly lean on Jesus' name.\n\nOn Christ, the solid Rock, I stand;\nAll other ground is sinking sand,\nAll other ground is sinking sand."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "When darkness seems to veil His face,\nI rest on His unchanging grace;\nIn ev'ry high and stormy gale,\nMy anchor holds within the veil.\n\nOn Christ, the solid Rock, I stand;\nAll other ground is sinking sand,\nAll other ground is sinking sand."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "His oath, His covenant, His blood\nSupport me in the whelming flood;\nWhen all around my soul gives way,\nHe then is all my hope and stay.\n\nOn Christ, the solid Rock, I stand;\nAll other ground is sinking sand,\nAll other ground is sinking sand."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "When He shall come with trumpet sound,\nO may I then in Him be found;\nDressed in His righteousness alone,\nFaultless to stand before the throne.\n\nOn Christ, the solid Rock, I stand;\nAll other ground is sinking sand,\nAll other ground is sinking sand."
+    }
+  ],
+  "rights": {
+    "source": "\"Songs of Joy and Gladness\", 1885, no. 167, from the Internet Archive's scan (songsofjoygladne00mcdo_0)",
+    "people": [
+      {
+        "name": "Edward Mote",
+        "role": "words (1834)",
+        "died": 1874
+      },
+      {
+        "name": "William B. Bradbury",
+        "role": "tune Solid Rock and its setting (1863)",
+        "died": 1868
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

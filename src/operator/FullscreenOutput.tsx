@@ -3,11 +3,12 @@ import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 import { SlideView } from "../components/SlideView";
 import { isTauri, type OutputState } from "../lib/bridge";
+import type { FollowState } from "../lib/followWords";
 import { presenter } from "../lib/presenter";
 import { useT } from "../i18n/react";
 
 /** What the congregation sees right now (respects freeze), kept by App for the full-screen view. */
-export const liveOutput = createStore<{ state?: OutputState }>(() => ({}));
+export const liveOutput = createStore<{ state?: OutputState; follow?: FollowState }>(() => ({}));
 
 /**
  * Full screen on this monitor. In the desktop app the window itself goes full screen (the
@@ -36,7 +37,7 @@ export function exitFullscreen() {
  * Leaving full screen (Esc) closes it. A click goes to the next slide, a right-click back.
  */
 export function FullscreenOutput({ onClose }: { onClose: () => void }) {
-  const { state } = useStore(liveOutput);
+  const { state, follow } = useStore(liveOutput);
   const [hint, setHint] = useState(true);
   const t = useT();
   const onCloseRef = useRef(onClose);
@@ -66,7 +67,7 @@ export function FullscreenOutput({ onClose }: { onClose: () => void }) {
       }}
       role="presentation"
     >
-      <SlideView slide={state?.slide} screen={state?.screen} theme={state?.theme} logo={state?.logo} shownAt={state?.shownAt} live />
+      <SlideView slide={state?.slide} screen={state?.screen} theme={state?.theme} logo={state?.logo} shownAt={state?.shownAt} follow={follow} live />
       {hint && (
         <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center">
           <div className="rounded-lg bg-black/75 px-4 py-2 text-sm text-white/90">{t("output.fullscreenHint")}</div>

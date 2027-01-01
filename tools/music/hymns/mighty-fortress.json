@@ -1,0 +1,79 @@
+{
+  "id": "mighty-fortress",
+  "title": "A Mighty Fortress Is Our God (with music)",
+  "author": "Martin Luther, tr. Frederic H. Hedge",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "mighty-fortress.abc",
+  "meter": "4/4",
+  "hold": 4,
+  "tempo": 96,
+  "lead": 0.45,
+  "phraseBeats": 16,
+  "closeFrom": 56,
+  "finalChord": [
+    38,
+    45,
+    50,
+    54,
+    57,
+    62,
+    66,
+    74
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "A mighty fortress is our God,\nA bulwark never failing;\nOur helper He, amid the flood\nOf mortal ills prevailing.\n\nFor still our ancient foe\nDoth seek to work us woe;\nHis craft and pow'r are great,\nAnd, armed with cruel hate,\nOn earth is not his equal."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Did we in our own strength confide,\nOur striving would be losing,\nWere not the right Man on our side,\nThe Man of God's own choosing.\n\nDost ask who that may be?\nChrist Jesus, it is He;\nLord Sabaoth His name,\nFrom age to age the same,\nAnd He must win the battle."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "And though this world, with devils filled,\nShould threaten to undo us,\nWe will not fear, for God hath willed\nHis truth to triumph through us.\n\nThe Prince of Darkness grim,\nWe tremble not for him;\nHis rage we can endure,\nFor lo! his doom is sure;\nOne little word shall fell him."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "That word above all earthly pow'rs,\nNo thanks to them, abideth;\nThe Spirit and the gifts are ours\nThrough Him who with us sideth.\n\nLet goods and kindred go,\nThis mortal life also;\nThe body they may kill:\nGod's truth abideth still;\nHis kingdom is forever."
+    }
+  ],
+  "rights": {
+    "source": "Words and melody: Open Hymnal Project, 2013 Revision",
+    "people": [
+      {
+        "name": "Martin Luther",
+        "role": "words and tune Ein feste Burg (1529)",
+        "died": 1546
+      },
+      {
+        "name": "Frederic Henry Hedge",
+        "role": "translation (1853)",
+        "died": 1890
+      },
+      {
+        "name": "WorshipFree",
+        "role": "harmony (2027)",
+        "release": "Written new for this project; no older setting was used"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

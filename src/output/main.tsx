@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "../styles.css";
 import { SlideView } from "../components/SlideView";
+import type { FollowState } from "../lib/followWords";
 import { isTauri, publish, subscribe, type OutputState } from "../lib/bridge";
 import { actionForKey, shouldIgnoreKey } from "../lib/keys";
 import { setLanguage } from "../i18n/core";
@@ -10,6 +11,7 @@ import { useT } from "../i18n/react";
 /** The projector window: renders whatever the operator window last sent. */
 function OutputApp() {
   const [state, setState] = useState<OutputState | undefined>();
+  const [follow, setFollow] = useState<FollowState | undefined>();
   const [showHint, setShowHint] = useState(!isTauri());
   const t = useT();
 
@@ -22,6 +24,7 @@ function OutputApp() {
         if (message.state.language) setLanguage(message.state.language);
         setState(message.state);
       }
+      if (message.type === "follow") setFollow(message.follow);
     }).then((fn) => {
       if (cancelled) fn();
       else unsubscribe = fn;
@@ -68,7 +71,7 @@ function OutputApp() {
   return (
     <div className="relative h-screen w-screen" onDoubleClick={() => void toggleFullscreen()}>
       {state ? (
-        <SlideView slide={state.slide} screen={state.screen} theme={state.theme} logo={state.logo} shownAt={state.shownAt} live />
+        <SlideView slide={state.slide} screen={state.screen} theme={state.theme} logo={state.logo} shownAt={state.shownAt} follow={follow} live />
       ) : (
         <div className="h-full w-full bg-black" />
       )}

@@ -1,0 +1,90 @@
+{
+  "id": "be-thou-my-vision",
+  "title": "Be Thou My Vision (with music)",
+  "author": "Mary E. Byrne; Eleanor Hull",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "be-thou-my-vision.abc",
+  "meter": "3/4",
+  "pickup": 0,
+  "hold": 3,
+  "tempo": 92,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 36,
+  "finalChord": [
+    39,
+    46,
+    51,
+    55,
+    58,
+    63,
+    67,
+    75
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Be Thou my Vision, O Lord of my heart;\nNaught be all else to me, save that Thou art.\n\nThou my best Thought, by day or by night,\nWaking or sleeping, Thy presence my light."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Be Thou my Wisdom, and Thou my true Word;\nI ever with Thee and Thou with me, Lord;\n\nThou my great Father, and I Thy true son;\nThou in me dwelling, and I with Thee one."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 4,
+      "style": "soft-strings",
+      "lyrics": "Riches I heed not, nor man's empty praise,\nThou mine Inheritance, now and always:\n\nThou and Thou only, be first in my heart,\nHigh King of Heaven, my Treasure Thou art."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 5,
+      "style": "full",
+      "lyrics": "High King of Heaven, my victory won,\nMay I reach Heav'n's joys, O bright Heaven's Sun!\n\nHeart of my own heart, whatever befall,\nStill be my Vision, O Ruler of all."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2008 Revision; setting by Mark Hamilton Dewey, 2007",
+    "people": [
+      {
+        "name": "Author unknown",
+        "role": "words in Old Irish (about the 8th century)",
+        "workFrom": 800
+      },
+      {
+        "name": "Mary Elizabeth Byrne",
+        "role": "translation (1905)",
+        "died": 1931
+      },
+      {
+        "name": "Eleanor Hull",
+        "role": "verse translation (1912)",
+        "died": 1935
+      },
+      {
+        "name": "Patrick Weston Joyce",
+        "role": "printed the traditional tune Slane (1909)",
+        "died": 1914
+      },
+      {
+        "name": "Mark Hamilton Dewey",
+        "role": "setting, and small changes to the words (2006, 2007)",
+        "release": "Released to the public domain by the arranger on 27 July 2007, as the score's header says"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header and a quick look online. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

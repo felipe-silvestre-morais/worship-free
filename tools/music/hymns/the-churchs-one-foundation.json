@@ -1,0 +1,74 @@
+{
+  "id": "the-churchs-one-foundation",
+  "title": "The Church's One Foundation (with music)",
+  "author": "Samuel J. Stone",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "the-churchs-one-foundation.abc",
+  "meter": "4/4",
+  "hold": 4,
+  "tempo": 104,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    38,
+    45,
+    50,
+    54,
+    57,
+    62,
+    66,
+    74
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "The Church's one foundation\nIs Jesus Christ her Lord;\nShe is His new creation\nBy water and the Word.\n\nFrom heav'n He came and sought her\nTo be His holy bride;\nWith His own blood He bought her,\nAnd for her life He died."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Elect from ev'ry nation,\nYet one o'er all the earth,\nHer charter of salvation,\nOne Lord, one faith, one birth;\n\nOne holy name she blesses,\nPartakes one holy food,\nAnd to one hope she presses,\nWith ev'ry grace endued."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "'Mid toil and tribulation,\nAnd tumult of her war,\nShe waits the consummation\nOf peace forevermore;\n\nTill, with the vision glorious,\nHer longing eyes are blest,\nAnd the great Church victorious\nShall be the Church at rest."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "Yet she on earth hath union\nWith God the Three in One,\nAnd mystic sweet communion\nWith those whose rest is won.\n\nO happy ones and holy!\nLord, give us grace that we,\nLike them, the meek and lowly,\nOn high may dwell with Thee."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2005 Revision; from \"Order of Worship for the Reformed Church in the United States\", 1866",
+    "people": [
+      {
+        "name": "Samuel John Stone",
+        "role": "words (1866)",
+        "died": 1900
+      },
+      {
+        "name": "Samuel Sebastian Wesley",
+        "role": "tune Aurelia (1864), and probably its setting",
+        "died": 1876
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

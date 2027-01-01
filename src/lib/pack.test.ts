@@ -2,7 +2,8 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { EMPTY_PACK_DATA, mediaIdsIn, PACK_FORMAT, PACK_VERSION, PackError, readPack, writePack, type Pack, type PackData } from "./pack";
 import { applyImport, planImport, selectForExport, selectSongPackage, type Library } from "./packImport";
-import type { ChurchProfile, Song } from "./types";
+import { BUILTIN_THEMES } from "./themes";
+import type { ChurchProfile, MusicPiece, Song, SongMusic, Theme } from "./types";
 
 const church: ChurchProfile = { name: "", logoPosition: "bottom-right", logoSize: 10, logoOpacity: 0.85, defaultThemeId: "builtin-paper" };
 
@@ -84,6 +85,12 @@ describe("pack file", () => {
     expect(pack.media).toEqual([]);
   });
 
+  it("drops a sung word colour that isn't a colour, and keeps the theme", () => {
+    const theme = (id: string, highlight: unknown): Theme => ({ ...BUILTIN_THEMES[0], id, text: { ...BUILTIN_THEMES[0].text, highlight: highlight as string } });
+    const { themes } = readPack(writePack(packOf({ themes: [theme("a", "#aa0000"), theme("b", "url(x)"), theme("c", 7)] }))).data;
+    expect(themes.map((t) => [t.id, t.text.highlight])).toEqual([["a", "#aa0000"], ["b", undefined], ["c", undefined]]);
+  });
+
   it("finds every picture and video used", () => {
     const ids = mediaIdsIn({ church: { logoMediaId: "logo" }, themes: [{ background: { mediaId: "bg", mediaName: "bg.jpg" } }], items: [{ qrImageId: "qr" }] });
     expect([...ids].sort()).toEqual(["bg", "logo", "qr"]);
@@ -106,6 +113,86 @@ describe("pack file", () => {
 
   it("does not take names or other ids for pictures", () => {
     expect([...mediaIdsIn({ id: "x", songId: "s", themeId: "t", imageName: "a.jpg", mediaName: "b.jpg" })]).toEqual([]);
+  });
+});
+
+const AUDIO = "00112233445566778899aabbccddeeff";
+const piece = (mediaId = AUDIO, more: Partial<MusicPiece> = {}): MusicPiece => ({ mediaId, length: 9.5, cues: [{ page: 0, at: -0.9 }], ...more });
+const musicFor = (body = piece()): SongMusic => ({ version: 1, intro: piece(), sections: { v1: { body, close: piece(), final: piece() } }, credits: "Piano" });
+const mp3 = { id: AUDIO, name: "verse.mp3", type: "audio/mpeg", data: new Uint8Array([0x49, 0x44, 0x33, 4]) };
+
+describe("songs with music", () => {
+  const words = "Praise him, all creation, sing to him a new song";
+
+  it("carries a song's music and audio through a package", () => {
+    const hymn = song("s1", "Hymn", words, { music: musicFor() });
+    const pack = readPack(writePack(packOf({ songs: [hymn] }, [mp3])));
+    expect(pack.data.songs).toEqual([hymn]);
+    expect(pack.media).toEqual([mp3]);
+  });
+
+  it("carries word times and count-in beats", () => {
+    const music = musicFor(piece(AUDIO, { words: [{ page: 0, word: 0, at: 0, end: 1.5 }], count: [-2.4, -1.6, -0.8] }));
+    const [read] = readPack(writePack(packOf({ songs: [song("s1", "Hymn", words, { music })] }))).data.songs;
+    expect(read.music).toEqual(music);
+  });
+
+  it("doesn't count music files as pictures or videos", () => {
+    expect(readPack(writePack(packOf({}, [mp3]))).manifest.counts.media).toBe(0);
+  });
+
+  it("marks only packages with audio as version 2", () => {
+    expect(readPack(writePack(packOf({}, [mp3]))).manifest.formatVersion).toBe(2);
+    expect(readPack(writePack(packOf({ songs: [song("s1", "Hymn", words)] }))).manifest.formatVersion).toBe(1);
+  });
+
+  it.each([
+    ["another version", { version: 9 }],
+    ["a length that is not a number", musicFor(piece(AUDIO, { length: "x" as unknown as number }))],
+    ["a negative length", musicFor(piece(AUDIO, { length: -1 }))],
+    ["an absurd length", musicFor(piece(AUDIO, { length: 1e9 }))],
+    ["a cue without a time", musicFor(piece(AUDIO, { cues: [{ page: 0, at: NaN }] }))],
+    ["no sections", { ...musicFor(), sections: undefined }],
+    ["a word that ends before it starts", musicFor(piece(AUDIO, { words: [{ page: 0, word: 0, at: 2, end: 1 }] }))],
+    ["a word without a time", musicFor(piece(AUDIO, { words: [{ page: 0, word: 0, at: "1" as unknown as number, end: 2 }] }))],
+    ["a word without a place", musicFor(piece(AUDIO, { words: [{ page: 0, word: -1, at: 1, end: 2 }] }))],
+    ["too many words", musicFor(piece(AUDIO, { words: Array.from({ length: 501 }, () => ({ page: 0, word: 0, at: 0, end: 1 })) }))],
+    ["words that are not a list", musicFor(piece(AUDIO, { words: "x" as unknown as [] }))],
+    ["count-in beats out of order", musicFor(piece(AUDIO, { count: [-1, -2, -3] }))],
+    ["too many count-in beats", musicFor(piece(AUDIO, { count: [-9, -8, -7, -6, -5, -4, -3, -2, -1] }))],
+  ])("drops malformed music but keeps the song: %s", (_what, music) => {
+    const [read] = readPack(writePack(packOf({ songs: [song("s1", "Hymn", words, { music: music as SongMusic })] }))).data.songs;
+    expect(read.music).toBeUndefined();
+    expect(read.sections[0].lyrics).toBe(words);
+  });
+
+  it("never pairs a song with music with a plain one by words, title or CCLI number", () => {
+    const plain = song("a", "Hymn", words, { ccliNumber: "7" });
+    const scored = song("b", "Hymn", words, { ccliNumber: "7", music: musicFor() });
+    for (const [here, inFile] of [[plain, scored], [scored, plain]])
+      for (const mode of ["full", "package"] as const)
+        expect(planImport(library({ songs: [here] }), { ...EMPTY_PACK_DATA, songs: [inFile] }, mode)).toMatchObject({ conflicts: [], added: { song: 1 } });
+  });
+
+  it("still pairs two copies that both have music", () => {
+    const here = library({ songs: [song("a", "Hymn", words, { music: musicFor() })] });
+    const inFile = { ...EMPTY_PACK_DATA, songs: [song("b", "Hymn", words, { music: musicFor() })] };
+    expect(planImport(here, inFile).same.song).toBe(1);
+  });
+
+  it("sees corrected music as a change", () => {
+    const here = library({ songs: [song("a", "Hymn", words, { music: musicFor() })] });
+    const corrected = { ...EMPTY_PACK_DATA, songs: [song("a", "Hymn", words, { music: musicFor(piece("ffeeddccbbaa99887766554433221100")) })] };
+    const plan = planImport(here, corrected);
+    expect(plan.same.song).toBe(0);
+    expect(plan.conflicts).toHaveLength(1);
+  });
+
+  it("adds a shared song once", () => {
+    const hymn = (id: string) => song(id, `Hymn ${id}`, `${words} ${id}`, { music: musicFor() });
+    const add = (lib: Library, ids: string[]) =>
+      applyImport(lib, { ...EMPTY_PACK_DATA, songs: ids.map(hymn) }, { choices: {}, useChurch: false, mode: "package" }).library;
+    expect(add(add(library(), ["a", "b"]), ["a", "c"]).songs.map((s) => s.id)).toEqual(["a", "b", "c"]);
   });
 });
 

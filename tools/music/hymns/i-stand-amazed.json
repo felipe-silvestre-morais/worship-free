@@ -1,0 +1,69 @@
+{
+  "id": "i-stand-amazed",
+  "title": "I Stand Amazed in the Presence (with music)",
+  "author": "Charles H. Gabriel",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "i-stand-amazed.abc",
+  "meter": "4/4",
+  "hold": 4,
+  "tempo": 88,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 49,
+  "finalChord": [
+    44,
+    51,
+    56,
+    60,
+    63,
+    68,
+    72,
+    80
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "I stand amazed in the presence\nOf Jesus the Nazarene,\n\nAnd wonder how He could love me,\nA sinner, condemn'd, unclean.\n\nHow marvelous! how wonderful!\nAnd my song shall ever be:\n\nHow marvelous! how wonderful!\nIs my Savior's love for me!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "For me it was in the garden\nHe pray'd \"Not my will, but Thine;\"\n\nHe had no tears for His own griefs,\nBut sweat drops of blood for mine.\n\nHow marvelous! how wonderful!\nAnd my song shall ever be:\n\nHow marvelous! how wonderful!\nIs my Savior's love for me!"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "In pity angels beheld Him,\nAnd came from the world of light\n\nTo comfort Him in the sorrows,\nHe bore for my soul that night.\n\nHow marvelous! how wonderful!\nAnd my song shall ever be:\n\nHow marvelous! how wonderful!\nIs my Savior's love for me!"
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "When with the ransomed in glory\nHis face I at last shall see,\n\n'Twill be my joy thro' the ages,\nTo sing of His love for me.\n\nHow marvelous! how wonderful!\nAnd my song shall ever be:\n\nHow marvelous! how wonderful!\nIs my Savior's love for me!"
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2014 Revision; from \"Alexander's Gospel Songs\", 1908, Hymn 1",
+    "people": [
+      {
+        "name": "Charles Hutchinson Gabriel",
+        "role": "words, tune and setting (1905)",
+        "died": 1932
+      }
+    ],
+    "checkedBy": "Claude, from the score's header and a quick look online. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

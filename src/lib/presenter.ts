@@ -17,6 +17,11 @@ export interface PresenterState {
 
   load: (slides: ResolvedSlide[], itemStarts: number[]) => void;
   goTo: (index: number) => void;
+  /**
+   * Go to the slide with this key because the music got there. Unlike a press on Next, a black,
+   * white or logo screen stays. A key that is not in the service does nothing.
+   */
+  followTo: (slideKey: string) => void;
   nextSlide: () => void;
   prevSlide: () => void;
   nextItem: () => void;
@@ -71,13 +76,20 @@ export function createPresenterStore(now: () => number = Date.now) {
 
       load: (slides, itemStarts) =>
         set((state) => {
-          const index = Math.min(state.index, Math.max(slides.length - 1, 0));
+          // Stay on the slide being shown, even if items above it came or went. If it is gone, stay in its place.
+          const same = slides.findIndex((s) => s.key === state.slides[state.index]?.key);
+          const index = same >= 0 ? same : Math.min(state.index, Math.max(slides.length - 1, 0));
           // Restart countdown timing only if a different slide is now current.
           const changed = state.slides[state.index]?.key !== slides[index]?.key;
           return { slides, itemStarts, index, shownAt: changed ? now() : state.shownAt };
         }),
 
       goTo: (index) => move(index),
+      followTo: (slideKey) => {
+        const { slides, index } = get();
+        const target = slides.findIndex((s) => s.key === slideKey);
+        if (target >= 0 && target !== index) set({ index: target, shownAt: now() });
+      },
       nextSlide: () => move(get().index + 1),
       prevSlide: () => move(get().index - 1),
 

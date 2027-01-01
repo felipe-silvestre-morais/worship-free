@@ -1,0 +1,75 @@
+{
+  "id": "tis-so-sweet",
+  "title": "'Tis So Sweet to Trust in Jesus (with music)",
+  "author": "Louisa M. R. Stead",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "tis-so-sweet.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 84,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    44,
+    51,
+    56,
+    60,
+    63,
+    68,
+    72,
+    80
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "'Tis so sweet to trust in Jesus,\nJust to take Him at His word;\nJust to rest upon His promise,\nJust to know, \"Thus saith the Lord.\"\n\nJesus, Jesus, how I trust Him!\nHow I've proved Him o'er and o'er!\nJesus, Jesus, precious Jesus!\nO for grace to trust Him more!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "O how sweet to trust in Jesus,\nJust to trust His cleansing blood;\nJust in simple faith to plunge me\n'Neath the healing, cleansing flood!\n\nJesus, Jesus, how I trust Him!\nHow I've proved Him o'er and o'er!\nJesus, Jesus, precious Jesus!\nO for grace to trust Him more!"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Yes, 'tis sweet to trust in Jesus,\nJust from sin and self to cease;\nJust from Jesus simply taking\nLife and rest, and joy and peace.\n\nJesus, Jesus, how I trust Him!\nHow I've proved Him o'er and o'er!\nJesus, Jesus, precious Jesus!\nO for grace to trust Him more!"
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "I'm so glad I learned to trust Thee,\nPrecious Jesus, Savior, Friend;\nAnd I know that Thou art with me,\nWilt be with me to the end.\n\nJesus, Jesus, how I trust Him!\nHow I've proved Him o'er and o'er!\nJesus, Jesus, precious Jesus!\nO for grace to trust Him more!"
+    }
+  ],
+  "rights": {
+    "source": "\"Songs of Joy and Gladness\", 1885, no. 20, from the Internet Archive's scan (songsofjoygladne00mcdo_0)",
+    "people": [
+      {
+        "name": "Louisa M. R. Stead",
+        "role": "words (1882)",
+        "died": 1917
+      },
+      {
+        "name": "William J. Kirkpatrick",
+        "role": "tune Trust in Jesus and its setting (1882)",
+        "died": 1921
+      }
+    ],
+    "checkedBy": "Claude, from the printed page and memory of the death years. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

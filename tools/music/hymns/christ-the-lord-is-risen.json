@@ -1,0 +1,80 @@
+{
+  "id": "christ-the-lord-is-risen",
+  "title": "Christ the Lord Is Risen Today (with music)",
+  "author": "Charles Wesley",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "christ-the-lord-is-risen.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 108,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    36,
+    43,
+    48,
+    52,
+    55,
+    60,
+    64,
+    72
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Christ the Lord is ris'n today,\nAlleluia!\nSons of men and angels say,\nAlleluia!\n\nRaise your joys and triumphs high,\nAlleluia!\nSing, ye heav'ns, and earth, reply,\nAlleluia!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Lives again our glorious King,\nAlleluia!\nWhere, O death, is now thy sting?\nAlleluia!\n\nDying once, He all doth save,\nAlleluia!\nWhere thy victory, O grave?\nAlleluia!"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Love's redeeming work is done,\nAlleluia!\nFought the fight, the battle won,\nAlleluia!\n\nDeath in vain forbids Him rise,\nAlleluia!\nChrist hath opened paradise,\nAlleluia!"
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "Soar we now where Christ has led,\nAlleluia!\nFoll'wing our exalted Head,\nAlleluia!\n\nMade like Him, like Him we rise,\nAlleluia!\nOurs the cross, the grave, the skies,\nAlleluia!"
+    }
+  ],
+  "rights": {
+    "source": "Melody: Open Hymnal Project, 2005 Revision",
+    "people": [
+      {
+        "name": "Charles Wesley",
+        "role": "words (1739)",
+        "died": 1788
+      },
+      {
+        "name": "an unknown composer",
+        "role": "tune Easter Hymn, from Lyra Davidica (1708)",
+        "workFrom": 1708
+      },
+      {
+        "name": "WorshipFree",
+        "role": "harmony (2027)",
+        "release": "Written new for this project; no older setting was used"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

@@ -47,6 +47,32 @@ export interface Song {
   arrangement: string[];
   /** Theme for this song wherever it is used (unless a playlist item overrides it). */
   themeId?: string;
+  /** Instrumental music that plays with the words, for songs from a music package. */
+  music?: SongMusic;
+}
+
+/** One audio file of a song's music, and the slide changes that happen during it. */
+export interface MusicPiece {
+  mediaId: string;
+  /** Seconds until the next piece starts. The file is longer, so notes ring over the join. */
+  length: number;
+  /** Which slide of the section to show, and when. Negative = before this piece starts. */
+  cues: { page: number; at: number }[];
+  /** When each word of a slide is sung: `word` counts from 0 on its page. Older packages have none. */
+  words?: { page: number; word: number; at: number; end: number }[];
+  /** On a section's `body`: the beats counted before the singing starts (negative, first to last). */
+  count?: number[];
+}
+
+export interface SongMusic {
+  version: 1;
+  intro: MusicPiece;
+  /**
+   * By section id. A section is its `body`, then its last line: `close` leads on to the next
+   * section, `final` slows down and ends. So any section can be the last one sung.
+   */
+  sections: Record<string, { body: MusicPiece; close: MusicPiece; final: MusicPiece }>;
+  credits: string;
 }
 
 export type SlideKind =
@@ -261,6 +287,8 @@ export interface ResolvedSlide {
   /** Heading above the lines (text and countdown slides). */
   title?: string;
   lines: string[];
+  /** The words can be coloured as they are sung (song slides whose music has word times). */
+  timed?: true;
   /** Small text at the bottom of the slide (song credits, scripture reference, caption). */
   footer?: string;
   /** Image or video in the media store. */
@@ -329,6 +357,8 @@ export interface SongItem extends ItemBase {
   songId: string;
   /** Optional per-playlist override of the song's arrangement. */
   arrangement?: string[];
+  /** How fast to play the song's music (1 = as recorded). */
+  musicSpeed?: number;
 }
 
 export interface TextSlideItem extends ItemBase {
@@ -624,6 +654,8 @@ export interface Theme {
     uppercase: boolean;
     /** Multiplier on the maximum text size, 0.6–1.4. */
     scale: number;
+    /** Colour of words as they are sung (#rrggbb). Without it, one that suits the theme is chosen. */
+    highlight?: string;
   };
   /** Show the church logo on slides with this theme. */
   showLogo: boolean;

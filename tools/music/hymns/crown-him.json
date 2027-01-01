@@ -1,0 +1,86 @@
+{
+  "id": "crown-him",
+  "title": "Crown Him with Many Crowns (with music)",
+  "author": "Matthew Bridges; Godfrey Thring",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "crown-him.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "phraseFrom": -1,
+  "hold": 4,
+  "tempo": 96,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 47,
+  "finalChord": [
+    38,
+    45,
+    50,
+    54,
+    57,
+    62,
+    66,
+    74
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Crown Him with many crowns,\nThe Lamb upon His throne.\nHark! How the heav'nly anthem drowns\nAll music but its own.\n\nAwake, my soul, and sing\nOf Him who died for thee,\nAnd hail Him as thy matchless King\nThrough all eternity."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Crown Him the Son of God,\nBefore the worlds began,\nAnd ye who tread where He hath trod,\nCrown Him the Son of Man;\n\nWho every grief hath known\nThat wrings the human breast,\nAnd takes and bears them for His own,\nThat all in Him may rest."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 4,
+      "style": "soft-strings",
+      "lyrics": "Crown Him the Lord of life,\nWho triumphed o'er the grave,\nAnd rose victorious in the strife\nFor those He came to save.\n\nHis glories now we sing,\nWho died, and rose on high,\nWho died eternal life to bring,\nAnd lives that death may die."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 5,
+      "style": "full",
+      "lyrics": "Crown Him the Lord of peace,\nWhose pow'r a scepter sways\nFrom pole to pole, that wars may cease,\nAnd all be prayer and praise.\n\nHis reign shall know no end,\nAnd round His pierced feet\nFair flow'rs of paradise extend\nTheir fragrance ever sweet."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2008 Revision; from \"Appendix to Hymns Ancient and Modern\", 1869, Hymn 318",
+    "people": [
+      {
+        "name": "Matthew Bridges",
+        "role": "words (1852)",
+        "died": 1894
+      },
+      {
+        "name": "Godfrey Thring",
+        "role": "words, some verses (1874)",
+        "died": 1903
+      },
+      {
+        "name": "George Job Elvey",
+        "role": "tune Diademata (1868), and perhaps its setting",
+        "died": 1893
+      },
+      {
+        "name": "William Henry Monk",
+        "role": "editor, and perhaps the setting (1869)",
+        "died": 1889
+      }
+    ],
+    "checkedBy": "Claude, from the score's header and a quick look online. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

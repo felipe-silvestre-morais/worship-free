@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { BUILTIN_THEMES, DEFAULT_THEME_ID } from "../lib/themes";
 import type { PlaylistItem, Song } from "../lib/types";
-import { activePlaylist, DEFAULT_REMOTE_PIN, isValidPin, migrateSaved, moveInArray, playlistsLinkedTo, useAppStore, type AppState } from "./appStore";
+import { activePlaylist, DATA_VERSION, DEFAULT_REMOTE_PIN, isValidPin, migrateSaved, moveInArray, playlistsLinkedTo, useAppStore, type AppState } from "./appStore";
 
 const initial = useAppStore.getState();
 const store = () => useAppStore.getState();
@@ -262,6 +262,11 @@ describe("saved data from older versions", () => {
     expect(old.slideLibrary).toEqual(library);
     const chosen = migrate({ church: { defaultThemeId: "builtin-ocean" } }, 1);
     expect(chosen.church?.defaultThemeId).toBe("builtin-ocean");
+  });
+
+  it("keeps songs when moving from version 2", () => {
+    expect(migrate({ songs: [song("s1")], playlists: [] }, 2).songs).toHaveLength(1);
+    expect(DATA_VERSION).toBe(3);
   });
 
   it("starts with the PIN 1111", () => {

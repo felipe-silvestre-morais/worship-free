@@ -1,0 +1,58 @@
+{
+  "id": "amazing-grace",
+  "title": "Amazing Grace (with music)",
+  "author": "John Newton",
+  "language": "en",
+  "tags": ["hymn", "music"],
+  "score": "amazing-grace.abc",
+  "meter": "3/4",
+  "tempo": 76,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 36,
+  "finalChord": [43, 50, 55, 59, 62, 67, 74, 79],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Amazing grace! How sweet the sound\nThat saved a wretch like me!\n\nI once was lost, but now am found;\nWas blind, but now I see."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "'Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\n\nHow precious did that grace appear\nThe hour I first believed."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Through many dangers, toils and snares,\nI have already come;\n\n'Tis grace hath brought me safe thus far,\nAnd grace will lead me home."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 1,
+      "ownWords": true,
+      "sung": "When we've been there ten thou-sand years, Bright shin-ing as the sun, We've no less days to sing God's praise Than when we'd first be-gun.",
+      "style": "full",
+      "lyrics": "When we've been there ten thousand years,\nBright shining as the sun,\n\nWe've no less days to sing God's praise\nThan when we'd first begun."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2006 Revision; from \"Joy to the World\", 1915, Hymn 209, ed. E. O. Excell",
+    "people": [
+      { "name": "John Newton", "role": "words, verses 1 to 3 (1779)", "died": 1807 },
+      { "name": "Author unknown", "role": "words, verse 4 (before 1829)", "workFrom": 1829 },
+      { "name": "James P. Carrell", "role": "tune New Britain (1831)", "died": 1854 },
+      { "name": "David L. Clayton", "role": "tune New Britain (1831)", "workFrom": 1831 },
+      { "name": "Edwin Othello Excell", "role": "setting (1900)", "died": 1921 }
+    ],
+    "checkedBy": "Claude, from the header of the score only. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2026-12-31"
+  }
+}

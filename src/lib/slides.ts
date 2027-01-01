@@ -117,6 +117,8 @@ export function buildSongSlides(song: Song, options: BuildSongOptions): Resolved
 
     const pages = splitLyrics(section.lyrics, { maxLines: options.maxLines });
     const base = defaultLabel(section);
+    const music = song.music && Object.hasOwn(song.music.sections, sectionId) ? song.music.sections[sectionId] : undefined;
+    const timed = new Set([...(music?.body.words ?? []), ...(music?.close.words ?? [])].map((w) => w.page));
 
     pages.forEach((lines, pageIndex) => {
       slides.push({
@@ -124,6 +126,7 @@ export function buildSongSlides(song: Song, options: BuildSongOptions): Resolved
         kind: "song",
         label: pages.length > 1 ? `${base} (${pageIndex + 1}/${pages.length})` : base,
         lines,
+        ...(timed.has(pageIndex) ? { timed: true } : {}),
       });
     });
   });

@@ -1,6 +1,6 @@
 import { ExternalLink, Heart } from "lucide-react";
-import { isTauri } from "../lib/bridge";
 import { rich, useT } from "../i18n/react";
+import { openWebPage } from "./webPages";
 
 /**
  * Calvary Church Gorey's online giving page. Leave it empty until the church has one: the
@@ -14,13 +14,7 @@ export const CHURCH_PLACE = "Co. Wexford, Ireland";
 
 /** Opens the giving page in the computer's web browser. */
 export async function openDonatePage() {
-  if (!DONATE_URL) return;
-  if (isTauri()) {
-    const { openUrl } = await import("@tauri-apps/plugin-opener");
-    await openUrl(DONATE_URL);
-  } else {
-    window.open(DONATE_URL, "_blank", "noopener,noreferrer");
-  }
+  if (DONATE_URL) await openWebPage(DONATE_URL);
 }
 
 /** The Donate tab in Settings: who made the app, and where gifts go. */

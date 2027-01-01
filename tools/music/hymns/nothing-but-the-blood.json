@@ -1,0 +1,70 @@
+{
+  "id": "nothing-but-the-blood",
+  "title": "Nothing but the Blood (with music)",
+  "author": "Robert Lowry",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "nothing-but-the-blood.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 84,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    43,
+    50,
+    55,
+    59,
+    62,
+    67,
+    71,
+    79
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "What can wash away my sin?\nNothing but the blood of Jesus;\nWhat can make me whole again?\nNothing but the blood of Jesus.\n\nOh, precious is the flow\nThat makes me white as snow;\nNo other fount I know,\nNothing but the blood of Jesus."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "For my pardon this I see,\nNothing but the blood of Jesus;\nFor my cleansing, this my plea,\nNothing but the blood of Jesus.\n\nOh, precious is the flow\nThat makes me white as snow;\nNo other fount I know,\nNothing but the blood of Jesus."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Nothing can for sin atone,\nNothing but the blood of Jesus;\nNaught of good that I have done,\nNothing but the blood of Jesus.\n\nOh, precious is the flow\nThat makes me white as snow;\nNo other fount I know,\nNothing but the blood of Jesus."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "This is all my hope and peace,\nNothing but the blood of Jesus;\nThis is all my righteousness,\nNothing but the blood of Jesus.\n\nOh, precious is the flow\nThat makes me white as snow;\nNo other fount I know,\nNothing but the blood of Jesus."
+    }
+  ],
+  "rights": {
+    "source": "\"Songs of Joy and Gladness\", 1885, no. 93, from the Internet Archive's scan (songsofjoygladne00mcdo_0)",
+    "people": [
+      {
+        "name": "Robert Lowry",
+        "role": "words, tune Plainfield and its setting (1876)",
+        "died": 1899
+      }
+    ],
+    "checkedBy": "Claude, from the printed page and memory of the death years. Confirmed by the project owner on 2027-01-01.",
+    "checkedOn": "2027-01-01"
+  }
+}

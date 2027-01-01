@@ -21,6 +21,7 @@ import { countdownEndsAt } from "../lib/countdown";
 import { runAction } from "../lib/keys";
 import { closeOutputWindow, openOutputWindow } from "../lib/outputWindow";
 import { presenter } from "../lib/presenter";
+import { LINES_PER_SLIDE } from "../lib/lyricFit";
 import { buildPlaylistSlides } from "../lib/slides";
 import { resolveThemeId } from "../lib/themes";
 import { getLanguage } from "../i18n/core";
@@ -32,6 +33,7 @@ import {
   FullscreenOutput,
   liveOutput,
 } from "./FullscreenOutput";
+import { followForOutput } from "./followOutput";
 import { HelpDialog } from "./HelpDialog";
 import { GuideDialog } from "./GuideDialog";
 import { ItemEditor, type ItemEditRequest } from "./ItemEditor";
@@ -41,6 +43,7 @@ import { useStore } from "zustand";
 import { TemplatesDialog } from "./TemplatesDialog";
 import { LibraryPanel } from "./LibraryPanel";
 import { PlaylistPanel } from "./PlaylistPanel";
+import { musicPlayer } from "./musicPlayer";
 import { PreviewPanel } from "./PreviewPanel";
 import { SettingsDialog, type SettingsTab } from "./SettingsDialog";
 import { BusyOverlay, ImportDialog } from "./PackDialogs";
@@ -51,9 +54,6 @@ import { tourSeen, tourUi, useTour } from "./tour/tourStore";
 import { SongEditor } from "./SongEditor";
 import { useKeyboardNav } from "./useKeyboardNav";
 import { lookFor } from "./useSlideLook";
-
-/** Slides with more lines than this are split automatically. */
-const MAX_LINES_PER_SLIDE = 8;
 
 type Dialog =
   | { type: "song"; song: Song | undefined }
@@ -113,7 +113,7 @@ export function App() {
   const built = useMemo(
     () =>
       buildPlaylistSlides(playlist, songs, {
-        maxLines: MAX_LINES_PER_SLIDE,
+        maxLines: LINES_PER_SLIDE,
         ccliLicence: church.ccliLicence,
         themeIdFor: (item, song) =>
           resolveThemeId({ item, song, playlist, church }, themes),
@@ -167,14 +167,32 @@ export function App() {
       liveOutput.setState({ state: lastSent });
       void publish({ type: "state", state: lastSent });
     };
+    const sendFollow = (force = false) => {
+      const next = followForOutput({
+        follow: musicPlayer.store.getState().follow,
+        frozen: presenter.getState().frozen,
+        last: liveOutput.getState().follow,
+        now: Date.now(),
+      });
+      if (next.send) liveOutput.setState({ follow: next.follow });
+      if (next.send || force) void publish({ type: "follow", follow: next.follow });
+    };
 
     send();
-    const unsubscribePresenter = presenter.subscribe(() => send());
+    sendFollow();
+    const unsubscribePresenter = presenter.subscribe(() => {
+      send();
+      sendFollow();
+    });
+    const unsubscribeMusic = musicPlayer.store.subscribe(() => sendFollow());
     const unsubscribeApp = useAppStore.subscribe(() => send());
     let unsubscribeBridge: (() => void) | undefined;
     let cancelled = false;
     subscribe((message) => {
-      if (message.type === "ready") send(true);
+      if (message.type === "ready") {
+        send(true);
+        sendFollow(true);
+      }
       // Key presses in the projector window (e.g. a clicker) are handled here.
       if (message.type === "command")
         runAction(message.action, presenter, handlers);
@@ -186,6 +204,7 @@ export function App() {
     return () => {
       cancelled = true;
       unsubscribePresenter();
+      unsubscribeMusic();
       unsubscribeApp();
       unsubscribeBridge?.();
     };
@@ -442,7 +461,7 @@ export function App() {
       </main>
 
       {dialog?.type === "song" && (
-        <SongEditor song={dialog.song} onClose={close} />
+        <SongEditor key={dialog.song?.id} song={dialog.song} onClose={close} onEdit={(song) => setDialog({ type: "song", song })} />
       )}
       {dialog?.type === "item" && <ItemEditor {...dialog.request} onClose={close} />}
       {dialog?.type === "templates" && <TemplatesDialog onClose={close} />}

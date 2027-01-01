@@ -79,6 +79,12 @@ const SORTS = [
   { value: "most", label: "library.sortMost" },
 ] as const satisfies { value: SongSort; label: string }[];
 
+/** The look of a filter button, chosen or not. */
+const pill = (on: boolean) =>
+  `h-7 shrink-0 rounded-full border px-3 text-xs transition-colors ${
+    on ? "border-accent bg-accent-soft font-bold text-accent-text" : "border-line text-ink-2 hover:border-line-strong"
+  }`;
+
 function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
   const songs = useAppStore((s) => s.songs);
   const songUsage = useAppStore((s) => s.songUsage);
@@ -86,6 +92,7 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
   const addSong = useAppStore((s) => s.addSong);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
+  const [musicOnly, setMusicOnly] = useState(false);
   const [listId, setListId] = useState("");
   const [sort, setSort] = useState<SongSort>("title");
   // "day" shows only the songs added in the last 24 hours.
@@ -111,13 +118,16 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
   const mode = langMode === "auto" || langMode === "all" || languages.some((l) => l.code === langMode) ? langMode : "auto";
   const { songs: inLanguage, hidden } = useMemo(() => filterByLanguage(source, mode, appLanguage), [source, mode, appLanguage]);
   const tags = useMemo(() => allTags(inLanguage), [inLanguage]);
+  // Without any songs to play there is no button, so the filter is off too.
+  const anyMusic = useMemo(() => inLanguage.some((s) => s.music), [inLanguage]);
+  const withMusic = musicOnly && anyMusic;
   const visible = useMemo(() => {
     const now = Date.now();
-    const found = searchSongs(inLanguage, { query, tag: tags.includes(tag) ? tag : "" });
+    const found = searchSongs(inLanguage, { query, tag: tags.includes(tag) ? tag : "", withMusic });
     const sorted = sortSongs(added === "day" ? found.filter((s) => isRecentlyAdded(s, now)) : found, sort, stats);
     // Songs added today go to the top so they are easy to put in the playlist (not while searching).
     return added === "any" && query.trim() === "" ? pinNewSongs(sorted, now) : sorted;
-  }, [inLanguage, query, tag, tags, sort, stats, added]);
+  }, [inLanguage, query, tag, tags, withMusic, sort, stats, added]);
 
   // Draw the rows as the list scrolls, so a library of thousands of songs stays quick.
   const [limit, setLimit] = useState(PAGE);
@@ -192,21 +202,26 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
           />
         </div>
 
-        {tags.length > 0 && (
-          <div className="scroll-quiet -mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label={t("library.filterTag")}>
-            {["", ...tags].map((tg) => (
+        {(anyMusic || tags.length > 0) && (
+          <div className="mt-2.5 flex flex-wrap items-start gap-1.5">
+            {anyMusic && (
               <button
-                key={tg || "all"}
-                role="radio"
-                aria-checked={tag === tg}
-                onClick={() => setTag(tg)}
-                className={`h-7 shrink-0 rounded-full border px-3 text-xs transition-colors ${
-                  tag === tg ? "border-accent bg-accent-soft font-bold text-accent-text" : "border-line text-ink-2 hover:border-line-strong"
-                }`}
+                aria-pressed={withMusic}
+                onClick={() => setMusicOnly(!withMusic)}
+                className={`flex items-center gap-1.5 ${pill(withMusic)}`}
               >
-                {tg || t("library.all")}
+                <Music size={13} aria-hidden /> {t("music.hasMusic")}
               </button>
-            ))}
+            )}
+            {tags.length > 0 && (
+              <div className="scroll-quiet flex max-w-full gap-1.5 overflow-x-auto pb-1" role="radiogroup" aria-label={t("library.filterTag")}>
+                {["", ...tags].map((tg) => (
+                  <button key={tg || "all"} role="radio" aria-checked={tag === tg} onClick={() => setTag(tg)} className={pill(tag === tg)}>
+                    {tg || t("library.all")}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -282,6 +297,11 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="truncate font-serif text-[15.5px] font-semibold text-ink">{song.title}</span>
+                {song.music && (
+                  <span className="shrink-0 text-accent-text" role="img" aria-label={t("music.hasMusic")} title={t("music.hasMusic")}>
+                    <Music size={14} />
+                  </span>
+                )}
                 {isRecentlyAdded(song) && (
                   <span className="shrink-0 rounded bg-accent-soft px-1.5 py-px text-[10px] font-bold tracking-wide text-accent-text uppercase">
                     {t("library.new")}
@@ -344,7 +364,9 @@ function SongsTab({ onEdit }: { onEdit: (song: Song | undefined) => void }) {
               ? t("library.langNone", { language: languageName(mode === "auto" ? appLanguage : mode) })
               : added === "day" && query.trim() === ""
                 ? t("library.noRecent")
-                : t("library.noMatch", { query })}
+                : query.trim() === ""
+                  ? t("slot.noMatch")
+                  : t("library.noMatch", { query })}
           </li>
         )}
       </ul>

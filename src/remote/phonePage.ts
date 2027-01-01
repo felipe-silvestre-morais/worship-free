@@ -24,6 +24,8 @@ const SCRIPT_WORDS = [
   "phone.nothingYet",
   "phone.nextLabel",
   "phone.reconnecting",
+  "phone.musicPlay",
+  "phone.musicPause",
 ] as const satisfies readonly MessageKey[];
 
 /** The phone page in a language (the operator's; on the dev server, the phone's own). */
@@ -75,7 +77,9 @@ export function phonePage(linkOk: boolean, lang: Lang = "en"): string {
   .big .go { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-size: 26px; }
   .big svg { width: 34px; height: 34px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .row button, .toggles button { height: 56px; font-size: 16px; font-weight: 600; }
+  .music { font-weight: 700; }
+  .music[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .music, .row button, .toggles button { height: 56px; font-size: 16px; font-weight: 600; }
   .toggles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
   .toggles button[aria-pressed="true"].black { background: var(--live); color: #fff; border-color: transparent; }
   .toggles button[aria-pressed="true"].logo { background: var(--ink); color: var(--bg); border-color: transparent; }
@@ -138,6 +142,7 @@ ${
   <button data-a="prev" aria-label="${w("phone.prevSlide")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>${w("phone.back")}</button>
   <button data-a="next" class="go" aria-label="${w("phone.nextSlide")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>${w("phone.next")}</button>
 </div>
+<button data-a="music" class="music" id="music" aria-pressed="false" hidden>${w("phone.musicPlay")}</button>
 <div class="row">
   <button data-a="prevItem">${w("phone.prevSong")}</button>
   <button data-a="nextItem">${w("phone.nextSong")}</button>
@@ -252,6 +257,11 @@ ${
     document.querySelector('[data-a="black"]').setAttribute("aria-pressed", String(state.screen === "black"));
     document.querySelector('[data-a="logo"]').setAttribute("aria-pressed", String(state.screen === "logo"));
     document.querySelector('[data-a="freeze"]').setAttribute("aria-pressed", String(!!state.frozen));
+    $("music").hidden = !state.music;
+    if (state.music) {
+      $("music").textContent = state.music.playing ? W.musicPause : W.musicPlay;
+      $("music").setAttribute("aria-pressed", String(state.music.playing));
+    }
     var list = $("order"); list.innerHTML = "";
     var currentItem = -1;
     state.items.forEach(function (it, i) { if (it.start <= state.index) currentItem = i; });

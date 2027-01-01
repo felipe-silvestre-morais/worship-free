@@ -1,4 +1,4 @@
-// Media store for images, videos and the church logo.
+// Media store for images, videos, music and the church logo.
 //
 // Files are kept in the browser's IndexedDB (works in the browser and in the Tauri webviews),
 // keyed by a hash of their content so the same file is only stored once (PRODUCT_PLAN.md §11.2).
@@ -19,7 +19,7 @@ interface MediaRecord extends MediaInfo {
 }
 
 const DB_NAME = "worshipfree-media";
-const KNOWN_TYPE = /^(image|video|font)\/[a-z0-9.+-]+$/;
+const KNOWN_TYPE = /^(image|video|audio|font)\/[a-z0-9.+-]+$/;
 const STORE = "media";
 
 let dbPromise: Promise<IDBDatabase> | undefined;
