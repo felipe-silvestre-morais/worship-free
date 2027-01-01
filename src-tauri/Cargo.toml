@@ -22,7 +22,7 @@ axum = "0.8"
 tokio = { version = "1", features = ["net", "sync"] }
 futures-util = "0.3"
 if-addrs = "0.13"
-rand = "0.9"
+rand = "0.10"
 # Save dialog for exported PDF and PowerPoint files (src/export.rs)
 tauri-plugin-dialog = "2"
 # Opens the donation page in the computer's web browser
