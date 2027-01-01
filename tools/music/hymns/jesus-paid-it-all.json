@@ -1,0 +1,81 @@
+{
+  "id": "jesus-paid-it-all",
+  "title": "Jesus Paid It All (with music)",
+  "author": "Elvina M. Hall",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "jesus-paid-it-all.abc",
+  "meter": "3/4",
+  "hold": 3,
+  "tempo": 84,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 37,
+  "finalChord": [
+    39,
+    46,
+    51,
+    55,
+    58,
+    63,
+    67,
+    75
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "I hear the Savior say,\nThy strength indeed is small,\nChild of weakness, watch and pray,\nFind in Me thine all in all.\n\nJesus paid it all,\nAll to Him I owe;\nSin had left a crimson stain:\nHe washed it white as snow."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Lord, now indeed I find\nThy pow'r, and Thine alone,\nCan change the leper's spots,\nAnd melt the heart of stone.\n\nJesus paid it all,\nAll to Him I owe;\nSin had left a crimson stain:\nHe washed it white as snow."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "For nothing good have I\nWhereby Thy grace to claim;\nI'll wash my garment white\nIn the blood of Calv'ry's Lamb.\n\nJesus paid it all,\nAll to Him I owe;\nSin had left a crimson stain:\nHe washed it white as snow."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "soft-strings",
+      "lyrics": "When from my dying bed\nMy ransomed soul shall rise,\nThen \"Jesus paid it all\"\nShall rend the vaulted skies.\n\nJesus paid it all,\nAll to Him I owe;\nSin had left a crimson stain:\nHe washed it white as snow."
+    },
+    {
+      "id": "V5",
+      "label": "Verse 5",
+      "cuesFrom": 5,
+      "style": "full",
+      "lyrics": "And when before the throne\nI stand in Him complete,\nI'll lay my trophies down,\nAll down at Jesus' feet.\n\nJesus paid it all,\nAll to Him I owe;\nSin had left a crimson stain:\nHe washed it white as snow."
+    }
+  ],
+  "rights": {
+    "source": "HymnWiki (marked public domain); from \"Hymns and Tunes\", 1882, no. 261",
+    "people": [
+      {
+        "name": "Elvina M. Hall",
+        "role": "words (1865)",
+        "died": 1889
+      },
+      {
+        "name": "John Thomas Grape",
+        "role": "tune All to Christ I Owe, and probably its setting",
+        "died": 1915
+      }
+    ],
+    "checkedBy": "Claude, from the score's header only. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}
