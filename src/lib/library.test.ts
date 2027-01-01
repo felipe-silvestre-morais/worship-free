@@ -39,6 +39,13 @@ describe("searchSongs", () => {
   it("filters by tag", () => {
     expect(searchSongs(songs, { tag: "praise" }).map((s) => s.title)).toEqual(["Alpha Hymn", "Zeta Song"]);
   });
+
+  it("can show only the songs with music, together with the other filters", () => {
+    const music = { version: 1, intro: { mediaId: "m", length: 1, cues: [], words: [] }, sections: {} } as unknown as Song["music"];
+    const some = [make("Grace", { music, tags: ["hymn"] }), make("Grace Alone", { tags: ["hymn"] }), make("Rock", { music })];
+    expect(searchSongs(some, { withMusic: true }).map((s) => s.title)).toEqual(["Grace", "Rock"]);
+    expect(searchSongs(some, { withMusic: true, query: "grace", tag: "hymn" }).map((s) => s.title)).toEqual(["Grace"]);
+  });
 });
 
 describe("allTags", () => {

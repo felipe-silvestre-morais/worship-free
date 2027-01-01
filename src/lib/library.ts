@@ -4,6 +4,8 @@ export interface SongFilter {
   query: string;
   /** Only songs with this tag ("" = any). */
   tag: string;
+  /** Only songs that can be played. */
+  withMusic: boolean;
 }
 
 /** "pt-BR" → "pt". Songs and the app both name languages this way. */
@@ -45,12 +47,13 @@ export function firstLine(song: Song): string {
  * then anywhere else (author, tags, lyrics). Ties are sorted by title.
  */
 export function searchSongs(songs: Song[], filter: Partial<SongFilter> | string): Song[] {
-  const f: SongFilter = { query: "", tag: "", ...(typeof filter === "string" ? { query: filter } : filter) };
+  const f: SongFilter = { query: "", tag: "", withMusic: false, ...(typeof filter === "string" ? { query: filter } : filter) };
   const q = normalize(f.query);
 
   const ranked: { song: Song; rank: number }[] = [];
   for (const song of songs) {
     if (f.tag && !song.tags.includes(f.tag)) continue;
+    if (f.withMusic && !song.music) continue;
     if (!q) {
       ranked.push({ song, rank: 0 });
       continue;
