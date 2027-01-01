@@ -1,0 +1,75 @@
+{
+  "id": "near-the-cross",
+  "title": "Near the Cross (with music)",
+  "author": "Fanny J. Crosby",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "near-the-cross.abc",
+  "meter": "6/8",
+  "pickup": 0,
+  "hold": 6,
+  "tempo": 84,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 36,
+  "finalChord": [
+    41,
+    48,
+    53,
+    57,
+    60,
+    65,
+    69,
+    77
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Jesus, keep me near the cross,\nThere a precious fountain,\nFree to all, a healing stream,\nFlows from Calv'ry's mountain.\n\nIn the cross, in the cross,\nBe my glory ever,\nTill my raptured soul shall find\nRest beyond the river."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Near the cross, a trembling soul,\nLove and mercy found me;\nThere the bright and morning star\nShed its beams around me.\n\nIn the cross, in the cross,\nBe my glory ever,\nTill my raptured soul shall find\nRest beyond the river."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Near the cross! O Lamb of God,\nBring its scenes before me;\nHelp me walk from day to day\nWith its shadow o'er me.\n\nIn the cross, in the cross,\nBe my glory ever,\nTill my raptured soul shall find\nRest beyond the river."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "Near the cross I'll watch and wait,\nHoping, trusting ever,\nTill I reach the golden strand\nJust beyond the river.\n\nIn the cross, in the cross,\nBe my glory ever,\nTill my raptured soul shall find\nRest beyond the river."
+    }
+  ],
+  "rights": {
+    "source": "\"Hymns and Tunes\", 1882, no. 240, from the Internet Archive's scan (hymnstunes00hymn)",
+    "people": [
+      {
+        "name": "Fanny J. Crosby",
+        "role": "words (1869)",
+        "died": 1915
+      },
+      {
+        "name": "William H. Doane",
+        "role": "tune Near the Cross and its setting (1869)",
+        "died": 1915
+      }
+    ],
+    "checkedBy": "Claude, from the printed page and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

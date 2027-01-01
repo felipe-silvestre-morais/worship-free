@@ -52,7 +52,7 @@ describe("arrange", () => {
 });
 
 describe("every hymn", () => {
-  const ids = ["amazing-grace", "i-stand-amazed", "holy-holy-holy", "all-creatures", "come-thou-fount", "be-thou-my-vision", "crown-him", "jesus-paid-it-all"];
+  const ids = ["amazing-grace", "i-stand-amazed", "holy-holy-holy", "all-creatures", "come-thou-fount", "be-thou-my-vision", "crown-him", "jesus-paid-it-all", "tis-so-sweet", "nothing-but-the-blood", "near-the-cross", "standing-on-the-promises"];
   it.each(ids)("%s has its rights, and a time for every word", (id) => {
     const h = JSON.parse(readFileSync(new URL(`./hymns/${id}.json`, import.meta.url), "utf8"));
     checkRights(h, new Date());
@@ -96,7 +96,22 @@ describe("arrange, other hymns", () => {
     expect([strikes("V1"), strikes("V2")]).toEqual([0, 1]);
   });
 
+  it("counts a hymn in 6/8 in groups of three eighths", () => {
+    const { h, score } = load("near-the-cross");
+    const body = arrange(score, h).find((p) => p.name === "V2 body");
+    expect(body.count).toHaveLength(3);
+    expect(body.count[2]).toBeCloseTo((-1.5 * 60) / h.tempo, 1);
+    expect(body.count[0]).toBeCloseTo((-4.5 * 60) / h.tempo, 1);
+  });
+
+  it("keeps the bass going under quick repeated notes", () => {
+    const { h, score } = load("standing-on-the-promises");
+    // The first bar has only dotted pairs, over one bass note: B flat, MIDI 46, struck every two beats.
+    const bass = arrange(score, h).find((p) => p.name === "V1 body").piano.filter((n) => n.pitch === 46 && n.start < (3.5 * 60) / h.tempo);
+    expect(bass.map((n) => Math.round((n.start * h.tempo) / 60))).toEqual([0, 2]);
+  });
+
   it("refuses a meter it can't play", () => {
-    expect(() => arrange(parseScore(abc), { ...hymn, meter: "6/8" })).toThrow(/6\/8/);
+    expect(() => arrange(parseScore(abc), { ...hymn, meter: "5/4" })).toThrow(/5\/4/);
   });
 });

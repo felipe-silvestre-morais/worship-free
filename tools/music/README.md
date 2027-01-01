@@ -45,8 +45,8 @@ Always listen to the whole hymn before sharing it. The tool can't tell whether i
    - `style`: `piano`, `soft-strings` or `full`.
    - `rights`: see below.
 
-   - `meter`: `3/4` or `4/4`, in a major key. For a hymn in 3/2, halve every note in the score and call it `3/4`. `pickup`: beats before the first barline (1 if left out). `phraseFrom`: the beat where a phrase starts, if it isn't 0 (it can be negative).
-   - `hold`: beats to hold the last note of a verse, so people can breathe before the next one. The last note must be longer than the three beats of the count-in; the tool stops if it isn't.
+   - `meter`: `3/4`, `4/4` or `6/8`, in a major key. A beat is always a quarter note, so a bar of 6/8 has three, and `tempo` counts quarter notes there too. For a hymn in 3/2, halve every note in the score and call it `3/4`. `pickup`: beats before the first barline (1 if left out). `phraseFrom`: the beat where a phrase starts, if it isn't 0 (it can be negative).
+   - `hold`: beats to hold the last note of a verse, so people can breathe before the next one. The last note must be longer than the count-in: three beats, or four and a half in 6/8; the tool stops if it isn't.
 
 Put a refrain under every verse in the score, and at the end of every verse's `lyrics`. In the score, `.-` between two notes of the melody means that only some verses sing the second one.
 

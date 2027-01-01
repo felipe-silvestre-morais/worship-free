@@ -1,0 +1,77 @@
+{
+  "id": "standing-on-the-promises",
+  "title": "Standing on the Promises (with music)",
+  "author": "R. Kelso Carter",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "standing-on-the-promises.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 100,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    34,
+    41,
+    46,
+    50,
+    53,
+    58,
+    62,
+    70
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Standing on the promises of Christ my King,\nThrough eternal ages let His praises ring;\nGlory in the highest, I will shout and sing,\nStanding on the promises of God.\n\nStanding, standing,\nStanding on the promises of God my Savior;\nStanding, standing,\nI'm standing on the promises of God."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Standing on the promises that cannot fail,\nWhen the howling storms of doubt and fear assail,\nBy the living Word of God I shall prevail,\nStanding on the promises of God.\n\nStanding, standing,\nStanding on the promises of God my Savior;\nStanding, standing,\nI'm standing on the promises of God."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Standing on the promises I now can see\nPerfect, present cleansing in the blood for me;\nStanding in the liberty where Christ makes free,\nStanding on the promises of God.\n\nStanding, standing,\nStanding on the promises of God my Savior;\nStanding, standing,\nI'm standing on the promises of God."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "soft-strings",
+      "lyrics": "Standing on the promises of Christ the Lord,\nBound to Him eternally by love's strong cord,\nOvercoming daily with the Spirit's sword,\nStanding on the promises of God.\n\nStanding, standing,\nStanding on the promises of God my Savior;\nStanding, standing,\nI'm standing on the promises of God."
+    },
+    {
+      "id": "V5",
+      "label": "Verse 5",
+      "cuesFrom": 5,
+      "style": "full",
+      "lyrics": "Standing on the promises I cannot fall,\nList'ning ev'ry moment to the Spirit's call,\nResting in my Savior as my all in all,\nStanding on the promises of God.\n\nStanding, standing,\nStanding on the promises of God my Savior;\nStanding, standing,\nI'm standing on the promises of God."
+    }
+  ],
+  "rights": {
+    "source": "\"Songs of Perfect Love\", 1886, no. 120, from the Internet Archive's scan (songsofperfectlo00cart)",
+    "people": [
+      {
+        "name": "R. Kelso Carter",
+        "role": "words, tune Promises and its setting (1886)",
+        "died": 1928
+      }
+    ],
+    "checkedBy": "Claude, from the printed page and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}
