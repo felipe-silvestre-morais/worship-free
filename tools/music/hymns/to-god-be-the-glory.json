@@ -1,0 +1,67 @@
+{
+  "id": "to-god-be-the-glory",
+  "title": "To God Be the Glory (with music)",
+  "author": "Fanny J. Crosby",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "to-god-be-the-glory.abc",
+  "meter": "3/4",
+  "hold": 3,
+  "tempo": 112,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 84,
+  "finalChord": [
+    44,
+    51,
+    56,
+    60,
+    63,
+    68,
+    72,
+    80
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "To God be the glory, great things He has done;\nSo loved He the world that He gave us His Son,\nWho yielded His life an atonement for sin,\nAnd opened the life gate that all may go in.\n\nPraise the Lord, praise the Lord,\nLet the earth hear His voice!\nPraise the Lord, praise the Lord,\nLet the people rejoice!\n\nO come to the Father\nThrough Jesus the Son,\nAnd give Him the glory,\nGreat things He has done!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "O perfect redemption, the purchase of blood,\nTo ev'ry believer the promise of God;\nThe vilest offender who truly believes,\nThat moment from Jesus a pardon receives.\n\nPraise the Lord, praise the Lord,\nLet the earth hear His voice!\nPraise the Lord, praise the Lord,\nLet the people rejoice!\n\nO come to the Father\nThrough Jesus the Son,\nAnd give Him the glory,\nGreat things He has done!"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "full",
+      "lyrics": "Great things He has taught us, great things He has done,\nAnd great our rejoicing through Jesus the Son;\nBut purer, and higher, and greater will be\nOur wonder, our transport, when Jesus we see.\n\nPraise the Lord, praise the Lord,\nLet the earth hear His voice!\nPraise the Lord, praise the Lord,\nLet the people rejoice!\n\nO come to the Father\nThrough Jesus the Son,\nAnd give Him the glory,\nGreat things He has done!"
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2013 Revision",
+    "people": [
+      {
+        "name": "Fanny J. Crosby",
+        "role": "words (1875)",
+        "died": 1915
+      },
+      {
+        "name": "William H. Doane",
+        "role": "tune To God Be the Glory and its setting (1875)",
+        "died": 1915
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "and-can-it-be",
+  "title": "And Can It Be (with music)",
+  "author": "Charles Wesley",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "and-can-it-be.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 112,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 111,
+  "finalChord": [
+    33,
+    40,
+    45,
+    49,
+    52,
+    57,
+    61,
+    69
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "And can it be that I should gain\nAn int'rest in the Savior's blood?\nDied He for me, who caused His pain?\nFor me, who Him to death pursued?\n\nAmazing love! how can it be\nThat Thou, my God, shouldst die for me!\nAmazing love! how can it be\nThat Thou, my God, shouldst die for me!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "He left His Father's throne above,\nSo free, so infinite His grace!\nEmptied Himself of all but love,\nAnd bled for Adam's helpless race!\n\n'Tis mercy all, immense and free,\nFor, O my God, it found out me!\n'Tis mercy all, immense and free,\nFor, O my God, it found out me!"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Long my imprisoned spirit lay\nFast bound in sin and nature's night;\nThine eye diffused a quick'ning ray:\nI woke, the dungeon flamed with light!\n\nMy chains fell off, my heart was free,\nI rose, went forth, and followed Thee.\nMy chains fell off, my heart was free,\nI rose, went forth, and followed Thee."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "No condemnation now I dread;\nJesus, and all in Him, is mine!\nAlive in Him, my living Head,\nAnd clothed in righteousness divine,\n\nBold I approach th'eternal throne,\nAnd claim the crown, through Christ my own.\nBold I approach th'eternal throne,\nAnd claim the crown, through Christ my own."
+    }
+  ],
+  "rights": {
+    "source": "Words and melody: \"Hallowed Hymns, New and Old\", 1907, no. 7, from the Internet Archive's scan (hallowedhymnsnew00sankiala)",
+    "people": [
+      {
+        "name": "Charles Wesley",
+        "role": "words (1738)",
+        "died": 1788
+      },
+      {
+        "name": "Thomas Campbell",
+        "role": "tune Sagina (1825)",
+        "workFrom": 1825
+      },
+      {
+        "name": "WorshipFree",
+        "role": "harmony (2027)",
+        "release": "Written new for this project; no older setting was used"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

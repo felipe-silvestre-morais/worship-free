@@ -1,0 +1,80 @@
+{
+  "id": "when-i-survey-hamburg",
+  "title": "When I Survey the Wondrous Cross – Hamburg (with music)",
+  "author": "Isaac Watts",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "when-i-survey-hamburg.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 100,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    41,
+    48,
+    53,
+    57,
+    60,
+    65,
+    69,
+    77
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "When I survey the wondrous cross\nOn which the Prince of glory died,\nMy richest gain I count but loss,\nAnd pour contempt on all my pride."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Forbid it, Lord, that I should boast,\nSave in the death of Christ my God!\nAll the vain things that charm me most,\nI sacrifice them to His blood."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "See from His head, His hands, His feet,\nSorrow and love flow mingled down!\nDid e'er such love and sorrow meet,\nOr thorns compose so rich a crown?"
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "Were the whole realm of nature mine,\nThat were a present far too small;\nLove so amazing, so divine,\nDemands my soul, my life, my all."
+    }
+  ],
+  "rights": {
+    "source": "Words and melody: Open Hymnal Project, 2014 Revision",
+    "people": [
+      {
+        "name": "Isaac Watts",
+        "role": "words (1707)",
+        "died": 1748
+      },
+      {
+        "name": "Lowell Mason",
+        "role": "tune Hamburg (1824)",
+        "died": 1872
+      },
+      {
+        "name": "WorshipFree",
+        "role": "harmony (2027)",
+        "release": "Written new for this project; no older setting was used"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

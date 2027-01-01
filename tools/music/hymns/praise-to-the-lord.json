@@ -1,0 +1,85 @@
+{
+  "id": "praise-to-the-lord",
+  "title": "Praise to the Lord, the Almighty (with music)",
+  "author": "Joachim Neander, tr. Catherine Winkworth",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "praise-to-the-lord.abc",
+  "meter": "3/4",
+  "pickup": 0,
+  "hold": 3,
+  "tempo": 112,
+  "lead": 0.9,
+  "phraseBeats": 9,
+  "closeFrom": 36,
+  "finalChord": [
+    43,
+    50,
+    55,
+    59,
+    62,
+    67,
+    71,
+    79
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Praise to the Lord, the Almighty, the King of creation!\nO my soul, praise Him, for He is thy health and salvation!\n\nAll ye who hear,\nNow to His temple draw near;\nPraise Him in glad adoration!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Praise to the Lord, who o'er all things so wondrously reigneth,\nShelters thee under His wings, yea, so gently sustaineth!\n\nHast thou not seen\nHow thy desires e'er have been\nGranted in what He ordaineth?"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Praise to the Lord, who doth prosper thy work and defend thee;\nSurely His goodness and mercy here daily attend thee.\n\nPonder anew\nWhat the Almighty can do,\nIf with His love He befriend thee."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "Praise to the Lord! O let all that is in me adore Him!\nAll that hath life and breath, come now with praises before Him!\n\nLet the Amen\nSound from His people again;\nGladly for aye we adore Him."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2006 Revision",
+    "people": [
+      {
+        "name": "Joachim Neander",
+        "role": "words (1680)",
+        "died": 1680
+      },
+      {
+        "name": "Catherine Winkworth",
+        "role": "translation (1863)",
+        "died": 1878
+      },
+      {
+        "name": "an unknown composer",
+        "role": "tune Lobe den Herren (1665)",
+        "workFrom": 1665
+      },
+      {
+        "name": "William Sterndale Bennett",
+        "role": "setting (1863)",
+        "died": 1875
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

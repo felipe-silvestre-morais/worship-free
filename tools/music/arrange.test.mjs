@@ -52,7 +52,7 @@ describe("arrange", () => {
 });
 
 describe("every hymn", () => {
-  const ids = ["amazing-grace", "i-stand-amazed", "holy-holy-holy", "all-creatures", "come-thou-fount", "be-thou-my-vision", "crown-him", "jesus-paid-it-all", "tis-so-sweet", "nothing-but-the-blood", "near-the-cross", "standing-on-the-promises"];
+  const ids = ["amazing-grace", "i-stand-amazed", "holy-holy-holy", "all-creatures", "come-thou-fount", "be-thou-my-vision", "crown-him", "jesus-paid-it-all", "tis-so-sweet", "nothing-but-the-blood", "near-the-cross", "standing-on-the-promises", "mighty-fortress", "all-hail-the-power", "i-need-thee", "it-is-well", "christ-the-lord-is-risen", "o-for-a-thousand-tongues", "praise-to-the-lord", "the-churchs-one-foundation", "to-god-be-the-glory", "what-a-friend", "when-i-survey-hamburg", "when-i-survey-rockingham", "the-solid-rock", "and-can-it-be"];
   it.each(ids)("%s has its rights, and a time for every word", (id) => {
     const h = JSON.parse(readFileSync(new URL(`./hymns/${id}.json`, import.meta.url), "utf8"));
     checkRights(h, new Date());

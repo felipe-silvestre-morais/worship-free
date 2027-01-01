@@ -1,0 +1,68 @@
+{
+  "id": "what-a-friend",
+  "title": "What a Friend We Have in Jesus (with music)",
+  "author": "Joseph M. Scriven",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "what-a-friend.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 84,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    41,
+    48,
+    53,
+    57,
+    60,
+    65,
+    69,
+    77
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "What a Friend we have in Jesus,\nAll our sins and griefs to bear!\nWhat a privilege to carry\nEverything to God in prayer!\n\nO what peace we often forfeit,\nO what needless pain we bear,\nAll because we do not carry\nEverything to God in prayer!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Have we trials and temptations?\nIs there trouble anywhere?\nWe should never be discouraged;\nTake it to the Lord in prayer.\n\nCan we find a friend so faithful,\nWho will all our sorrows share?\nJesus knows our ev'ry weakness;\nTake it to the Lord in prayer."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "full",
+      "lyrics": "Are we weak and heavy laden,\nCumbered with a load of care?\nPrecious Savior, still our refuge—\nTake it to the Lord in prayer.\n\nDo thy friends despise, forsake thee?\nTake it to the Lord in prayer!\nIn His arms He'll take and shield thee;\nThou wilt find a solace there."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2005 Revision; from \"Book of Hymns and Tunes\", 1874",
+    "people": [
+      {
+        "name": "Joseph M. Scriven",
+        "role": "words (1855)",
+        "died": 1886
+      },
+      {
+        "name": "Charles C. Converse",
+        "role": "tune Converse (1868), and probably its setting",
+        "died": 1918
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

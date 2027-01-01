@@ -1,0 +1,79 @@
+{
+  "id": "when-i-survey-rockingham",
+  "title": "When I Survey the Wondrous Cross – Rockingham (with music)",
+  "author": "Isaac Watts",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "when-i-survey-rockingham.abc",
+  "meter": "3/4",
+  "hold": 3,
+  "tempo": 104,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 36,
+  "finalChord": [
+    38,
+    45,
+    50,
+    54,
+    57,
+    62,
+    66,
+    74
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "When I survey the wondrous cross\nOn which the Prince of glory died,\nMy richest gain I count but loss,\nAnd pour contempt on all my pride."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Forbid it, Lord, that I should boast,\nSave in the death of Christ my God!\nAll the vain things that charm me most,\nI sacrifice them to His blood."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "See from His head, His hands, His feet,\nSorrow and love flow mingled down!\nDid e'er such love and sorrow meet,\nOr thorns compose so rich a crown?"
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "Were the whole realm of nature mine,\nThat were a present far too small;\nLove so amazing, so divine,\nDemands my soul, my life, my all."
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2017 Revision; from \"Hymns Ancient and Modern\", 1869",
+    "people": [
+      {
+        "name": "Isaac Watts",
+        "role": "words (1707)",
+        "died": 1748
+      },
+      {
+        "name": "Edward Miller",
+        "role": "tune Rockingham (1790)",
+        "died": 1807
+      },
+      {
+        "name": "William Henry Monk",
+        "role": "probably the setting, as musical editor of the book (1869)",
+        "died": 1889
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

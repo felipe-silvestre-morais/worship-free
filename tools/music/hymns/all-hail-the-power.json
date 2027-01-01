@@ -1,0 +1,84 @@
+{
+  "id": "all-hail-the-power",
+  "title": "All Hail the Power of Jesus' Name (with music)",
+  "author": "Edward Perronet",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "all-hail-the-power.abc",
+  "meter": "4/4",
+  "hold": 4,
+  "tempo": 104,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 36,
+  "finalChord": [
+    43,
+    50,
+    55,
+    59,
+    62,
+    67,
+    71,
+    79
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "All hail the pow'r of Jesus' name!\nLet angels prostrate fall;\n\nBring forth the royal diadem,\nAnd crown Him Lord of all.\nBring forth the royal diadem,\nAnd crown Him Lord of all."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Ye seed of Israel's chosen race,\nYe ransomed from the fall,\n\nHail Him who saves you by His grace,\nAnd crown Him Lord of all.\nHail Him who saves you by His grace,\nAnd crown Him Lord of all."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Let ev'ry kindred, ev'ry tribe\nOn this terrestrial ball\n\nTo Him all majesty ascribe,\nAnd crown Him Lord of all.\nTo Him all majesty ascribe,\nAnd crown Him Lord of all."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "O that with yonder sacred throng\nWe at His feet may fall!\n\nWe'll join the everlasting song,\nAnd crown Him Lord of all.\nWe'll join the everlasting song,\nAnd crown Him Lord of all."
+    }
+  ],
+  "rights": {
+    "source": "Words and melody: Open Hymnal Project, 2007 Revision",
+    "people": [
+      {
+        "name": "Edward Perronet",
+        "role": "words (1780)",
+        "died": 1792
+      },
+      {
+        "name": "John Rippon",
+        "role": "words of verses 3 and 4 (1787)",
+        "died": 1836
+      },
+      {
+        "name": "Oliver Holden",
+        "role": "tune Coronation (1793)",
+        "died": 1844
+      },
+      {
+        "name": "WorshipFree",
+        "role": "harmony (2027)",
+        "release": "Written new for this project; no older setting was used"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "id": "i-need-thee",
+  "title": "I Need Thee Every Hour (with music)",
+  "author": "Annie S. Hawks",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "i-need-thee.abc",
+  "meter": "3/4",
+  "hold": 3,
+  "tempo": 76,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 36,
+  "finalChord": [
+    44,
+    51,
+    56,
+    60,
+    63,
+    68,
+    72,
+    80
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "I need Thee ev'ry hour,\nMost gracious Lord;\nNo tender voice like Thine\nCan peace afford.\n\nI need Thee, O I need Thee;\nEv'ry hour I need Thee;\nO bless me now, my Savior,\nI come to Thee!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "I need Thee ev'ry hour,\nStay Thou near by;\nTemptations lose their pow'r\nWhen Thou art nigh.\n\nI need Thee, O I need Thee;\nEv'ry hour I need Thee;\nO bless me now, my Savior,\nI come to Thee!"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "I need Thee ev'ry hour,\nIn joy or pain;\nCome quickly and abide,\nOr life is vain.\n\nI need Thee, O I need Thee;\nEv'ry hour I need Thee;\nO bless me now, my Savior,\nI come to Thee!"
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "soft-strings",
+      "lyrics": "I need Thee ev'ry hour,\nTeach me Thy will;\nAnd Thy rich promises\nIn me fulfill.\n\nI need Thee, O I need Thee;\nEv'ry hour I need Thee;\nO bless me now, my Savior,\nI come to Thee!"
+    },
+    {
+      "id": "V5",
+      "label": "Verse 5",
+      "cuesFrom": 5,
+      "style": "full",
+      "lyrics": "I need Thee ev'ry hour,\nMost Holy One;\nO make me Thine indeed,\nThou blessed Son!\n\nI need Thee, O I need Thee;\nEv'ry hour I need Thee;\nO bless me now, my Savior,\nI come to Thee!"
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2012 Revision; from \"Pentecostal Hymns, No. 2\", 1898",
+    "people": [
+      {
+        "name": "Annie Sherwood Hawks",
+        "role": "words (1872)",
+        "died": 1918
+      },
+      {
+        "name": "Robert Lowry",
+        "role": "tune I Need Thee (1872), and probably its setting",
+        "died": 1899
+      }
+    ],
+    "checkedBy": "Claude, from the score's header or the printed page, and memory of the death years. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}
