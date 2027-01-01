@@ -13,18 +13,24 @@ function keyShift(key) {
   return (letter) => (changed.includes(letter) ? Math.sign(count) : 0);
 }
 
-function notesIn(text, shift) {
-  const plain = text.replace(/\[Q:[^\]]*\]/g, "").replace(/![^!]*!/g, "").replace(/[()|:\]]/g, " ");
+/** `bar` keeps the sharps, flats and naturals written so far in this bar. */
+function notesIn(text, shift, bar) {
+  const plain = text.replace(/\[Q:[^\]]*\]/g, "").replace(/![^!]*!/g, "").replace(/\.\(/g, " ").replace(/[():\]]/g, " ").replace(/\|/g, " | ");
   const notes = [];
   for (const token of plain.match(/\S+/g) ?? []) {
-    // Notes may be written together, e.g. "B/G/". Anything else (accidentals, rests, chords) is refused.
-    const parts = [...token.matchAll(/([A-Ga-g])([,']*)(\d*)(\/?)(\d*)(-?)/g)];
+    if (token === "|") {
+      bar.clear();
+      continue;
+    }
+    // Notes may be written together, e.g. "B/G/". Anything else (rests, chords) is refused.
+    const parts = [...token.matchAll(/([\^_=]?)([A-Ga-g])([,']*)(\d*)(\/{0,2})(\d*)(\.?-)?/g)];
     if (parts.map((m) => m[0]).join("") !== token) throw new Error(`Can't read "${token}" in the score`);
-    for (const [, letter, octaves, top, slash, bottom, tie] of parts) {
+    for (const [, sign, letter, octaves, top, slash, bottom, tie] of parts) {
       const upper = letter.toUpperCase();
-      let pitch = 60 + STEP[upper] + shift(upper) + (letter === upper ? 0 : 12);
+      if (sign) bar.set(letter + octaves, { "^": 1, _: -1, "=": 0 }[sign]);
+      let pitch = 60 + STEP[upper] + (bar.get(letter + octaves) ?? shift(upper)) + (letter === upper ? 0 : 12);
       for (const o of octaves) pitch += o === "," ? -12 : 12;
-      notes.push({ pitch, beats: Number(top || 1) / (slash ? Number(bottom || 2) : 1), tie: tie === "-" });
+      notes.push({ pitch, beats: Number(top || 1) / (slash ? Number(bottom || 2 * slash.length) : 1), tie });
     }
   }
   return notes;
@@ -33,11 +39,13 @@ function notesIn(text, shift) {
 /**
  * { voices: { S1V1: [{ pitch, beat, beats }], … }, beats, syllables: [{ verse, text, beat }] }
  * Pitches are MIDI numbers. Tied notes are one note. A syllable ending in "-" carries on in the next one.
+ * A dotted tie (".-") joins two notes in some verses only: in the melody the second is `optional` (see melodyOf).
  */
 export function parseScore(abc) {
   const lines = abc.split(/\r?\n/);
   const shift = keyShift(lines.find((l) => l.startsWith("K:"))?.match(/^K:\s*([A-G]b?)/)?.[1]);
   const raw = {};
+  const bars = {};
   const words = [];
   let start = 0;
   let verse = 0;
@@ -46,7 +54,7 @@ export function parseScore(abc) {
     if (voice) {
       const list = (raw[voice[1]] ??= []);
       if (voice[1] === "S1V1") [start, verse] = [list.length, 0];
-      list.push(...notesIn(voice[2], shift));
+      list.push(...notesIn(voice[2], shift, (bars[voice[1]] ??= new Map())));
     } else if (line.startsWith("w:")) words.push({ verse: ++verse, start, text: line.slice(2) });
   }
 
@@ -74,17 +82,29 @@ export function parseScore(abc) {
   const voices = Object.fromEntries(
     Object.entries(raw).map(([id, notes]) => {
       const joined = [];
-      let tied = false;
+      let tied;
       for (const { pitch, beat, beats: length, tie } of notes) {
         const last = joined.at(-1);
-        if (tied && last.pitch === pitch) last.beats += length;
-        else joined.push({ pitch, beat, beats: length });
+        const optional = tied === ".-" && id === "S1V1";
+        if (tied && !optional && last.pitch === pitch) last.beats += length;
+        else joined.push({ pitch, beat, beats: length, ...(optional ? { optional } : {}) });
         tied = tie;
       }
       return [id, joined];
     }),
   );
   return { voices, beats, syllables };
+}
+
+/** The melody as one verse sings it: an optional note without a syllable of its own is held, not struck again. */
+export function melodyOf({ voices, syllables }, verse) {
+  const sung = new Set(syllables.filter((s) => s.verse === verse.cuesFrom).map((s) => s.beat));
+  const melody = [];
+  for (const { optional, ...note } of voices.S1V1) {
+    if (optional && !sung.has(note.beat)) melody.at(-1).beats += note.beats;
+    else melody.push({ ...note });
+  }
+  return melody;
 }
 
 const plainWord = (word) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");

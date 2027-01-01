@@ -21,7 +21,7 @@ describe("parseScore", () => {
   });
 
   it("refuses notes it does not understand, rather than playing wrong ones", () => {
-    expect(() => parseScore(abc.replace("D | G2 B/G/", "D | ^G2 B/G/"))).toThrow(/\^G2/);
+    expect(() => parseScore(abc.replace("D | G2 B/G/", "D | z2 B/G/"))).toThrow(/z2/);
   });
 });
 
@@ -89,5 +89,26 @@ describe("checkRights", () => {
   it("accepts a missing death year only for work so old that nobody could still be protected", () => {
     expect(() => checkRights(record([{ ...person, workFrom: 1850 }]), today)).not.toThrow();
     expect(() => checkRights(record([{ ...person, workFrom: 1880 }]), today)).toThrow(/A\. Person/);
+  });
+});
+
+describe("parseScore, other notations", () => {
+  const abc = (s, a = "D4", t = "F,4", b = "D,4", w = "") => `K: D\n[V: S1V1] ${s} |]\n${w}[V: S1V2] ${a} |]\n[V: S2V1] ${t} |]\n[V: S2V2] ${b} |]`;
+  const melody = (text) => parseScore(abc(text)).voices.S1V1.map((n) => [n.pitch, n.beats]);
+
+  it("keeps a sharp, flat or natural until the end of the bar", () => {
+    expect(melody("^G G | G =F").map((n) => n[0])).toEqual([68, 68, 67, 65]);
+    expect(melody("_B B, | B F").map((n) => n[0])).toEqual([70, 59, 71, 66]);
+  });
+
+  it("reads quarter-beat notes", () => {
+    expect(melody("D/ E//F// D3").map((n) => n[1])).toEqual([0.5, 0.25, 0.25, 3]);
+  });
+
+  it("marks a melody note that only some verses sing, and ties it in the other voices", () => {
+    const { voices } = parseScore(abc("D.- D F2", "D.- D D2", ".(F, G,) F,2"));
+    expect(voices.S1V1.map((n) => [n.beat, n.beats, !!n.optional])).toEqual([[0, 1, false], [1, 1, true], [2, 2, false]]);
+    expect(voices.S1V2.map((n) => n.beats)).toEqual([2, 2]);
+    expect(voices.S2V1).toHaveLength(3);
   });
 });

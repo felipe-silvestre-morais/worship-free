@@ -1,0 +1,91 @@
+{
+  "id": "all-creatures",
+  "title": "All Creatures of Our God and King (with music)",
+  "author": "Francis of Assisi; William H. Draper",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "all-creatures.abc",
+  "meter": "3/4",
+  "hold": 3,
+  "tempo": 70,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 36,
+  "finalChord": [
+    38,
+    45,
+    50,
+    54,
+    57,
+    62,
+    66,
+    74
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "All creatures of our God and King,\nLift up your voice and with us sing,\nAlleluia! Alleluia!\n\nThou burning sun with golden beam,\nThou silver moon with softer gleam!\n\nO praise Him! O praise Him!\nAlleluia! Alleluia! Alleluia!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Thou rushing wind that art so strong,\nYe clouds that sail in heaven along,\nO praise Him! Alleluia!\n\nThou rising moon, in praise rejoice,\nYe lights of evening, find a voice!\n\nO praise Him! O praise Him!\nAlleluia! Alleluia! Alleluia!"
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Thou flowing water, pure and clear,\nMake music for thy Lord to hear,\nO praise Him! Alleluia!\n\nThou fire so masterful and bright,\nThat givest man both warmth and light,\n\nO praise Him! O praise Him!\nAlleluia! Alleluia! Alleluia!"
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "soft-strings",
+      "lyrics": "And all ye men of tender heart,\nForgiving others, take your part,\nO sing ye! Alleluia!\n\nYe who long pain and sorrow bear,\nPraise God and on Him cast your care!\n\nO praise Him! O praise Him!\nAlleluia! Alleluia! Alleluia!"
+    },
+    {
+      "id": "V5",
+      "label": "Verse 5",
+      "cuesFrom": 5,
+      "style": "full",
+      "lyrics": "Let all things their Creator bless,\nAnd worship Him in humbleness,\nO praise Him! Alleluia!\n\nPraise, praise the Father, praise the Son,\nAnd praise the Spirit, Three in One!\n\nO praise Him! O praise Him!\nAlleluia! Alleluia! Alleluia!"
+    }
+  ],
+  "rights": {
+    "source": "Words and melody: Open Hymnal Project, 2005 Revision",
+    "people": [
+      {
+        "name": "Francis of Assisi",
+        "role": "words (about 1225)",
+        "died": 1226
+      },
+      {
+        "name": "William Henry Draper",
+        "role": "translation (1919)",
+        "died": 1933
+      },
+      {
+        "name": "Composer unknown",
+        "role": "tune Lasst uns erfreuen (1623)",
+        "workFrom": 1623
+      },
+      {
+        "name": "WorshipFree",
+        "role": "alto, tenor and bass (2027)",
+        "release": "Written new for this project; no older setting was used"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header and a quick look online. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

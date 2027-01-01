@@ -1,0 +1,72 @@
+{
+  "id": "come-thou-fount",
+  "title": "Come, Thou Fount of Every Blessing (with music)",
+  "author": "Robert Robinson",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "come-thou-fount.abc",
+  "meter": "3/4",
+  "hold": 3,
+  "tempo": 84,
+  "lead": 0.9,
+  "phraseBeats": 12,
+  "closeFrom": 36,
+  "finalChord": [
+    39,
+    46,
+    51,
+    55,
+    58,
+    63,
+    67,
+    75
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Come, Thou Fount of every blessing,\nTune my heart to sing Thy grace;\nStreams of mercy, never ceasing,\nCall for songs of loudest praise.\n\nTeach me some melodious sonnet,\nSung by flaming tongues above.\nPraise the mount! I'm fixed upon it,\nMount of Thy redeeming love."
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Here I raise my Ebenezer,\nHither by Thy help I've come;\nAnd I hope, by Thy good pleasure,\nSafely to arrive at home.\n\nJesus sought me when a stranger,\nWand'ring from the fold of God;\nHe, to rescue me from danger,\nInterposed His precious blood."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "full",
+      "lyrics": "O to grace how great a debtor\nDaily I'm constrained to be!\nLet Thy goodness, like a fetter,\nBind my wand'ring heart to Thee.\n\nProne to wander, Lord, I feel it,\nProne to leave the God I love;\nHere's my heart, O take and seal it,\nSeal it for Thy courts above."
+    }
+  ],
+  "rights": {
+    "source": "Words and melody: Open Hymnal Project, 2010 Revision",
+    "people": [
+      {
+        "name": "Robert Robinson",
+        "role": "words (1758)",
+        "died": 1790
+      },
+      {
+        "name": "Composer unknown",
+        "role": "tune Nettleton (1813)",
+        "workFrom": 1813
+      },
+      {
+        "name": "WorshipFree",
+        "role": "alto, tenor and bass (2027)",
+        "release": "Written new for this project; no older setting was used"
+      }
+    ],
+    "checkedBy": "Claude, from the score's header and a quick look online. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}

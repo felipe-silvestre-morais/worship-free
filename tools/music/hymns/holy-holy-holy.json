@@ -1,0 +1,80 @@
+{
+  "id": "holy-holy-holy",
+  "title": "Holy, Holy, Holy (with music)",
+  "author": "Reginald Heber",
+  "language": "en",
+  "tags": [
+    "hymn",
+    "music"
+  ],
+  "score": "holy-holy-holy.abc",
+  "meter": "4/4",
+  "pickup": 0,
+  "hold": 4,
+  "tempo": 88,
+  "lead": 0.9,
+  "phraseBeats": 16,
+  "closeFrom": 48,
+  "finalChord": [
+    38,
+    45,
+    50,
+    54,
+    57,
+    62,
+    66,
+    74
+  ],
+  "verses": [
+    {
+      "id": "V1",
+      "label": "Verse 1",
+      "cuesFrom": 1,
+      "style": "piano",
+      "lyrics": "Holy, holy, holy! Lord God Almighty!\nEarly in the morning our song shall rise to Thee;\n\nHoly, holy, holy, merciful and mighty!\nGod in three Persons, blessed Trinity!"
+    },
+    {
+      "id": "V2",
+      "label": "Verse 2",
+      "cuesFrom": 2,
+      "style": "soft-strings",
+      "lyrics": "Holy, holy, holy! All the saints adore Thee,\nCasting down their golden crowns around the glassy sea;\n\nCherubim and seraphim falling down before Thee,\nWho was, and is, and evermore shall be."
+    },
+    {
+      "id": "V3",
+      "label": "Verse 3",
+      "cuesFrom": 3,
+      "style": "soft-strings",
+      "lyrics": "Holy, holy, holy! though the darkness hide Thee,\nThough the eye of sinful man Thy glory may not see;\n\nOnly Thou art holy; there is none beside Thee,\nPerfect in pow'r, in love, and purity."
+    },
+    {
+      "id": "V4",
+      "label": "Verse 4",
+      "cuesFrom": 4,
+      "style": "full",
+      "lyrics": "Holy, holy, holy! Lord God Almighty!\nAll Thy works shall praise Thy Name, in earth, and sky, and sea;\n\nHoly, holy, holy; merciful and mighty!\nGod in three Persons, blessed Trinity!"
+    }
+  ],
+  "rights": {
+    "source": "Open Hymnal Project, 2005 Revision; from \"Hymns Ancient and Modern\", 1869, Hymn 135",
+    "people": [
+      {
+        "name": "Reginald Heber",
+        "role": "words (1826)",
+        "died": 1826
+      },
+      {
+        "name": "John Bacchus Dykes",
+        "role": "tune Nicaea (1861), and probably its setting",
+        "died": 1876
+      },
+      {
+        "name": "William Henry Monk",
+        "role": "music editor of the 1869 book",
+        "died": 1889
+      }
+    ],
+    "checkedBy": "Claude, from the score's header and a quick look online. Needs the project owner's own check before it is published.",
+    "checkedOn": "2027-01-01"
+  }
+}
