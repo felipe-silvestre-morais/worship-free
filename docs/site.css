@@ -186,6 +186,14 @@ figcaption { margin-top: .8rem; font-size: .9rem; color: var(--muted); }
 .version-note { margin-top: 1.1rem; font-size: .95rem; color: var(--muted); }
 .availability:target { outline: 2px solid currentColor; outline-offset: .32rem; border-radius: .12rem; }
 
+.brand + .header-download { margin-left: auto; }
+.hymns-inner { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.4rem, 7vw, 6.5rem); }
+.hymns-inner h2, .hymns-credits h2 { font-size: clamp(1.7rem, 2.8vw, 2.3rem); }
+.hymns-steps, .hymns-list { margin: 1.25rem 0; padding-left: 1.4rem; }
+.hymns-steps li { margin-bottom: .7rem; }
+.hymns-list li { margin-bottom: .25rem; }
+.hymns-credits { padding-block: clamp(2.6rem, 5vw, 4rem); }
+
 .support, .site-footer { background: var(--paper); }
 .support-inner { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2rem 4rem; padding-block: clamp(3.05rem, 6.2vw, 5rem); }
 .support h2 { font-size: clamp(1.9rem, 3.4vw, 3.05rem); }
@@ -232,7 +240,7 @@ figcaption { margin-top: .8rem; font-size: .9rem; color: var(--muted); }
   nav { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; margin: 0; }
   .hero-inner { gap: 2.15rem; }
   .hero::after { inset-inline: -35% -35%; }
-  .section-intro, .feature-list, .remote-inner, .share-inner, .open-source-inner, .support-inner { grid-template-columns: 1fr; }
+  .section-intro, .feature-list, .remote-inner, .share-inner, .open-source-inner, .support-inner, .hymns-inner { grid-template-columns: 1fr; }
   .section-intro { gap: 1.05rem; }
   .feature-list { margin-top: 1.9rem; }
   .feature-list article { padding: 1.4rem 0; }

@@ -1,4 +1,4 @@
-import { Archive, Check as Tick, Download, FolderOpen, Library, Music, PackageOpen, Share2, Undo2 } from "lucide-react";
+import { Archive, Check as Tick, Download, ExternalLink, FolderOpen, Library, Music, PackageOpen, Share2, Undo2 } from "lucide-react";
 import { allTags } from "../lib/library";
 import { formatDate, formatList, t } from "../i18n/core";
 import { bold, rich, useT } from "../i18n/react";
@@ -7,6 +7,7 @@ import { ConfirmButton, Modal } from "../components/ui";
 import type { Pack } from "../lib/pack";
 import { planImport, selectSongPackage, type Choice, type ConflictKind, type SongPackageSource } from "../lib/packImport";
 import { useAppStore } from "./appStore";
+import { HYMNS_URL, openWebPage } from "./webPages";
 import { useStore } from "zustand";
 import { BUNDLED_PACKS, bundledStatus, backupName, choosePackFile, openBundledPack, exportPack, exportSongPackage, importPack, lastUndo, libraryOf, packInbox, undoImport, undoVersion, busyStore, type UndoCopy } from "./packFiles";
 
@@ -146,6 +147,19 @@ export function BackupPanel() {
             </div>
             );
           })}
+        </section>
+
+        <section className="space-y-2">
+          <h3 className="flex items-center gap-2 font-bold text-ink">
+            <Music size={16} /> {t("hymns.title")}
+          </h3>
+          <p className="text-sm text-ink-2">{t("hymns.text")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button className="btn" onClick={() => void openWebPage(HYMNS_URL)}>
+              <Download size={15} /> {t("hymns.button")} <ExternalLink size={13} className="opacity-70" />
+            </button>
+            <span className="text-xs text-ink-3">{t("donate.opensBrowser")}</span>
+          </div>
         </section>
 
         <section className="space-y-2">
