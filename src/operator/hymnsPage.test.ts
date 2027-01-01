@@ -23,4 +23,8 @@ describe("the page with the hymns with music", () => {
     expect(page()).toContain("https://creativecommons.org/licenses/by/3.0/");
     expect(page()).toContain("Versilian Studios");
   });
+
+  it("says that anyone may share the hymns", () => {
+    expect(page()).toContain("free for anyone to use, copy and share");
+  });
 });

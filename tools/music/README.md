@@ -65,3 +65,5 @@ Check who made the harmony, not only the tune: it often has its own rights. If i
 The piano's licence requires credit wherever the music is shared. The tool puts it in the song's details. Put it on the download page too:
 
 > Piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0, arranged and mixed.
+
+The new harmonies (marked WorshipFree in `people`) and the finished recordings are free for anyone to use, copy and share, as the project owner decided on 2027-01-01. The piano credit stays with them.
